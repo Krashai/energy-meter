@@ -90,6 +90,26 @@ Backend działa w modelu asynchronicznym:
 *   `meter_groups`: Logika grupowania urządzeń.
 *   `app_settings`: Globalne ustawienia (cena energii).
 
+## 🗺️ Plan Rozwoju (Roadmap)
+
+### ✅ Zrealizowane
+- [x] Pełna konteneryzacja (Docker + Docker Compose).
+- [x] Backend asynchroniczny z obsługą Modbus TCP.
+- [x] Baza danych TimescaleDB.
+- [x] Frontend w React z interaktywnymi raportami.
+- [x] Obliczanie kosztów i zużycia w zadanym okresie.
+- [x] Logiczne grupowanie liczników (Wirtualne Liczniki).
+- [x] Zarządzanie urządzeniami z poziomu UI (CRUD).
+- [x] Testowanie połączenia przed dodaniem urządzenia.
+- [x] Globalne ustawienia stawki za energię.
+
+### 🔮 Planowane
+- [ ] **System Uwierzytelniania:** Logowanie (JWT) i podział ról (Admin/Obserwator).
+- [ ] **System Powiadomień:** Alerty (Email/Telegram) przy przekroczeniu mocy umownej lub awarii licznika.
+- [ ] **Eksport Danych:** Pobieranie raportów do formatu CSV / PDF / Excel.
+- [ ] **Zaawansowana Analityka:** Porównywanie okresów (np. tydzień do tygodnia), Heatmapy zużycia.
+- [ ] **Responsywność Mobile:** Lepsze dostosowanie UI do urządzeń mobilnych.
+
 ## 🖥️ Instrukcja Obsługi
 
 ### 1. Dodawanie Licznika
