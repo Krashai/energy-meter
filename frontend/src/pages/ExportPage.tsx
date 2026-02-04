@@ -8,13 +8,20 @@ interface Meter {
     location: string;
 }
 
+interface MeterGroup {
+    id: number;
+    name: string;
+    meter_ids: number[];
+}
+
 interface ExportPageProps {
     token: string;
     meters: Meter[];
+    groups: MeterGroup[];
     currentRate: number;
 }
 
-const ExportPage: React.FC<ExportPageProps> = ({ token, meters, currentRate }) => {
+const ExportPage: React.FC<ExportPageProps> = ({ token, meters, groups, currentRate }) => {
     const [selectedMeters, setSelectedMeters] = useState<Set<number>>(new Set());
     const [dateFrom, setDateFrom] = useState<string>(format(startOfDay(new Date()), "yyyy-MM-dd'T'HH:mm"));
     const [dateTo, setDateTo] = useState<string>(format(endOfDay(new Date()), "yyyy-MM-dd'T'HH:mm"));
@@ -25,6 +32,21 @@ const ExportPage: React.FC<ExportPageProps> = ({ token, meters, currentRate }) =
         const next = new Set(selectedMeters);
         if (next.has(id)) next.delete(id);
         else next.add(id);
+        setSelectedMeters(next);
+    };
+
+    const toggleGroup = (groupMeterIds: number[]) => {
+        const next = new Set(selectedMeters);
+        // Check if all meters in group are already selected
+        const allSelected = groupMeterIds.every(id => next.has(id));
+        
+        if (allSelected) {
+            // Remove all if all were selected
+            groupMeterIds.forEach(id => next.delete(id));
+        } else {
+            // Add all
+            groupMeterIds.forEach(id => next.add(id));
+        }
         setSelectedMeters(next);
     };
 
@@ -40,24 +62,19 @@ const ExportPage: React.FC<ExportPageProps> = ({ token, meters, currentRate }) =
 
         switch (type) {
             case 'today':
-                from = startOfDay(now);
-                to = endOfDay(now);
+                from = startOfDay(now); to = endOfDay(now);
                 break;
             case 'yesterday':
-                from = startOfDay(subDays(now, 1));
-                to = endOfDay(subDays(now, 1));
+                from = startOfDay(subDays(now, 1)); to = endOfDay(subDays(now, 1));
                 break;
             case 'last7':
-                from = startOfDay(subDays(now, 7));
-                to = endOfDay(now);
+                from = startOfDay(subDays(now, 7)); to = endOfDay(now);
                 break;
             case 'thisMonth':
-                from = startOfMonth(now);
-                to = endOfDay(now);
+                from = startOfMonth(now); to = endOfDay(now);
                 break;
             case 'prevMonth':
-                from = startOfMonth(subMonths(now, 1));
-                to = endOfDay(subDays(startOfMonth(now), 1));
+                from = startOfMonth(subMonths(now, 1)); to = endOfDay(subDays(startOfMonth(now), 1));
                 break;
             default:
                 return;
@@ -107,16 +124,38 @@ const ExportPage: React.FC<ExportPageProps> = ({ token, meters, currentRate }) =
     return (
         <div className="row">
             <div className="col-lg-8 mx-auto">
-                <div className="card shadow-sm">
-                    <div className="card-header bg-white py-3">
-                        <h5 className="mb-0 fw-bold">Export Data to CSV</h5>
+                <div className="card shadow-sm border-0">
+                    <div className="card-header bg-white py-3 border-bottom">
+                        <h5 className="mb-0 fw-bold text-primary">Export Data to CSV</h5>
                     </div>
                     <div className="card-body p-4">
+                        
+                        {/* Quick Selection by Group */}
+                        {groups.length > 0 && (
+                            <div className="mb-4">
+                                <label className="form-label fw-bold small text-uppercase text-muted">Quick select by Group</label>
+                                <div className="d-flex flex-wrap gap-2">
+                                    {groups.map(g => {
+                                        const isFullySelected = g.meter_ids.every(id => selectedMeters.has(id));
+                                        return (
+                                            <button 
+                                                key={g.id}
+                                                className={`btn btn-sm ${isFullySelected ? 'btn-primary' : 'btn-outline-primary'}`}
+                                                onClick={() => toggleGroup(g.meter_ids)}
+                                            >
+                                                📦 {g.name}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
+
                         {/* Meter Selection */}
                         <div className="mb-4">
-                            <label className="form-label fw-bold d-flex justify-content-between">
-                                Select Meters
-                                <button className="btn btn-link btn-sm p-0 text-decoration-none" onClick={selectAllMeters}>
+                            <label className="form-label fw-bold d-flex justify-content-between small text-uppercase text-muted">
+                                Individual Meters
+                                <button className="btn btn-link btn-sm p-0 text-decoration-none xsmall" onClick={selectAllMeters}>
                                     {selectedMeters.size === meters.length ? 'Deselect All' : 'Select All'}
                                 </button>
                             </label>
@@ -136,7 +175,12 @@ const ExportPage: React.FC<ExportPageProps> = ({ token, meters, currentRate }) =
                                     </div>
                                 ))}
                             </div>
+                            <div className="form-text xsmall mt-1">
+                                {selectedMeters.size} meter(s) selected
+                            </div>
                         </div>
+
+                        <hr className="my-4 opacity-10" />
 
                         {/* Date Selection */}
                         <div className="row g-3 mb-4">
@@ -152,7 +196,7 @@ const ExportPage: React.FC<ExportPageProps> = ({ token, meters, currentRate }) =
 
                         {/* Presets */}
                         <div className="mb-4">
-                            <label className="form-label fw-bold small text-uppercase text-muted d-block mb-2">Quick Ranges</label>
+                            <label className="form-label fw-bold small text-uppercase text-muted d-block mb-2">Quick Time Ranges</label>
                             <div className="d-flex flex-wrap gap-2">
                                 <button className="btn btn-outline-secondary btn-sm" onClick={() => setPreset('today')}>Today</button>
                                 <button className="btn btn-outline-secondary btn-sm" onClick={() => setPreset('yesterday')}>Yesterday</button>
@@ -165,11 +209,11 @@ const ExportPage: React.FC<ExportPageProps> = ({ token, meters, currentRate }) =
                         {error && <div className="alert alert-danger py-2">{error}</div>}
 
                         <button 
-                            className="btn btn-primary btn-lg w-100 fw-bold shadow-sm" 
+                            className="btn btn-primary btn-lg w-100 fw-bold shadow-sm mt-2" 
                             onClick={handleExport}
                             disabled={isExporting || selectedMeters.size === 0}
                         >
-                            {isExporting ? 'Generating CSV...' : '📥 Download Report'}
+                            {isExporting ? 'Generating CSV...' : '📥 Download CSV Report'}
                         </button>
                     </div>
                 </div>

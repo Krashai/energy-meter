@@ -331,12 +331,12 @@ function App() {
 
             <div className="container-fluid px-4 pb-5">
                 <Routes>
-                    <Route path="/" element={<Dashboard token={token} meters={meters} groups={groups} currentRate={currentRate} />} />
-                    <Route path="/export" element={<ExportPage token={token} meters={meters} currentRate={currentRate} />} />
+                    <Route path="/" element={<Dashboard token={token!} meters={meters} groups={groups} currentRate={currentRate} />} />
+                    <Route path="/export" element={<ExportPage token={token!} meters={meters} groups={groups} currentRate={currentRate} />} />
                 </Routes>
             </div>
 
-            {/* Settings Modal (kept here for simplicity as it's a global action) */}
+            {/* Settings Modal */}
             {showSettings && (
                 <div className="position-fixed top-0 start-0 w-100 h-100 bg-dark bg-opacity-50 d-flex justify-content-center align-items-center" style={{ zIndex: 1050 }}>
                     <div className="card shadow-lg" style={{ width: '800px', maxHeight: '90vh' }}>
