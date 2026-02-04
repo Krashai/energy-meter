@@ -102,12 +102,13 @@ Backend działa w modelu asynchronicznym:
 - [x] Zarządzanie urządzeniami z poziomu UI (CRUD).
 - [x] Testowanie połączenia przed dodaniem urządzenia.
 - [x] Globalne ustawienia stawki za energię.
-- [x] **Lokalny system uwierzytelniania (JWT).**
+- [x] Lokalny system uwierzytelniania (JWT).
+- [x] **Eksport raportów do formatu CSV.**
 
 ### 🔮 Planowane
 - [ ] **System Uwierzytelniania:** Podział ról (Admin/Obserwator) - w trakcie.
 - [ ] **System Powiadomień:** Alerty (Email/Telegram) przy przekroczeniu mocy umownej lub awarii licznika.
-- [ ] **Eksport Danych:** Pobieranie raportów do formatu CSV / PDF / Excel.
+- [ ] **Eksport Danych:** Pobieranie raportów do formatu PDF.
 - [ ] **Zaawansowana Analityka:** Porównywanie okresów (np. tydzień do tygodnia), Heatmapy zużycia.
 - [ ] **Responsywność Mobile:** Lepsze dostosowanie UI do urządzeń mobilnych.
 
@@ -133,6 +134,18 @@ Ze względów bezpieczeństwa należy zmienić domyślne hasło administratora. 
 3.  Po wykonaniu komendy wyloguj się i zaloguj ponownie w przeglądarce.
 
 ## 📜 Changelog
+
+### [1.2.0] - 2026-02-04
+#### Dodano
+- Nowa strona **Reports & Export** z funkcją wielokrotnego wyboru liczników.
+- System eksportu danych do formatu CSV (zoptymalizowany pod polski Excel).
+- Szybkie zakresy dat (Presets) dla łatwiejszego generowania raportów okresowych.
+- Nawigacja (Navbar) umożliwiająca łatwe przełączanie między Dashboardem a Raportami.
+- Pełna weryfikacja typów TypeScript we frontendzie.
+#### Naprawiono
+- Krytyczne błędy wcięć w warstwie bazy danych (`repository.py`).
+- Błędy w zapytaniach SQL agregujących dane dla grup.
+- Brakujące pliki konfiguracyjne TypeScript (`tsconfig.json`).
 
 ### [1.1.0] - 2026-02-04
 #### Dodano
@@ -165,6 +178,12 @@ Ze względów bezpieczeństwa należy zmienić domyślne hasło administratora. 
 2.  Wybierz zakres dat.
 3.  Wybierz krok (np. 1 godzina).
 4.  Kliknij **Go**.
+
+### 4. Eksport danych do CSV
+1.  Przejdź do zakładki **Reports & Export** w górnym menu.
+2.  Zaznacz liczniki, które mają zostać uwzględnione w raporcie.
+3.  Wybierz zakres dat ręcznie lub skorzystaj z szybkich przycisków (**Today**, **Yesterday**, **Last Month**).
+4.  Kliknij **Download Report**. Plik zostanie pobrany w formacie CSV z separatorami dostosowanymi do polskiego programu Excel (średnik).
 
 ## 📜 Licencja
 
