@@ -89,7 +89,7 @@ function App() {
             .then(data => {
                 if (data) setUser(data);
             })
-            .catch(err => console.error("Failed to fetch user", err));
+            .catch(err => console.error("Błąd podczas pobierania danych użytkownika", err));
     };
 
     const fetchInitialData = () => {
@@ -98,12 +98,12 @@ function App() {
         fetch('/meters', { headers })
             .then(res => res.ok ? res.json() : [])
             .then(data => setMeters(data))
-            .catch(err => console.error("Failed to fetch meters", err));
+            .catch(err => console.error("Błąd podczas pobierania liczników", err));
 
         fetch('/groups', { headers })
             .then(res => res.ok ? res.json() : [])
             .then(data => setGroups(data))
-            .catch(err => console.error("Failed to fetch groups", err));
+            .catch(err => console.error("Błąd podczas pobierania grup", err));
 
         fetch('/settings', { headers })
             .then(res => res.ok ? res.json() : null)
@@ -113,7 +113,7 @@ function App() {
                     setNewRate(data.energy_price_kwh.toString());
                 }
             })
-            .catch(err => console.error("Failed to fetch settings", err));
+            .catch(err => console.error("Błąd podczas pobierania ustawień", err));
     };
 
     const handleLogin = async (e: React.FormEvent) => {
@@ -137,7 +137,7 @@ function App() {
 
             if (!response.ok) {
                 const errorData = isJson ? await response.json() : null;
-                throw new Error(errorData?.detail || `Login failed with status ${response.status}`);
+                throw new Error(errorData?.detail || `Logowanie nieudane (Status ${response.status})`);
             }
 
             const data = await response.json();
@@ -145,7 +145,7 @@ function App() {
             setToken(data.access_token);
             setLoginPassword('');
         } catch (err: any) {
-            setError(err.message);
+            setError(err.message === "Incorrect username or password" ? "Błędna nazwa użytkownika lub hasło" : err.message);
         } finally {
             setIsLoggingIn(false);
         }
@@ -163,7 +163,7 @@ function App() {
     const saveGeneralSettings = async () => {
         try {
             const rate = parseFloat(newRate);
-            if (isNaN(rate) || rate <= 0) throw new Error("Invalid rate");
+            if (isNaN(rate) || rate <= 0) throw new Error("Nieprawidłowa stawka");
 
             const response = await fetch('/settings', {
                 method: 'PUT',
@@ -174,16 +174,16 @@ function App() {
                 body: JSON.stringify({ energy_price_kwh: rate })
             });
 
-            if (!response.ok) throw new Error("Failed to save settings");
+            if (!response.ok) throw new Error("Nie udało się zapisać ustawień");
             setCurrentRate(rate);
-            alert("Settings saved!");
+            alert("Ustawienia zapisane!");
         } catch (err: any) {
             alert(err.message);
         }
     };
 
     const testConnection = async () => {
-        if (!newMeterIP) return alert("IP Address is required for testing.");
+        if (!newMeterIP) return alert("Adres IP jest wymagany.");
         setIsTesting(true);
         setTestResult(null);
         try {
@@ -196,16 +196,19 @@ function App() {
                 body: JSON.stringify({ ip_address: newMeterIP, modbus_port: 502, modbus_unit_id: 1 })
             });
             const data = await response.json();
-            setTestResult(data);
+            setTestResult({
+                status: data.status,
+                message: data.status === 'success' ? `Połączenie udane. Moc: ${data.reading.toFixed(2)} kW` : `Błąd: ${data.message}`
+            });
         } catch (err: any) {
-            setTestResult({ status: 'error', message: "Network error: " + err.message });
+            setTestResult({ status: 'error', message: "Błąd sieci: " + err.message });
         } finally {
             setIsTesting(false);
         }
     };
 
     const addMeter = async () => {
-        if (!newMeterName || !newMeterIP || !newMeterLimit) return alert("Name, IP and Power Limit are required.");
+        if (!newMeterName || !newMeterIP || !newMeterLimit) return alert("Nazwa, IP oraz Limit Mocy są wymagane.");
         try {
             const response = await fetch('/meters', {
                 method: 'POST',
@@ -218,15 +221,15 @@ function App() {
                     contracted_power_kw: parseFloat(newMeterLimit), modbus_unit_id: 1, modbus_port: 502, is_active: true
                 })
             });
-            if (!response.ok) throw new Error("Failed to add meter");
+            if (!response.ok) throw new Error("Nie udało się dodać licznika");
             fetchInitialData();
             setNewMeterName(''); setNewMeterIP(''); setNewMeterLoc(''); setNewMeterLimit(''); setTestResult(null);
-            alert("Meter added!");
+            alert("Licznik dodany pomyślnie!");
         } catch (err: any) { alert(err.message); }
     };
 
     const deleteMeter = async (id: number) => {
-        if (!confirm("Are you sure?")) return;
+        if (!confirm("Czy na pewno chcesz usunąć ten licznik? Dane historyczne zostaną zachowane.")) return;
         try {
             await fetch(`/meters/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
             fetchInitialData();
@@ -234,7 +237,7 @@ function App() {
     };
 
     const createGroup = async () => {
-        if (!newGroupName || newGroupMeters.size === 0) return alert("Fill all fields");
+        if (!newGroupName || newGroupMeters.size === 0) return alert("Wypełnij wszystkie pola i wybierz liczniki.");
         try {
             await fetch('/groups', {
                 method: 'POST',
@@ -243,12 +246,12 @@ function App() {
             });
             fetchInitialData();
             setNewGroupName(''); setNewGroupMeters(new Set());
-            alert("Group created!");
+            alert("Grupa utworzona!");
         } catch (err: any) { alert(err.message); }
     };
 
     const deleteGroup = async (id: number) => {
-        if (!confirm("Delete group?")) return;
+        if (!confirm("Usunąć grupę?")) return;
         try {
             await fetch(`/groups/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
             fetchInitialData();
@@ -270,20 +273,20 @@ function App() {
                     <div className="card-body p-5">
                         <div className="text-center mb-4">
                             <h2 className="text-primary fw-bold mb-0"><i className="bi bi-lightning-fill"></i> Energy Monitor</h2>
-                            <p className="text-muted small">Sign in to your account</p>
+                            <p className="text-muted small">Zaloguj się do systemu</p>
                         </div>
                         <form onSubmit={handleLogin}>
                             <div className="mb-3">
-                                <label className="form-label small fw-bold">Username</label>
+                                <label className="form-label small fw-bold">Użytkownik</label>
                                 <input type="text" className="form-control form-control-lg" value={loginUsername} onChange={e => setLoginUsername(e.target.value)} required />
                             </div>
                             <div className="mb-4">
-                                <label className="form-label small fw-bold">Password</label>
+                                <label className="form-label small fw-bold">Hasło</label>
                                 <input type="password" className="form-control form-control-lg" value={loginPassword} onChange={e => setLoginPassword(e.target.value)} required />
                             </div>
                             {error && <div className="alert alert-danger py-2 small mb-3">{error}</div>}
                             <button type="submit" className="btn btn-primary btn-lg w-100 fw-bold" disabled={isLoggingIn}>
-                                {isLoggingIn ? '...' : 'Sign In'}
+                                {isLoggingIn ? 'Logowanie...' : 'Zaloguj się'}
                             </button>
                         </form>
                     </div>
@@ -294,7 +297,7 @@ function App() {
 
     return (
         <div className="bg-light min-vh-100">
-            {/* Navigation Bar */}
+            {/* Pasek Nawigacji */}
             <nav className="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm mb-4">
                 <div className="container-fluid px-4">
                     <Link className="navbar-brand fw-bold d-flex align-items-center gap-2" to="/">
@@ -308,10 +311,10 @@ function App() {
                     <div className="collapse navbar-collapse" id="navbarNav">
                         <ul className="navbar-nav me-auto">
                             <li className="nav-item">
-                                <Link className={`nav-link ${location.pathname === '/' ? 'active fw-bold' : ''}`} to="/">Dashboard</Link>
+                                <Link className={`nav-link ${location.pathname === '/' ? 'active fw-bold' : ''}`} to="/">Panel Główny</Link>
                             </li>
                             <li className="nav-item">
-                                <Link className={`nav-link ${location.pathname === '/export' ? 'active fw-bold' : ''}`} to="/export">Reports & Export</Link>
+                                <Link className={`nav-link ${location.pathname === '/export' ? 'active fw-bold' : ''}`} to="/export">Raporty i Eksport</Link>
                             </li>
                         </ul>
                         
@@ -319,11 +322,11 @@ function App() {
                             {user && (
                                 <div className="text-white text-end d-none d-md-block">
                                     <div className="fw-bold small lh-1">{user.full_name}</div>
-                                    <div className="opacity-75 xsmall text-uppercase" style={{fontSize: '0.7em'}}>{user.role}</div>
+                                    <div className="opacity-75 xsmall text-uppercase" style={{fontSize: '0.7em'}}>{user.role === 'admin' ? 'Administrator' : 'Obserwator'}</div>
                                 </div>
                             )}
-                            <button className="btn btn-light btn-sm fw-bold" onClick={() => setShowSettings(true)}>⚙️ Settings</button>
-                            <button className="btn btn-outline-light btn-sm fw-bold" onClick={handleLogout}>🚪 Logout</button>
+                            <button className="btn btn-light btn-sm fw-bold" onClick={() => setShowSettings(true)}>⚙️ Ustawienia</button>
+                            <button className="btn btn-outline-light btn-sm fw-bold" onClick={handleLogout}>🚪 Wyloguj</button>
                         </div>
                     </div>
                 </div>
@@ -336,20 +339,20 @@ function App() {
                 </Routes>
             </div>
 
-            {/* Settings Modal */}
+            {/* Modal Ustawień */}
             {showSettings && (
                 <div className="position-fixed top-0 start-0 w-100 h-100 bg-dark bg-opacity-50 d-flex justify-content-center align-items-center" style={{ zIndex: 1050 }}>
-                    <div className="card shadow-lg" style={{ width: '800px', maxHeight: '90vh' }}>
+                    <div className="card shadow-lg border-0" style={{ width: '800px', maxHeight: '90vh' }}>
                         <div className="card-header bg-white">
                             <ul className="nav nav-tabs card-header-tabs">
                                 <li className="nav-item">
-                                    <button className={`nav-link ${settingsTab === 'general' ? 'active fw-bold' : ''}`} onClick={() => setSettingsTab('general')}>General</button>
+                                    <button className={`nav-link ${settingsTab === 'general' ? 'active fw-bold' : ''}`} onClick={() => setSettingsTab('general')}>Ogólne</button>
                                 </li>
                                 <li className="nav-item">
-                                    <button className={`nav-link ${settingsTab === 'meters' ? 'active fw-bold' : ''}`} onClick={() => setSettingsTab('meters')}>Meters</button>
+                                    <button className={`nav-link ${settingsTab === 'meters' ? 'active fw-bold' : ''}`} onClick={() => setSettingsTab('meters')}>Liczniki</button>
                                 </li>
                                 <li className="nav-item">
-                                    <button className={`nav-link ${settingsTab === 'groups' ? 'active fw-bold' : ''}`} onClick={() => setSettingsTab('groups')}>Groups</button>
+                                    <button className={`nav-link ${settingsTab === 'groups' ? 'active fw-bold' : ''}`} onClick={() => setSettingsTab('groups')}>Grupy</button>
                                 </li>
                                 <li className="nav-item ms-auto">
                                      <button className="btn-close mt-2" onClick={() => setShowSettings(false)}></button>
@@ -360,19 +363,20 @@ function App() {
                             {settingsTab === 'general' && (
                                 <div>
                                     <div className="mb-3">
-                                        <label className="form-label fw-bold">Energy Rate (PLN/kWh)</label>
+                                        <label className="form-label fw-bold">Cena Energii (PLN/kWh)</label>
                                         <input type="number" step="0.01" className="form-control" value={newRate} onChange={(e) => setNewRate(e.target.value)} />
+                                        <div className="form-text">Stawka używana do wszystkich kalkulacji kosztów.</div>
                                     </div>
-                                    <button className="btn btn-success w-100" onClick={saveGeneralSettings}>Save Rate</button>
+                                    <button className="btn btn-success w-100 shadow-sm" onClick={saveGeneralSettings}>Zapisz Stawkę</button>
                                 </div>
                             )}
                             {settingsTab === 'meters' && (
                                 <div>
-                                    <h6 className="fw-bold mb-3">Configured Meters</h6>
+                                    <h6 className="fw-bold mb-3">Skonfigurowane Liczniki</h6>
                                     <div className="table-responsive mb-4" style={{maxHeight: '300px'}}>
                                         <table className="table table-sm table-hover border small">
                                             <thead className="table-light">
-                                                <tr><th>Name</th><th>IP</th><th>Location</th><th>Limit</th><th>Action</th></tr>
+                                                <tr><th>Nazwa</th><th>Adres IP</th><th>Lokalizacja</th><th>Limit</th><th>Akcja</th></tr>
                                             </thead>
                                             <tbody>
                                                 {meters.map(m => (
@@ -384,16 +388,16 @@ function App() {
                                             </tbody>
                                         </table>
                                     </div>
-                                    <div className="card card-body bg-light">
-                                        <h6 className="fw-bold mb-3">Add New Meter</h6>
+                                    <div className="card card-body bg-light border-0">
+                                        <h6 className="fw-bold mb-3">Dodaj Nowy Licznik</h6>
                                         <div className="row g-2">
-                                            <div className="col-md-6"><input type="text" className="form-control form-control-sm" placeholder="Name" value={newMeterName} onChange={e => setNewMeterName(e.target.value)} /></div>
-                                            <div className="col-md-6"><input type="text" className="form-control form-control-sm" placeholder="IP" value={newMeterIP} onChange={e => setNewMeterIP(e.target.value)} /></div>
-                                            <div className="col-md-6"><input type="text" className="form-control form-control-sm" placeholder="Location" value={newMeterLoc} onChange={e => setNewMeterLoc(e.target.value)} /></div>
-                                            <div className="col-md-6"><input type="number" className="form-control form-control-sm" placeholder="Limit" value={newMeterLimit} onChange={e => setNewMeterLimit(e.target.value)} /></div>
+                                            <div className="col-md-6"><input type="text" className="form-control form-control-sm" placeholder="Nazwa (np. Hala A)" value={newMeterName} onChange={e => setNewMeterName(e.target.value)} /></div>
+                                            <div className="col-md-6"><input type="text" className="form-control form-control-sm" placeholder="Adres IP" value={newMeterIP} onChange={e => setNewMeterIP(e.target.value)} /></div>
+                                            <div className="col-md-6"><input type="text" className="form-control form-control-sm" placeholder="Lokalizacja (opcjonalnie)" value={newMeterLoc} onChange={e => setNewMeterLoc(e.target.value)} /></div>
+                                            <div className="col-md-6"><input type="number" className="form-control form-control-sm" placeholder="Moc Umowna (kW)" value={newMeterLimit} onChange={e => setNewMeterLimit(e.target.value)} /></div>
                                             <div className="col-12 mt-3 d-flex gap-2">
-                                                <button className="btn btn-outline-secondary btn-sm flex-grow-1" onClick={testConnection} disabled={isTesting}>{isTesting ? 'Testing...' : '📡 Test'}</button>
-                                                <button className="btn btn-primary btn-sm flex-grow-1" onClick={addMeter}>Add Meter</button>
+                                                <button className="btn btn-outline-secondary btn-sm flex-grow-1" onClick={testConnection} disabled={isTesting}>{isTesting ? 'Testowanie...' : '📡 Testuj połączenie'}</button>
+                                                <button className="btn btn-primary btn-sm flex-grow-1" onClick={addMeter}>Dodaj Licznik</button>
                                             </div>
                                             {testResult && <div className={`col-12 mt-2 alert ${testResult.status === 'success' ? 'alert-success' : 'alert-danger'} py-1 small mb-0`}>{testResult.message}</div>}
                                         </div>
@@ -402,20 +406,21 @@ function App() {
                             )}
                             {settingsTab === 'groups' && (
                                 <div>
-                                    <h6 className="fw-bold mb-3">Create New Group</h6>
-                                    <input type="text" className="form-control mb-2" placeholder="Group Name" value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)} />
-                                    <div className="card card-body bg-light p-2 mb-2" style={{maxHeight: '150px', overflowY: 'auto'}}>
+                                    <h6 className="fw-bold mb-3">Utwórz Nową Grupę</h6>
+                                    <input type="text" className="form-control mb-2" placeholder="Nazwa grupy (np. Linie Produkcyjne)" value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)} />
+                                    <div className="card card-body bg-light p-2 mb-2 border-0" style={{maxHeight: '150px', overflowY: 'auto'}}>
+                                        <small className="text-muted d-block mb-2">Wybierz liczniki:</small>
                                         {meters.map(m => (
                                             <div key={m.id} className="form-check small"><input className="form-check-input" type="checkbox" checked={newGroupMeters.has(m.id)} onChange={() => toggleMeterInGroup(m.id)} /><label className="form-check-label">{m.name}</label></div>
                                         ))}
                                     </div>
-                                    <button className="btn btn-primary w-100 btn-sm" onClick={createGroup}>Create Group</button>
-                                    <hr /><h6 className="fw-bold mb-3">Existing Groups</h6>
+                                    <button className="btn btn-primary w-100 btn-sm shadow-sm" onClick={createGroup}>Utwórz Grupę</button>
+                                    <hr /><h6 className="fw-bold mb-3">Istniejące Grupy</h6>
                                     <ul className="list-group">
                                         {groups.map(g => (
                                             <li key={g.id} className="list-group-item d-flex justify-content-between align-items-center py-1">
-                                                <div className="small"><strong>{g.name}</strong> ({g.meter_ids.length} meters)</div>
-                                                <button className="btn btn-outline-danger btn-sm py-0 px-1" onClick={() => deleteGroup(g.id)}>Delete</button>
+                                                <div className="small"><strong>{g.name}</strong> ({g.meter_ids.length} liczniki)</div>
+                                                <button className="btn btn-outline-danger btn-sm py-0 px-1" onClick={() => deleteGroup(g.id)}>Usuń</button>
                                             </li>
                                         ))}
                                     </ul>

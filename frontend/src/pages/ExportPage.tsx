@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { format, startOfDay, endOfDay, subDays, startOfMonth, subMonths } from 'date-fns';
+import { pl } from 'date-fns/locale';
 
 interface Meter {
     id: number;
@@ -37,14 +38,11 @@ const ExportPage: React.FC<ExportPageProps> = ({ token, meters, groups, currentR
 
     const toggleGroup = (groupMeterIds: number[]) => {
         const next = new Set(selectedMeters);
-        // Check if all meters in group are already selected
         const allSelected = groupMeterIds.every(id => next.has(id));
         
         if (allSelected) {
-            // Remove all if all were selected
             groupMeterIds.forEach(id => next.delete(id));
         } else {
-            // Add all
             groupMeterIds.forEach(id => next.add(id));
         }
         setSelectedMeters(next);
@@ -55,7 +53,6 @@ const ExportPage: React.FC<ExportPageProps> = ({ token, meters, groups, currentR
         else setSelectedMeters(new Set(meters.map(m => m.id)));
     };
 
-    // --- Presets ---
     const setPreset = (type: string) => {
         const now = new Date();
         let from: Date, to: Date;
@@ -85,7 +82,7 @@ const ExportPage: React.FC<ExportPageProps> = ({ token, meters, groups, currentR
     };
 
     const handleExport = async () => {
-        if (selectedMeters.size === 0) return alert("Select at least one meter");
+        if (selectedMeters.size === 0) return alert("Wybierz przynajmniej jeden licznik");
         setIsExporting(true);
         setError(null);
 
@@ -104,13 +101,13 @@ const ExportPage: React.FC<ExportPageProps> = ({ token, meters, groups, currentR
                 })
             });
 
-            if (!response.ok) throw new Error("Failed to generate export");
+            if (!response.ok) throw new Error("Błąd podczas generowania raportu");
 
             const blob = await response.blob();
             const url = window.URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `energy_report_${format(new Date(), 'yyyyMMdd_HHmm')}.csv`;
+            a.download = `raport_energii_${format(new Date(), 'yyyyMMdd_HHmm')}.csv`;
             document.body.appendChild(a);
             a.click();
             a.remove();
@@ -126,14 +123,13 @@ const ExportPage: React.FC<ExportPageProps> = ({ token, meters, groups, currentR
             <div className="col-lg-8 mx-auto">
                 <div className="card shadow-sm border-0">
                     <div className="card-header bg-white py-3 border-bottom">
-                        <h5 className="mb-0 fw-bold text-primary">Export Data to CSV</h5>
+                        <h5 className="mb-0 fw-bold text-primary">Eksport Danych do CSV</h5>
                     </div>
                     <div className="card-body p-4">
                         
-                        {/* Quick Selection by Group */}
                         {groups.length > 0 && (
                             <div className="mb-4">
-                                <label className="form-label fw-bold small text-uppercase text-muted">Quick select by Group</label>
+                                <label className="form-label fw-bold small text-uppercase text-muted">Szybki wybór grupy</label>
                                 <div className="d-flex flex-wrap gap-2">
                                     {groups.map(g => {
                                         const isFullySelected = g.meter_ids.every(id => selectedMeters.has(id));
@@ -151,12 +147,11 @@ const ExportPage: React.FC<ExportPageProps> = ({ token, meters, groups, currentR
                             </div>
                         )}
 
-                        {/* Meter Selection */}
                         <div className="mb-4">
                             <label className="form-label fw-bold d-flex justify-content-between small text-uppercase text-muted">
-                                Individual Meters
+                                Liczniki Indywidualne
                                 <button className="btn btn-link btn-sm p-0 text-decoration-none xsmall" onClick={selectAllMeters}>
-                                    {selectedMeters.size === meters.length ? 'Deselect All' : 'Select All'}
+                                    {selectedMeters.size === meters.length ? 'Odznacz wszystkie' : 'Zaznacz wszystkie'}
                                 </button>
                             </label>
                             <div className="border rounded p-3 bg-light" style={{ maxHeight: '200px', overflowY: 'auto' }}>
@@ -176,33 +171,31 @@ const ExportPage: React.FC<ExportPageProps> = ({ token, meters, groups, currentR
                                 ))}
                             </div>
                             <div className="form-text xsmall mt-1">
-                                {selectedMeters.size} meter(s) selected
+                                Wybrano {selectedMeters.size} liczników
                             </div>
                         </div>
 
                         <hr className="my-4 opacity-10" />
 
-                        {/* Date Selection */}
                         <div className="row g-3 mb-4">
                             <div className="col-md-6">
-                                <label className="form-label fw-bold small text-uppercase text-muted">From</label>
+                                <label className="form-label fw-bold small text-uppercase text-muted">Data od</label>
                                 <input type="datetime-local" className="form-control" value={dateFrom} onChange={e => setDateFrom(e.target.value)} />
                             </div>
                             <div className="col-md-6">
-                                <label className="form-label fw-bold small text-uppercase text-muted">To</label>
+                                <label className="form-label fw-bold small text-uppercase text-muted">Data do</label>
                                 <input type="datetime-local" className="form-control" value={dateTo} onChange={e => setDateTo(e.target.value)} />
                             </div>
                         </div>
 
-                        {/* Presets */}
                         <div className="mb-4">
-                            <label className="form-label fw-bold small text-uppercase text-muted d-block mb-2">Quick Time Ranges</label>
+                            <label className="form-label fw-bold small text-uppercase text-muted d-block mb-2">Szybkie zakresy</label>
                             <div className="d-flex flex-wrap gap-2">
-                                <button className="btn btn-outline-secondary btn-sm" onClick={() => setPreset('today')}>Today</button>
-                                <button className="btn btn-outline-secondary btn-sm" onClick={() => setPreset('yesterday')}>Yesterday</button>
-                                <button className="btn btn-outline-secondary btn-sm" onClick={() => setPreset('last7')}>Last 7 Days</button>
-                                <button className="btn btn-outline-secondary btn-sm" onClick={() => setPreset('thisMonth')}>This Month</button>
-                                <button className="btn btn-outline-secondary btn-sm" onClick={() => setPreset('prevMonth')}>Last Month</button>
+                                <button className="btn btn-outline-secondary btn-sm" onClick={() => setPreset('today')}>Dzisiaj</button>
+                                <button className="btn btn-outline-secondary btn-sm" onClick={() => setPreset('yesterday')}>Wczoraj</button>
+                                <button className="btn btn-outline-secondary btn-sm" onClick={() => setPreset('last7')}>Ostatnie 7 dni</button>
+                                <button className="btn btn-outline-secondary btn-sm" onClick={() => setPreset('thisMonth')}>Bieżący miesiąc</button>
+                                <button className="btn btn-outline-secondary btn-sm" onClick={() => setPreset('prevMonth')}>Poprzedni miesiąc</button>
                             </div>
                         </div>
 
@@ -213,7 +206,7 @@ const ExportPage: React.FC<ExportPageProps> = ({ token, meters, groups, currentR
                             onClick={handleExport}
                             disabled={isExporting || selectedMeters.size === 0}
                         >
-                            {isExporting ? 'Generating CSV...' : '📥 Download CSV Report'}
+                            {isExporting ? 'Generowanie CSV...' : '📥 Pobierz raport CSV'}
                         </button>
                     </div>
                 </div>
