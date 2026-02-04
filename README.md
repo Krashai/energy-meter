@@ -138,6 +138,7 @@ Ze względów bezpieczeństwa należy zmienić domyślne hasło administratora. 
 ### [1.2.0] - 2026-02-04
 #### Dodano
 - Nowa strona **Reports & Export** z funkcją wielokrotnego wyboru liczników.
+- **Szybki wybór liczników poprzez zdefiniowane grupy (One-click selection).**
 - System eksportu danych do formatu CSV (zoptymalizowany pod polski Excel).
 - Szybkie zakresy dat (Presets) dla łatwiejszego generowania raportów okresowych.
 - Nawigacja (Navbar) umożliwiająca łatwe przełączanie między Dashboardem a Raportami.
