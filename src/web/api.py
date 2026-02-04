@@ -6,10 +6,12 @@ Provides RESTful endpoints for managing meter configurations.
 
 from fastapi import FastAPI, Depends, HTTPException, Response, status
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, StreamingResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from asyncpg import Pool
 from typing import List, Annotated
+import io
+import csv
 
 from src.logging_config import get_logger
 from src.database.connection import get_pool
@@ -248,6 +250,62 @@ async def generate_report(
         )
         
     return report
+
+
+@app.post(
+    "/reports/export",
+    summary="Export energy report to CSV",
+    tags=["Reports"],
+)
+async def export_report_csv(
+    request: ReportRequest,
+    repo: ReportRepository = Depends(get_report_repo),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Generate and download a CSV report for selected meters and period.
+    """
+    data = await repo.get_raw_measurements_for_export(
+        meter_ids=request.meter_ids,
+        date_from=request.date_from,
+        date_to=request.date_to
+    )
+    
+    if not data:
+        raise HTTPException(status_code=404, detail="No data to export")
+
+    output = io.StringIO()
+    # Use semicolon for better compatibility with Polish Excel
+    writer = csv.writer(output, delimiter=';')
+    
+    # Header
+    writer.writerow([
+        "Data i godzina", 
+        "Nazwa licznika", 
+        "Zużycie (kWh)", 
+        "Koszt (PLN)", 
+        "Średnia moc (kW)", 
+        "Moc szczytowa (kW)"
+    ])
+    
+    for row in data:
+        energy = row['energy_kwh'] or 0.0
+        writer.writerow([
+            row['time'].strftime("%Y-%m-%d %H:%M"),
+            row['meter_name'],
+            f"{energy:.3f}".replace('.', ','),
+            f"{energy * request.rate_pln_per_kwh:.2f}".replace('.', ','),
+            f"{(row['avg_power'] or 0.0):.2f}".replace('.', ','),
+            f"{(row['max_power'] or 0.0):.2f}".replace('.', ',')
+        ])
+    
+    output.seek(0)
+    
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename=energy_report_{request.date_from.strftime('%Y%m%d')}.csv"}
+    )
 
 
 @app.get(

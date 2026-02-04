@@ -619,14 +619,44 @@ class ReportRepository:
                     "avg_power_kw": row["total_avg_power"],
                     "min_power_kw": 0, # Min power sum isn't very useful conceptually
                     "max_power_kw": max_p
-                })
+                                })
+                                
+                            return {
+                                "device_name": device_name,
+                                "period_start": date_from,
+                                "period_end": date_to,
+                                "total_energy_kwh": precise_total_energy,
+                                "total_cost_pln": precise_total_energy * rate,
+                                "max_power_kw": global_max_power,
+                                "data": data_points
+                            }
                 
-            return {
-                "device_name": device_name,
-                "period_start": date_from,
-                "period_end": date_to,
-                "total_energy_kwh": precise_total_energy,
-                "total_cost_pln": precise_total_energy * rate,
-                "max_power_kw": global_max_power,
-                "data": data_points
-            }
+                    async def get_raw_measurements_for_export(
+                        self,
+                        meter_ids: list[int],
+                        date_from: datetime,
+                        date_to: datetime,
+                    ) -> list[dict]:
+                        """
+                        Fetch data for CSV export. 
+                        Uses 15-minute buckets to match the standard reporting granularity.
+                        """
+                        query = """
+                            SELECT 
+                                time_bucket('15 minutes', m.time) AS time,
+                                mc.name AS meter_name,
+                                MAX(m.active_energy_import_kwh) - MIN(m.active_energy_import_kwh) AS energy_kwh,
+                                AVG(m.avg_power_15min_kw) AS avg_power,
+                                MAX(m.avg_power_15min_kw) AS max_power
+                            FROM measurements m
+                            JOIN meters_config mc ON m.meter_id = mc.id
+                            WHERE m.meter_id = ANY(                ::int[])
+                              AND m.time >= $2 
+                              AND m.time <= $3
+                            GROUP BY 1, 2
+                            ORDER BY 1 DESC, 2;
+                        """
+                        async with self.pool.acquire() as conn:
+                            rows = await conn.fetch(query, meter_ids, date_from, date_to)
+                            return [dict(row) for row in rows]
+                
