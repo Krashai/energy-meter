@@ -122,7 +122,15 @@ Aplikacja wykorzystuje w pełni lokalny system uwierzytelniania, zoptymalizowany
     *   Hasło: `admin123`
 *   **Sesja:** Token jest przechowywany w `LocalStorage` i wygasa po 7 dniach.
 
-> **Uwaga:** Ze względów bezpieczeństwa, po pierwszym uruchomieniu zaleca się zmianę hasła administratora bezpośrednio w bazie danych lub poprzez przyszły moduł zarządzania użytkownikami.
+### 🔑 Jak zmienić hasło?
+Ze względów bezpieczeństwa należy zmienić domyślne hasło administratora. Możesz to zrobić za pomocą przygotowanego skryptu narzędziowego wewnątrz kontenera:
+
+1.  Upewnij się, że kontenery działają (`docker-compose up -d`).
+2.  Uruchom poniższą komendę (zamień `nowe_haslo` na swoje hasło):
+    ```bash
+    docker exec -it energy_monitor_app python scripts/change_password.py admin nowe_haslo
+    ```
+3.  Po wykonaniu komendy wyloguj się i zaloguj ponownie w przeglądarce.
 
 ## 📜 Changelog
 
