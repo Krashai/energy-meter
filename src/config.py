@@ -137,6 +137,21 @@ class EnergySettings(BaseSettings):
     cost_pln_per_kwh: float = Field(default=0.85, description="Energy cost in PLN per kWh")
 
 
+class AuthSettings(BaseSettings):
+    """Authentication and JWT settings."""
+    
+    model_config = SettingsConfigDict(env_prefix="AUTH_")
+    
+    # In a real production environment, this SHOULD be changed in .env
+    # For offline industrial systems, a fixed key might be acceptable but configurable is better.
+    secret_key: str = Field(
+        default="09d25e094faa6ca2556c818166b7a9563b93f7099f6f0f4caa6cf63b88e8d3e7",
+        description="Secret key for JWT signing"
+    )
+    algorithm: str = Field(default="HS256", description="JWT algorithm")
+    access_token_expire_minutes: int = Field(default=60 * 24 * 7, description="Token TTL (default 1 week)")
+
+
 class ApiSettings(BaseSettings):
     """FastAPI server settings."""
     
@@ -167,6 +182,7 @@ class Settings(BaseSettings):
     alerts: AlertSettings = Field(default_factory=AlertSettings)
     logging: LoggingSettings = Field(default_factory=LoggingSettings)
     energy: EnergySettings = Field(default_factory=EnergySettings)
+    auth: AuthSettings = Field(default_factory=AuthSettings)
 
 
 @lru_cache

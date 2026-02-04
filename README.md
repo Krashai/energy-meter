@@ -102,13 +102,40 @@ Backend działa w modelu asynchronicznym:
 - [x] Zarządzanie urządzeniami z poziomu UI (CRUD).
 - [x] Testowanie połączenia przed dodaniem urządzenia.
 - [x] Globalne ustawienia stawki za energię.
+- [x] **Lokalny system uwierzytelniania (JWT).**
 
 ### 🔮 Planowane
-- [ ] **System Uwierzytelniania:** Logowanie (JWT) i podział ról (Admin/Obserwator).
+- [ ] **System Uwierzytelniania:** Podział ról (Admin/Obserwator) - w trakcie.
 - [ ] **System Powiadomień:** Alerty (Email/Telegram) przy przekroczeniu mocy umownej lub awarii licznika.
 - [ ] **Eksport Danych:** Pobieranie raportów do formatu CSV / PDF / Excel.
 - [ ] **Zaawansowana Analityka:** Porównywanie okresów (np. tydzień do tygodnia), Heatmapy zużycia.
 - [ ] **Responsywność Mobile:** Lepsze dostosowanie UI do urządzeń mobilnych.
+
+## 🔐 Uwierzytelnianie (Security)
+
+Aplikacja wykorzystuje w pełni lokalny system uwierzytelniania, zoptymalizowany pod kątem pracy w izolowanych sieciach przemysłowych (offline).
+
+*   **Mechanizm:** JSON Web Tokens (JWT) z algorytmem HS256.
+*   **Haszowanie haseł:** Bcrypt (lokalne).
+*   **Domyślne poświadczenia:**
+    *   Login: `admin`
+    *   Hasło: `admin123`
+*   **Sesja:** Token jest przechowywany w `LocalStorage` i wygasa po 7 dniach.
+
+> **Uwaga:** Ze względów bezpieczeństwa, po pierwszym uruchomieniu zaleca się zmianę hasła administratora bezpośrednio w bazie danych lub poprzez przyszły moduł zarządzania użytkownikami.
+
+## 📜 Changelog
+
+### [1.1.0] - 2026-02-04
+#### Dodano
+- Implementacja systemu uwierzytelniania JWT (Backend).
+- Ekran logowania (Frontend) z obsługą sesji.
+- Nowe tabele w bazie danych: `users`, `app_settings`, `meter_groups`.
+- Walidacja tokenów w zapytaniach API (Authorization Header).
+- Automatyczne testy integracyjne dla modułu Auth.
+#### Naprawiono
+- Naprawiono błędy kompatybilności `passlib` z nowymi wersjami `bcrypt` (wymuszono wersję 3.1.7).
+- Poprawiono konfigurację proxy Vite dla środowiska Docker.
 
 ## 🖥️ Instrukcja Obsługi
 

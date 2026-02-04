@@ -58,7 +58,7 @@ class EnergyMonitor:
     
     async def start(self) -> None:
         """Start the Energy Monitor system."""
-        logger.info("energy_monitor_starting", version="1.0.0")
+        logger.info("energy_monitor_starting", version="1.1.0")
         
         try:
             # Wait for database to be ready

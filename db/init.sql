@@ -196,6 +196,57 @@ WHERE time > NOW() - INTERVAL '7 days'
 ORDER BY time DESC;
 
 -- =============================================================================
+-- Table: app_settings
+-- Global application configuration
+-- =============================================================================
+CREATE TABLE IF NOT EXISTS app_settings (
+    key VARCHAR(50) PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Seed default settings
+INSERT INTO app_settings (key, value) VALUES ('energy_price_kwh', '0.85') ON CONFLICT DO NOTHING;
+INSERT INTO app_settings (key, value) VALUES ('currency', 'PLN') ON CONFLICT DO NOTHING;
+
+-- =============================================================================
+-- Table: meter_groups
+-- Logical groups of meters
+-- =============================================================================
+CREATE TABLE IF NOT EXISTS meter_groups (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(50) NOT NULL UNIQUE,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS meter_group_members (
+    group_id INT REFERENCES meter_groups(id) ON DELETE CASCADE,
+    meter_id INT REFERENCES meters_config(id) ON DELETE CASCADE,
+    PRIMARY KEY (group_id, meter_id)
+);
+
+-- =============================================================================
+-- Table: users
+-- Application users for authentication
+-- =============================================================================
+CREATE TABLE IF NOT EXISTS users (
+    id SERIAL PRIMARY KEY,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    hashed_password VARCHAR(255) NOT NULL,
+    full_name VARCHAR(100),
+    role VARCHAR(20) NOT NULL DEFAULT 'observer' CHECK (role IN ('admin', 'observer')),
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    last_login TIMESTAMPTZ
+);
+
+-- Seed default admin user (password: admin123)
+-- Hash generated for admin123 using bcrypt
+INSERT INTO users (username, hashed_password, full_name, role) 
+VALUES ('admin', '$2b$12$qJUZLpHw.I4RN4YKbNcwauhbp.hqRJQbL1EG18bQyRrK8J2kBBq7O', 'Administrator', 'admin')
+ON CONFLICT DO NOTHING;
+
+-- =============================================================================
 -- Retention policies (TimescaleDB)
 -- =============================================================================
 

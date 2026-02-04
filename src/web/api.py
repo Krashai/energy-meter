@@ -4,17 +4,24 @@ Web API for Energy Monitor configuration.
 Provides RESTful endpoints for managing meter configurations.
 """
 
-from fastapi import FastAPI, Depends, HTTPException, Response
+from fastapi import FastAPI, Depends, HTTPException, Response, status
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse
+from fastapi.security import OAuth2PasswordRequestForm
 from asyncpg import Pool
-from typing import List
+from typing import List, Annotated
 
 from src.logging_config import get_logger
 from src.database.connection import get_pool
-from src.database.repository import MeterRepository, ReportRepository, SettingsRepository, GroupRepository
-from src.models import MeterConfig, MeterCreate, ReportRequest, ReportResponse, AppSettings, AppSettingsUpdate, MeterGroup, MeterGroupCreate, MeterTestRequest
+from src.database.repository import MeterRepository, ReportRepository, SettingsRepository, GroupRepository, UserRepository
+from src.models import (
+    MeterConfig, MeterCreate, ReportRequest, ReportResponse, 
+    AppSettings, AppSettingsUpdate, MeterGroup, MeterGroupCreate, 
+    MeterTestRequest, Token, User
+)
 from src.modbus.client import ModbusClient
+from src.auth import verify_password, create_access_token
+from src.web.deps import get_user_repo, get_current_user
 
 logger = get_logger(__name__)
 
@@ -58,6 +65,57 @@ def get_group_repo(pool: Pool = Depends(get_pool)) -> GroupRepository:
 async def startup_event():
     """Log API startup."""
     logger.info("api_startup")
+
+
+# --- Authentication Endpoints ---
+
+@app.post(
+    "/auth/login",
+    response_model=Token,
+    summary="Login to get access token",
+    tags=["Authentication"],
+)
+async def login_for_access_token(
+    form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
+    user_repo: Annotated[UserRepository, Depends(get_user_repo)],
+):
+    """
+    Standard OAuth2 login flow.
+    Exchanges username and password for a JWT access token.
+    """
+    user = await user_repo.get_user_by_username(form_data.username)
+    
+    if not user or not verify_password(form_data.password, user.hashed_password):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect username or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    
+    if not user.is_active:
+        raise HTTPException(status_code=400, detail="Inactive user")
+
+    # Update last login time
+    await user_repo.update_last_login(user.id)
+
+    access_token = create_access_token(
+        data={"sub": user.username, "role": user.role}
+    )
+    
+    return Token(access_token=access_token, token_type="bearer")
+
+
+@app.get(
+    "/auth/me",
+    response_model=User,
+    summary="Get current user info",
+    tags=["Authentication"],
+)
+async def read_users_me(
+    current_user: Annotated[User, Depends(get_current_user)]
+):
+    """Get details of the currently logged-in user."""
+    return current_user
 
 
 @app.get(

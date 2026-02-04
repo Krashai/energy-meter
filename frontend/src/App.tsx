@@ -17,6 +17,13 @@ interface MeterGroup {
     meter_ids: number[];
 }
 
+interface User {
+    id: number;
+    username: string;
+    full_name: string;
+    role: 'admin' | 'observer';
+}
+
 interface ReportDataPoint {
     time: string;
     active_energy_kwh: number;
@@ -35,6 +42,11 @@ interface ReportResponse {
 
 function App() {
     // --- State ---
+    const [token, setToken] = useState<string | null>(localStorage.getItem('em_token'));
+    const [user, setUser] = useState<User | null>(null);
+    const [loginUsername, setLoginUsername] = useState('');
+    const [loginPassword, setLoginPassword] = useState('');
+    const [isLoggingIn, setIsLoggingIn] = useState(false);
 
     // Data
     const [meters, setMeters] = useState<Meter[]>([]);
@@ -75,12 +87,38 @@ function App() {
     // --- Effects ---
 
     useEffect(() => {
-        fetchInitialData();
-    }, []);
+        if (token) {
+            fetchUserData();
+            fetchInitialData();
+        }
+    }, [token]);
+
+    const fetchUserData = () => {
+        fetch('/auth/me', {
+            headers: { 'Authorization': `Bearer ${token}` }
+        })
+            .then(async res => {
+                if (res.status === 401) {
+                    handleLogout();
+                    return null;
+                }
+                const contentType = res.headers.get("content-type");
+                if (contentType && contentType.indexOf("application/json") !== -1) {
+                    return res.json();
+                }
+                return null;
+            })
+            .then(data => {
+                if (data) setUser(data);
+            })
+            .catch(err => console.error("Failed to fetch user", err));
+    };
 
     const fetchInitialData = () => {
-        fetch('/meters')
-            .then(res => res.json())
+        const headers = { 'Authorization': `Bearer ${token}` };
+        
+        fetch('/meters', { headers })
+            .then(res => res.ok ? res.json() : [])
             .then(data => {
                 setMeters(data);
                 // Default selection if empty
@@ -90,18 +128,66 @@ function App() {
             })
             .catch(err => console.error("Failed to fetch meters", err));
 
-        fetch('/groups')
-            .then(res => res.json())
+        fetch('/groups', { headers })
+            .then(res => res.ok ? res.json() : [])
             .then(data => setGroups(data))
             .catch(err => console.error("Failed to fetch groups", err));
 
-        fetch('/settings')
-            .then(res => res.json())
+        fetch('/settings', { headers })
+            .then(res => res.ok ? res.json() : null)
             .then(data => {
-                setCurrentRate(data.energy_price_kwh);
-                setNewRate(data.energy_price_kwh.toString());
+                if (data) {
+                    setCurrentRate(data.energy_price_kwh);
+                    setNewRate(data.energy_price_kwh.toString());
+                }
             })
             .catch(err => console.error("Failed to fetch settings", err));
+    };
+
+    const handleLogin = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setIsLoggingIn(true);
+        setError(null);
+
+        try {
+            const formData = new URLSearchParams();
+            formData.append('username', loginUsername);
+            formData.append('password', loginPassword);
+
+            const response = await fetch('/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: formData
+            });
+
+            const contentType = response.headers.get("content-type");
+            const isJson = contentType && contentType.indexOf("application/json") !== -1;
+
+            if (!response.ok) {
+                const errorData = isJson ? await response.json() : null;
+                throw new Error(errorData?.detail || `Login failed with status ${response.status}`);
+            }
+
+            if (!isJson) {
+                throw new Error("Server returned non-JSON response");
+            }
+
+            const data = await response.json();
+            localStorage.setItem('em_token', data.access_token);
+            setToken(data.access_token);
+            setLoginPassword(''); // Clear password
+        } catch (err: any) {
+            setError(err.message);
+        } finally {
+            setIsLoggingIn(false);
+        }
+    };
+
+    const handleLogout = () => {
+        localStorage.removeItem('em_token');
+        setToken(null);
+        setUser(null);
+        setReport(null);
     };
 
     // --- Actions ---
@@ -128,7 +214,10 @@ function App() {
 
             const response = await fetch('/reports/generate', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
                 body: JSON.stringify({
                     meter_ids: idsToSend,
                     date_from: new Date(dateFrom).toISOString(),
@@ -158,7 +247,10 @@ function App() {
 
             const response = await fetch('/settings', {
                 method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
                 body: JSON.stringify({ energy_price_kwh: rate })
             });
 
@@ -181,7 +273,10 @@ function App() {
         try {
             const response = await fetch('/meters/test', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
                 body: JSON.stringify({
                     ip_address: newMeterIP,
                     modbus_port: 502,
@@ -217,7 +312,10 @@ function App() {
 
             const response = await fetch('/meters', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
                 body: JSON.stringify(payload)
             });
 
@@ -246,7 +344,10 @@ function App() {
         if (!confirm("Are you sure you want to delete this meter? This will NOT delete historical data, but the meter will be removed from configuration.")) return;
         
         try {
-            const response = await fetch(`/meters/${id}`, { method: 'DELETE' });
+            const response = await fetch(`/meters/${id}`, { 
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
             if (!response.ok) throw new Error("Failed to delete meter");
             
             fetchInitialData();
@@ -264,7 +365,10 @@ function App() {
         try {
             const response = await fetch('/groups', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
                 body: JSON.stringify({
                     name: newGroupName,
                     meter_ids: Array.from(newGroupMeters)
@@ -285,7 +389,10 @@ function App() {
     const deleteGroup = async (id: number) => {
         if (!confirm("Delete this group?")) return;
         try {
-            await fetch(`/groups/${id}`, { method: 'DELETE' });
+            await fetch(`/groups/${id}`, { 
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
             fetchInitialData();
         } catch (err) {
             console.error(err);
@@ -301,16 +408,76 @@ function App() {
 
     // --- Render ---
 
+    if (!token) {
+        return (
+            <div className="container d-flex justify-content-center align-items-center min-vh-100">
+                <div className="card shadow-lg" style={{ width: '400px' }}>
+                    <div className="card-body p-4">
+                        <div className="text-center mb-4">
+                            <h2 className="text-primary fw-bold"><i className="bi bi-lightning-fill"></i> Energy Monitor</h2>
+                            <p className="text-muted">Please sign in to continue</p>
+                        </div>
+                        <form onSubmit={handleLogin}>
+                            <div className="mb-3">
+                                <label className="form-label">Username</label>
+                                <input 
+                                    type="text" 
+                                    className="form-control" 
+                                    value={loginUsername} 
+                                    onChange={e => setLoginUsername(e.target.value)} 
+                                    required 
+                                />
+                            </div>
+                            <div className="mb-4">
+                                <label className="form-label">Password</label>
+                                <input 
+                                    type="password" 
+                                    className="form-control" 
+                                    value={loginPassword} 
+                                    onChange={e => setLoginPassword(e.target.value)} 
+                                    required 
+                                />
+                            </div>
+                            {error && <div className="alert alert-danger py-2 small mb-3">{error}</div>}
+                            <button 
+                                type="submit" 
+                                className="btn btn-primary w-100 fw-bold" 
+                                disabled={isLoggingIn}
+                            >
+                                {isLoggingIn ? 'Signing in...' : 'Sign In'}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div className="container-fluid py-4 bg-light min-vh-100 position-relative">
             <header className="mb-4 d-flex justify-content-between align-items-center">
-                <h2 className="fw-bold text-primary"><i className="bi bi-lightning-fill me-2"></i>Energy Monitor</h2>
-                <button 
-                    className="btn btn-outline-secondary d-flex align-items-center gap-2"
-                    onClick={() => setShowSettings(true)}
-                >
-                    <span>⚙️ Settings</span>
-                </button>
+                <h2 className="fw-bold text-primary mb-0"><i className="bi bi-lightning-fill me-2"></i>Energy Monitor</h2>
+                
+                <div className="d-flex align-items-center gap-3">
+                    {user && (
+                        <div className="text-end d-none d-md-block">
+                            <div className="fw-bold small">{user.full_name}</div>
+                            <div className="text-muted xsmall" style={{fontSize: '0.75em'}}>{user.role.toUpperCase()}</div>
+                        </div>
+                    )}
+                    <button 
+                        className="btn btn-outline-secondary d-flex align-items-center gap-2"
+                        onClick={() => setShowSettings(true)}
+                    >
+                        <span>⚙️ Settings</span>
+                    </button>
+                    <button 
+                        className="btn btn-outline-danger d-flex align-items-center gap-2"
+                        onClick={handleLogout}
+                    >
+                        <span>🚪 Logout</span>
+                    </button>
+                </div>
             </header>
 
             {/* Settings Modal */}

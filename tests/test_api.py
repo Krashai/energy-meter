@@ -116,3 +116,56 @@ async def test_delete_meter_not_found(api_client: AsyncClient):
     non_existent_id = 99999
     response = await api_client.delete(f"/meters/{non_existent_id}")
     assert response.status_code == 404
+
+
+# --- Authentication Tests ---
+
+async def test_login_success(api_client: AsyncClient):
+    """
+    Test successful login with default admin credentials.
+    """
+    login_data = {
+        "username": "admin",
+        "password": "admin123"
+    }
+    # OAuth2 login uses form data, not JSON
+    response = await api_client.post("/auth/login", data=login_data)
+    
+    assert response.status_code == 200
+    token_data = response.json()
+    assert "access_token" in token_data
+    assert token_data["token_type"] == "bearer"
+
+
+async def test_login_failure(api_client: AsyncClient):
+    """
+    Test login failure with incorrect credentials.
+    """
+    login_data = {
+        "username": "admin",
+        "password": "wrongpassword"
+    }
+    response = await api_client.post("/auth/login", data=login_data)
+    
+    assert response.status_code == 401
+    assert "detail" in response.json()
+
+
+async def test_get_current_user_info(api_client: AsyncClient):
+    """
+    Test retrieving info about the currently logged-in user.
+    """
+    # 1. Login to get token
+    login_data = {"username": "admin", "password": "admin123"}
+    login_res = await api_client.post("/auth/login", data=login_data)
+    token = login_res.json()["access_token"]
+    
+    # 2. Call /auth/me with token
+    headers = {"Authorization": f"Bearer {token}"}
+    response = await api_client.get("/auth/me", headers=headers)
+    
+    assert response.status_code == 200
+    user_data = response.json()
+    assert user_data["username"] == "admin"
+    assert user_data["role"] == "admin"
+    assert "hashed_password" not in user_data  # Security check

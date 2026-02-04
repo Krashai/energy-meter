@@ -246,3 +246,63 @@ class MeterTestRequest(BaseModel):
     ip_address: str
     modbus_port: int = Field(default=502, ge=1, le=65535)
     modbus_unit_id: int = Field(default=1, ge=1, le=247)
+
+
+# --- Authentication Models ---
+
+class UserRole(str, Enum):
+    """User access roles."""
+    ADMIN = "admin"
+    OBSERVER = "observer"
+
+
+class UserBase(BaseModel):
+    """Base user data."""
+    username: str
+    full_name: Optional[str] = None
+    role: UserRole = UserRole.OBSERVER
+    is_active: bool = True
+
+
+class UserCreate(UserBase):
+    """Data for creating a new user."""
+    password: str
+
+
+class UserUpdate(BaseModel):
+    """Data for updating a user."""
+    full_name: Optional[str] = None
+    password: Optional[str] = None
+    role: Optional[UserRole] = None
+    is_active: Optional[bool] = None
+
+
+class UserInDB(UserBase):
+    """User data as stored in database."""
+    id: int
+    hashed_password: str
+    created_at: datetime
+    last_login: Optional[datetime] = None
+    
+    model_config = ConfigDict(from_attributes=True)
+
+
+class User(UserBase):
+    """User data for API responses (excludes sensitive info)."""
+    id: int
+    created_at: datetime
+    last_login: Optional[datetime] = None
+    
+    model_config = ConfigDict(from_attributes=True)
+
+
+class Token(BaseModel):
+    """Authentication token response."""
+    access_token: str
+    token_type: str
+
+
+class TokenData(BaseModel):
+    """Payload data embedded in the JWT token."""
+    username: Optional[str] = None
+    role: Optional[UserRole] = None

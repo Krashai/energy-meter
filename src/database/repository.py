@@ -19,6 +19,8 @@ from src.models import (
     EnergyReading,
     AlertEvent,
     AlertType,
+    User,
+    UserInDB,
 )
 
 logger = get_logger(__name__)
@@ -463,7 +465,11 @@ class GroupRepository:
                         [(group_id, mid) for mid in meter_ids]
                     )
                 
-                return {"id": group_id, "name": name, "meter_ids": meter_ids}
+                return {
+                    "id": group_id, 
+                    "name": name, 
+                    "meter_ids": meter_ids
+                }
 
     async def delete_group(self, group_id: int) -> bool:
         """Delete a group."""
@@ -471,6 +477,43 @@ class GroupRepository:
         async with self.pool.acquire() as conn:
             result = await conn.execute(query, group_id)
             return int(result.split(" ")[-1]) > 0
+
+
+class UserRepository:
+    """Repository for user management operations."""
+
+    def __init__(self, pool: Pool):
+        self.pool = pool
+
+    async def get_user_by_username(self, username: str) -> Optional[UserInDB]:
+        """Get a user by their username."""
+        query = """
+            SELECT id, username, hashed_password, full_name, role, is_active, created_at, last_login
+            FROM users
+            WHERE username = $1
+        """
+        async with self.pool.acquire() as conn:
+            row = await conn.fetchrow(query, username)
+            if row is None:
+                return None
+            return UserInDB.model_validate(dict(row))
+
+    async def update_last_login(self, user_id: int) -> None:
+        """Update the last login timestamp for a user."""
+        query = "UPDATE users SET last_login = NOW() WHERE id = $1"
+        async with self.pool.acquire() as conn:
+            await conn.execute(query, user_id)
+
+    async def get_all_users(self) -> list[User]:
+        """Get all users (excluding hashes)."""
+        query = """
+            SELECT id, username, full_name, role, is_active, created_at, last_login
+            FROM users
+            ORDER BY username
+        """
+        async with self.pool.acquire() as conn:
+            rows = await conn.fetch(query)
+            return [User.model_validate(dict(row)) for row in rows]
 
 
 class ReportRepository:
