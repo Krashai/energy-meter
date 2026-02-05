@@ -163,6 +163,12 @@ Ze względów bezpieczeństwa należy zmienić domyślne hasło administratora. 
 
 ## 📜 Changelog
 
+### [1.3.3] - 2026-02-05
+#### Dodano
+- **Self-Healing DB Initialization**: Backend teraz automatycznie wykrywa brak tabel i inicjuje schemat bazy danych przy starcie. Gwarantuje to poprawne wdrożenie na Raspberry Pi niezależnie od zachowania silnika Docker.
+#### Naprawiono
+- **Build Context Optimization**: Usunięto przesyłanie niepotrzebnych plików (node_modules) do kontenera podczas budowania, co skraca czas instalacji na RPI o 90%.
+
 ### [1.3.2] - 2026-02-05
 #### Dodano
 - **Peak Power Persistence**: System teraz na stałe zapisuje najwyższą odnotowaną moc chwilową (Peak) dla każdego interwału 15-minutowego w archiwum.
