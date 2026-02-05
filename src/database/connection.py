@@ -101,6 +101,8 @@ async def wait_for_database(max_retries: int = 30, delay_seconds: float = 2.0) -
         try:
             if await check_connection():
                 logger.info("database_ready", attempts=attempt + 1)
+                # Auto-initialize schema if needed
+                await initialize_schema()
                 return
         except Exception:
             pass
@@ -113,3 +115,50 @@ async def wait_for_database(max_retries: int = 30, delay_seconds: float = 2.0) -
         await asyncio.sleep(delay_seconds)
     
     raise RuntimeError(f"Database not available after {max_retries} attempts")
+
+
+async def initialize_schema() -> None:
+    """
+    Initialize database schema if tables are missing.
+    Reads from db/init.sql.
+    """
+    import os
+    
+    pool = await get_pool()
+    
+    async with pool.acquire() as conn:
+        # Check if a core table exists
+        table_exists = await conn.fetchval("""
+            SELECT EXISTS (
+                SELECT FROM information_schema.tables 
+                WHERE table_name = 'meters_config'
+            );
+        """)
+        
+        if table_exists:
+            logger.info("database_schema_already_exists")
+            return
+            
+        logger.info("initializing_database_schema")
+        
+        # Paths to check (local dev vs docker)
+        sql_path = "db/init.sql"
+        if not os.path.exists(sql_path):
+            sql_path = "/app/db/init.sql"
+            
+        if not os.path.exists(sql_path):
+            logger.error("init_sql_not_found", searched_path=sql_path)
+            return
+
+        try:
+            with open(sql_path, "r", encoding="utf-8") as f:
+                sql_content = f.read()
+            
+            # Execute script. asyncpg's execute() can handle multiple statements.
+            await conn.execute(sql_content)
+            logger.info("database_schema_initialized_successfully")
+            
+        except Exception as e:
+            logger.error("database_schema_initialization_failed", error=str(e))
+            # We don't raise here to allow the app to try and start anyway, 
+            # though it will likely fail later.
