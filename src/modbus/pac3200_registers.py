@@ -50,51 +50,51 @@ class PAC3200Registers:
     # =========================================================================
     
     # Voltage (Line to Neutral)
-    VOLTAGE_L1_N = RegisterDef(0, 2, RegisterType.FLOAT32, "V", "Voltage L1-N")
-    VOLTAGE_L2_N = RegisterDef(2, 2, RegisterType.FLOAT32, "V", "Voltage L2-N")
-    VOLTAGE_L3_N = RegisterDef(4, 2, RegisterType.FLOAT32, "V", "Voltage L3-N")
+    VOLTAGE_L1_N = RegisterDef(1, 2, RegisterType.FLOAT32, "V", "Voltage L1-N")
+    VOLTAGE_L2_N = RegisterDef(3, 2, RegisterType.FLOAT32, "V", "Voltage L2-N")
+    VOLTAGE_L3_N = RegisterDef(5, 2, RegisterType.FLOAT32, "V", "Voltage L3-N")
     
     # Voltage (Line to Line)
-    VOLTAGE_L1_L2 = RegisterDef(6, 2, RegisterType.FLOAT32, "V", "Voltage L1-L2")
-    VOLTAGE_L2_L3 = RegisterDef(8, 2, RegisterType.FLOAT32, "V", "Voltage L2-L3")
-    VOLTAGE_L3_L1 = RegisterDef(10, 2, RegisterType.FLOAT32, "V", "Voltage L3-L1")
+    VOLTAGE_L1_L2 = RegisterDef(7, 2, RegisterType.FLOAT32, "V", "Voltage L1-L2")
+    VOLTAGE_L2_L3 = RegisterDef(9, 2, RegisterType.FLOAT32, "V", "Voltage L2-L3")
+    VOLTAGE_L3_L1 = RegisterDef(11, 2, RegisterType.FLOAT32, "V", "Voltage L3-L1")
     
     # Current
-    CURRENT_L1 = RegisterDef(12, 2, RegisterType.FLOAT32, "A", "Current L1")
-    CURRENT_L2 = RegisterDef(14, 2, RegisterType.FLOAT32, "A", "Current L2")
-    CURRENT_L3 = RegisterDef(16, 2, RegisterType.FLOAT32, "A", "Current L3")
+    CURRENT_L1 = RegisterDef(13, 2, RegisterType.FLOAT32, "A", "Current L1")
+    CURRENT_L2 = RegisterDef(15, 2, RegisterType.FLOAT32, "A", "Current L2")
+    CURRENT_L3 = RegisterDef(17, 2, RegisterType.FLOAT32, "A", "Current L3")
     
     # Apparent Power
-    APPARENT_POWER_L1 = RegisterDef(18, 2, RegisterType.FLOAT32, "VA", "Apparent Power L1")
-    APPARENT_POWER_L2 = RegisterDef(20, 2, RegisterType.FLOAT32, "VA", "Apparent Power L2")
-    APPARENT_POWER_L3 = RegisterDef(22, 2, RegisterType.FLOAT32, "VA", "Apparent Power L3")
-    APPARENT_POWER_TOTAL = RegisterDef(24, 2, RegisterType.FLOAT32, "VA", "Total Apparent Power")
+    APPARENT_POWER_L1 = RegisterDef(19, 2, RegisterType.FLOAT32, "VA", "Apparent Power L1")
+    APPARENT_POWER_L2 = RegisterDef(21, 2, RegisterType.FLOAT32, "VA", "Apparent Power L2")
+    APPARENT_POWER_L3 = RegisterDef(23, 2, RegisterType.FLOAT32, "VA", "Apparent Power L3")
+    APPARENT_POWER_TOTAL = RegisterDef(25, 2, RegisterType.FLOAT32, "VA", "Total Apparent Power")
     
     # Active Power (CRITICAL for Power Guard)
-    ACTIVE_POWER_L1 = RegisterDef(26, 2, RegisterType.FLOAT32, "W", "Active Power L1")
-    ACTIVE_POWER_L2 = RegisterDef(28, 2, RegisterType.FLOAT32, "W", "Active Power L2")
-    ACTIVE_POWER_L3 = RegisterDef(30, 2, RegisterType.FLOAT32, "W", "Active Power L3")
-    ACTIVE_POWER_TOTAL = RegisterDef(32, 2, RegisterType.FLOAT32, "W", "Total Active Power")
+    ACTIVE_POWER_L1 = RegisterDef(27, 2, RegisterType.FLOAT32, "W", "Active Power L1")
+    ACTIVE_POWER_L2 = RegisterDef(29, 2, RegisterType.FLOAT32, "W", "Active Power L2")
+    ACTIVE_POWER_L3 = RegisterDef(31, 2, RegisterType.FLOAT32, "W", "Active Power L3")
+    ACTIVE_POWER_TOTAL = RegisterDef(33, 2, RegisterType.FLOAT32, "W", "Total Active Power")
     
     # Reactive Power
-    REACTIVE_POWER_L1 = RegisterDef(34, 2, RegisterType.FLOAT32, "var", "Reactive Power L1")
-    REACTIVE_POWER_L2 = RegisterDef(36, 2, RegisterType.FLOAT32, "var", "Reactive Power L2")
-    REACTIVE_POWER_L3 = RegisterDef(38, 2, RegisterType.FLOAT32, "var", "Reactive Power L3")
-    REACTIVE_POWER_TOTAL = RegisterDef(40, 2, RegisterType.FLOAT32, "var", "Total Reactive Power")
+    REACTIVE_POWER_L1 = RegisterDef(35, 2, RegisterType.FLOAT32, "var", "Reactive Power L1")
+    REACTIVE_POWER_L2 = RegisterDef(37, 2, RegisterType.FLOAT32, "var", "Reactive Power L2")
+    REACTIVE_POWER_L3 = RegisterDef(39, 2, RegisterType.FLOAT32, "var", "Reactive Power L3")
+    REACTIVE_POWER_TOTAL = RegisterDef(41, 2, RegisterType.FLOAT32, "var", "Total Reactive Power")
     
     # Power Factor
-    POWER_FACTOR_L1 = RegisterDef(42, 2, RegisterType.FLOAT32, "", "Power Factor L1")
-    POWER_FACTOR_L2 = RegisterDef(44, 2, RegisterType.FLOAT32, "", "Power Factor L2")
-    POWER_FACTOR_L3 = RegisterDef(46, 2, RegisterType.FLOAT32, "", "Power Factor L3")
-    POWER_FACTOR_TOTAL = RegisterDef(48, 2, RegisterType.FLOAT32, "", "Total Power Factor")
+    POWER_FACTOR_L1 = RegisterDef(43, 2, RegisterType.FLOAT32, "", "Power Factor L1")
+    POWER_FACTOR_L2 = RegisterDef(45, 2, RegisterType.FLOAT32, "", "Power Factor L2")
+    POWER_FACTOR_L3 = RegisterDef(47, 2, RegisterType.FLOAT32, "", "Power Factor L3")
+    POWER_FACTOR_TOTAL = RegisterDef(49, 2, RegisterType.FLOAT32, "", "Total Power Factor")
     
     # Frequency
-    FREQUENCY = RegisterDef(50, 2, RegisterType.FLOAT32, "Hz", "Frequency")
+    FREQUENCY = RegisterDef(51, 2, RegisterType.FLOAT32, "Hz", "Frequency")
     
     # Average values (useful for quick assessment)
-    VOLTAGE_AVG_LL = RegisterDef(52, 2, RegisterType.FLOAT32, "V", "Average Voltage L-L")
-    VOLTAGE_AVG_LN = RegisterDef(54, 2, RegisterType.FLOAT32, "V", "Average Voltage L-N")
-    CURRENT_AVG = RegisterDef(56, 2, RegisterType.FLOAT32, "A", "Average Current")
+    VOLTAGE_AVG_LL = RegisterDef(53, 2, RegisterType.FLOAT32, "V", "Average Voltage L-L")
+    VOLTAGE_AVG_LN = RegisterDef(55, 2, RegisterType.FLOAT32, "V", "Average Voltage L-N")
+    CURRENT_AVG = RegisterDef(57, 2, RegisterType.FLOAT32, "A", "Average Current")
     
     # =========================================================================
     # ENERGY COUNTERS (for Archiving - billing data)

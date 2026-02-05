@@ -56,6 +56,8 @@ function App() {
     const [newMeterIP, setNewMeterIP] = useState('');
     const [newMeterLoc, setNewMeterLoc] = useState('');
     const [newMeterLimit, setNewMeterLimit] = useState('');
+    const [newMeterUnitId, setNewMeterUnitId] = useState('1');
+    const [newMeterPort, setNewMeterPort] = useState('502');
     const [isTesting, setIsTesting] = useState(false);
     const [testResult, setTestResult] = useState<{status: string, message: string} | null>(null);
 
@@ -193,7 +195,11 @@ function App() {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${token}`
                 },
-                body: JSON.stringify({ ip_address: newMeterIP, modbus_port: 502, modbus_unit_id: 1 })
+                body: JSON.stringify({ 
+                    ip_address: newMeterIP, 
+                    modbus_port: parseInt(newMeterPort) || 502, 
+                    modbus_unit_id: parseInt(newMeterUnitId) || 1 
+                })
             });
             const data = await response.json();
             setTestResult({
@@ -217,13 +223,19 @@ function App() {
                     'Authorization': `Bearer ${token}`
                 },
                 body: JSON.stringify({
-                    name: newMeterName, ip_address: newMeterIP, location: newMeterLoc,
-                    contracted_power_kw: parseFloat(newMeterLimit), modbus_unit_id: 1, modbus_port: 502, is_active: true
+                    name: newMeterName, 
+                    ip_address: newMeterIP, 
+                    location: newMeterLoc,
+                    contracted_power_kw: parseFloat(newMeterLimit), 
+                    modbus_unit_id: parseInt(newMeterUnitId) || 1, 
+                    modbus_port: parseInt(newMeterPort) || 502, 
+                    is_active: true
                 })
             });
             if (!response.ok) throw new Error("Nie udało się dodać licznika");
             fetchInitialData();
-            setNewMeterName(''); setNewMeterIP(''); setNewMeterLoc(''); setNewMeterLimit(''); setTestResult(null);
+            setNewMeterName(''); setNewMeterIP(''); setNewMeterLoc(''); setNewMeterLimit(''); 
+            setNewMeterUnitId('1'); setNewMeterPort('502'); setTestResult(null);
             alert("Licznik dodany pomyślnie!");
         } catch (err: any) { alert(err.message); }
     };
@@ -395,6 +407,18 @@ function App() {
                                             <div className="col-md-6"><input type="text" className="form-control form-control-sm" placeholder="Adres IP" value={newMeterIP} onChange={e => setNewMeterIP(e.target.value)} /></div>
                                             <div className="col-md-6"><input type="text" className="form-control form-control-sm" placeholder="Lokalizacja (opcjonalnie)" value={newMeterLoc} onChange={e => setNewMeterLoc(e.target.value)} /></div>
                                             <div className="col-md-6"><input type="number" className="form-control form-control-sm" placeholder="Moc Umowna (kW)" value={newMeterLimit} onChange={e => setNewMeterLimit(e.target.value)} /></div>
+                                            <div className="col-md-6">
+                                                <div className="input-group input-group-sm">
+                                                    <span className="input-group-text">Unit ID</span>
+                                                    <input type="number" className="form-control" value={newMeterUnitId} onChange={e => setNewMeterUnitId(e.target.value)} />
+                                                </div>
+                                            </div>
+                                            <div className="col-md-6">
+                                                <div className="input-group input-group-sm">
+                                                    <span className="input-group-text">Port</span>
+                                                    <input type="number" className="form-control" value={newMeterPort} onChange={e => setNewMeterPort(e.target.value)} />
+                                                </div>
+                                            </div>
                                             <div className="col-12 mt-3 d-flex gap-2">
                                                 <button className="btn btn-outline-secondary btn-sm flex-grow-1" onClick={testConnection} disabled={isTesting}>{isTesting ? 'Testowanie...' : '📡 Testuj połączenie'}</button>
                                                 <button className="btn btn-primary btn-sm flex-grow-1" onClick={addMeter}>Dodaj Licznik</button>

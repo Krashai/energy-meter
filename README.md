@@ -135,6 +135,14 @@ Ze względów bezpieczeństwa należy zmienić domyślne hasło administratora. 
 
 ## 📜 Changelog
 
+### [1.3.0] - 2026-02-05
+#### Dodano
+- Możliwość konfiguracji **Unit ID** oraz **Portu Modbus** bezpośrednio z interfejsu użytkownika (formularz dodawania licznika).
+- Skrypt diagnostyczny `scripts/diagnose_pac3200.py` do automatycznego wykrywania parametrów komunikacji z urządzeniami fizycznymi.
+#### Naprawiono
+- Krytyczny błąd komunikacji Modbus `IllegalAddress (0x03)` poprzez dostosowanie adresacji rejestrów do urządzeń fizycznych (przesunięcie +1 względem standardowej mapy).
+- Poprawiono adresy rejestrów energii w `pac3200_registers.py` dla lepszej kompatybilności z rzeczywistymi licznikami Siemens PAC3200.
+
 ### [1.2.0] - 2026-02-04
 #### Dodano
 - Nowa strona **Reports & Export** z funkcją wielokrotnego wyboru liczników.
