@@ -263,48 +263,78 @@ async def export_report_csv(
     current_user: User = Depends(get_current_user),
 ):
     """
-    Generate and download a CSV report for selected meters and period.
+    Generate and download a professional CSV report for selected meters and period.
+    Includes metadata header, summary section, and detailed data using consistent LAG() logic.
     """
-    data = await repo.get_raw_measurements_for_export(
+    # Use the same logic as Dashboard to ensure data consistency
+    report = await repo.generate_report(
         meter_ids=request.meter_ids,
         date_from=request.date_from,
-        date_to=request.date_to
+        date_to=request.date_to,
+        granularity=request.granularity.value,
+        rate=request.rate_pln_per_kwh
     )
     
-    if not data:
+    if not report or not report.get("data"):
         raise HTTPException(status_code=404, detail="No data to export")
 
     output = io.StringIO()
     # Use semicolon for better compatibility with Polish Excel
     writer = csv.writer(output, delimiter=';')
     
-    # Header
+    # 1. METADATA HEADER
+    writer.writerow(["RAPORT ZUŻYCIA ENERGII ELEKTRYCZNEJ"])
+    writer.writerow(["Źródło:", report["device_name"]])
+    writer.writerow(["Okres od:", request.date_from.strftime("%Y-%m-%d %H:%M")])
+    writer.writerow(["Okres do:", request.date_to.strftime("%Y-%m-%d %H:%M")])
+    writer.writerow(["Stawka (PLN/kWh):", f"{request.rate_pln_per_kwh:.4f}".replace('.', ',')])
+    writer.writerow(["Wygenerowano przez:", current_user.full_name or current_user.username])
+    writer.writerow(["Data wygenerowania:",  request.date_to.now().strftime("%Y-%m-%d %H:%M")])
+    writer.writerow([]) # Separator
+    
+    # 2. SUMMARY SECTION
+    writer.writerow(["PODSUMOWANIE OKRESU"])
+    writer.writerow(["Całkowite zużycie (kWh):", f"{report['total_energy_kwh']:.2f}".replace('.', ',')])
+    writer.writerow(["Całkowity koszt (PLN):", f"{report['total_cost_pln']:.2f}".replace('.', ',')])
+    writer.writerow(["Maksymalna moc (kW):", f"{report['max_power_kw']:.2f}".replace('.', ',')])
+    writer.writerow([]) # Separator
+    
+    # 3. DETAILED DATA TABLE
+    writer.writerow(["DANE SZCZEGÓŁOWE"])
     writer.writerow([
         "Data i godzina", 
-        "Nazwa licznika", 
-        "Zużycie (kWh)", 
-        "Koszt (PLN)", 
+        "Zużycie w interwale (kWh)", 
+        "Koszt w interwale (PLN)", 
         "Średnia moc (kW)", 
-        "Moc szczytowa (kW)"
+        "Moc maksymalna (kW)"
     ])
     
-    for row in data:
-        energy = row['energy_kwh'] or 0.0
+    for row in report["data"]:
+        energy = row['active_energy_kwh']
         writer.writerow([
             row['time'].strftime("%Y-%m-%d %H:%M"),
-            row['meter_name'],
             f"{energy:.3f}".replace('.', ','),
-            f"{energy * request.rate_pln_per_kwh:.2f}".replace('.', ','),
-            f"{(row['avg_power'] or 0.0):.2f}".replace('.', ','),
-            f"{(row['max_power'] or 0.0):.2f}".replace('.', ',')
+            f"{row['cost_pln']:.2f}".replace('.', ','),
+            f"{row['avg_power_kw']:.2f}".replace('.', ','),
+            f"{row['max_power_kw']:.2f}".replace('.', ',')
         ])
     
-    output.seek(0)
+    # Get the CSV string and encode with BOM for Excel compatibility
+    csv_content = output.getvalue()
+    bom = b'\xef\xbb\xbf'
+    encoded_content = bom + csv_content.encode('utf-8')
+    
+    output.close()
+    
+    filename = f"raport_energii_{request.date_from.strftime('%Y%m%d')}_{request.date_to.strftime('%Y%m%d')}.csv"
     
     return StreamingResponse(
-        iter([output.getvalue()]),
+        iter([encoded_content]),
         media_type="text/csv",
-        headers={"Content-Disposition": f"attachment; filename=energy_report_{request.date_from.strftime('%Y%m%d')}.csv"}
+        headers={
+            "Content-Disposition": f"attachment; filename={filename}",
+            "Content-Type": "text/csv; charset=utf-8"
+        }
     )
 
 

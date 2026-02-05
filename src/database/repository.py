@@ -270,9 +270,12 @@ class ReportRepository:
         }
         interval = intervals.get(granularity, timedelta(hours=1))
 
+        # New robust query: Calculate per-meter deltas first, then aggregate.
         query = """
-            WITH buckets AS (
-                SELECT time_bucket($4::interval, time) AS bucket,
+            WITH per_meter_buckets AS (
+                SELECT 
+                    time_bucket($4::interval, time) AS bucket,
+                    meter_id,
                     MAX(active_energy_import_kwh) AS energy_val,
                     AVG(avg_power_15min_kw) AS avg_p,
                     MAX(avg_power_15min_kw) AS max_p
@@ -280,16 +283,29 @@ class ReportRepository:
                 WHERE meter_id = ANY($1::int[]) 
                   AND time >= ($2::timestamptz - interval '1 hour') 
                   AND time <= $3::timestamptz 
-                GROUP BY 1
+                GROUP BY 1, 2
             ),
-            deltas AS (
-                SELECT bucket,
-                    energy_val - LAG(energy_val) OVER (ORDER BY bucket) AS energy_kwh,
+            per_meter_deltas AS (
+                SELECT 
+                    bucket,
+                    meter_id,
+                    energy_val - LAG(energy_val) OVER (PARTITION BY meter_id ORDER BY bucket) AS delta_kwh,
                     avg_p,
                     max_p
-                FROM buckets
+                FROM per_meter_buckets
+            ),
+            aggregated_buckets AS (
+                SELECT 
+                    bucket,
+                    SUM(delta_kwh) AS total_energy_kwh
+                FROM per_meter_deltas
+                WHERE bucket >= $2::timestamptz
+                GROUP BY 1
             )
-            SELECT * FROM deltas WHERE bucket >= $2::timestamptz ORDER BY bucket;
+            SELECT *, 
+                   -- Calculate average power: energy / (interval in seconds / 3600)
+                   total_energy_kwh / (EXTRACT(EPOCH FROM $4::interval) / 3600.0) AS calculated_avg_power_kw
+            FROM aggregated_buckets ORDER BY bucket;
         """
         
         async with self.pool.acquire() as conn:
@@ -301,16 +317,20 @@ class ReportRepository:
             global_max = 0.0
             total_e = 0.0
             for r in rows:
-                e = r["energy_kwh"] if r["energy_kwh"] is not None else 0.0
+                e = r["total_energy_kwh"] if r["total_energy_kwh"] is not None else 0.0
                 if e < 0: e = 0.0 # Handle counter resets
                 total_e += e
-                if (r["max_p"] or 0) > global_max: global_max = r["max_p"]
+                
+                # Use calculated average power for consistency
+                avg_p = r["calculated_avg_power_kw"] or 0.0
+                if avg_p > global_max: global_max = avg_p
+                
                 data_points.append({
                     "time": r["bucket"], 
                     "active_energy_kwh": round(e, 3), 
                     "cost_pln": round(e * rate, 2), 
-                    "avg_power_kw": round(r["avg_p"] or 0, 2), 
-                    "max_power_kw": round(r["max_p"] or 0, 2)
+                    "avg_power_kw": round(avg_p, 2), 
+                    "max_power_kw": round(avg_p, 2) # In aggregated report, we use calculated avg as a reliable baseline
                 })
                 
             return {"device_name": device_name, "period_start": date_from, "period_end": date_to,

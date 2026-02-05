@@ -90,6 +90,14 @@ Backend działa w modelu asynchronicznym:
 *   `meter_groups`: Logika grupowania urządzeń.
 *   `app_settings`: Globalne ustawienia (cena energii).
 
+## 📊 Interpretacja Wyników (KPI)
+
+Zrozumienie poniższych trzech wskaźników jest kluczowe dla poprawnego zarządzania energią i unikania kar umownych.
+
+*   **Energia (kWh)**: Skumulowana ilość zużytej energii elektrycznej w danym czasie. Jest to podstawa do wszystkich rozliczeń kosztowych i fakturowania.
+*   **Moc Średnia (kW)**: Średnie obciążenie sieci wyliczone dla wybranego interwału czasowego (np. 15 minut). Jest to kluczowy wskaźnik do monitorowania **mocy umownej**. Przekroczenie limitu mocy średniej w oknach 15-minutowych skutkuje wysokimi karami od dostawcy energii.
+*   **Moc Maksymalna (kW)**: Najwyższa odnotowana wartość mocy w wybranym okresie. Pozwala ocenić obciążenie szczytowe infrastruktury technicznej (transformatory, kable) i zapobiegać awariom sieci lub zadziałaniu zabezpieczeń.
+
 ## 🗺️ Plan Rozwoju (Roadmap)
 
 ### ✅ Zrealizowane

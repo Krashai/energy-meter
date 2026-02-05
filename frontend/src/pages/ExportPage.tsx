@@ -26,6 +26,7 @@ const ExportPage: React.FC<ExportPageProps> = ({ token, meters, groups, currentR
     const [selectedMeters, setSelectedMeters] = useState<Set<number>>(new Set());
     const [dateFrom, setDateFrom] = useState<string>(format(startOfDay(new Date()), "yyyy-MM-dd'T'HH:mm"));
     const [dateTo, setDateTo] = useState<string>(format(endOfDay(new Date()), "yyyy-MM-dd'T'HH:mm"));
+    const [granularity, setGranularity] = useState<string>('1h');
     const [isExporting, setIsExporting] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -97,6 +98,7 @@ const ExportPage: React.FC<ExportPageProps> = ({ token, meters, groups, currentR
                     meter_ids: Array.from(selectedMeters),
                     date_from: new Date(dateFrom).toISOString(),
                     date_to: new Date(dateTo).toISOString(),
+                    granularity: granularity,
                     rate_pln_per_kwh: currentRate
                 })
             });
@@ -178,13 +180,21 @@ const ExportPage: React.FC<ExportPageProps> = ({ token, meters, groups, currentR
                         <hr className="my-4 opacity-10" />
 
                         <div className="row g-3 mb-4">
-                            <div className="col-md-6">
+                            <div className="col-md-5">
                                 <label className="form-label fw-bold small text-uppercase text-muted">Data od</label>
                                 <input type="datetime-local" className="form-control" value={dateFrom} onChange={e => setDateFrom(e.target.value)} />
                             </div>
-                            <div className="col-md-6">
+                            <div className="col-md-5">
                                 <label className="form-label fw-bold small text-uppercase text-muted">Data do</label>
                                 <input type="datetime-local" className="form-control" value={dateTo} onChange={e => setDateTo(e.target.value)} />
+                            </div>
+                            <div className="col-md-2">
+                                <label className="form-label fw-bold small text-uppercase text-muted">Krok</label>
+                                <select className="form-select" value={granularity} onChange={e => setGranularity(e.target.value)}>
+                                    <option value="15m">15m</option>
+                                    <option value="1h">1h</option>
+                                    <option value="1d">1d</option>
+                                </select>
                             </div>
                         </div>
 
