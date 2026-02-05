@@ -143,6 +143,16 @@ Ze względów bezpieczeństwa należy zmienić domyślne hasło administratora. 
 
 ## 📜 Changelog
 
+### [1.3.2] - 2026-02-05
+#### Dodano
+- **Peak Power Persistence**: System teraz na stałe zapisuje najwyższą odnotowaną moc chwilową (Peak) dla każdego interwału 15-minutowego w archiwum.
+- **KPI Documentation**: Dodano sekcję wyjaśniającą różnice między Energią, Mocą Średnią a Mocą Maksymalną.
+- **Export Granularity**: Możliwość wyboru kroku czasowego (15m, 1h, 1d) bezpośrednio w oknie eksportu CSV.
+#### Naprawiono
+- **CSV Professional Formatting**: Raport CSV zawiera teraz biznesowy nagłówek, podsumowanie okresu oraz poprawne polskie znaki (UTF-8 BOM).
+- **Multi-meter Aggregation**: Naprawiono błąd SQL, który powodował nierealne wartości mocy przy wyborze wielu liczników jednocześnie (zastosowano PARTITION BY).
+- **Data Consistency**: Ujednolicono logikę obliczeń między Dashboardem a raportami CSV.
+
 ### [1.3.1] - 2026-02-05
 #### Naprawiono
 - **SQL Reporting**: Naprawiono błąd operatora daty poprzez jawne rzutowanie typów (`::timestamptz`).
