@@ -82,7 +82,8 @@ async def seed_multiple():
             await conn.execute("DELETE FROM measurements WHERE meter_id = $1 AND time > NOW() - INTERVAL '2 days'", meter_id)
 
         # 2. Generuj dane
-        records = []
+        records_measurements = []
+        records_power = []
         current_energy = random.uniform(5000, 50000) # Losowy stan licznika początkowego
         
         # 96 interwałów (24h * 4)
@@ -90,31 +91,45 @@ async def seed_multiple():
             t = start_time + timedelta(minutes=15 * i)
             hour = t.hour + (t.minute / 60)
             
-            power = get_power_for_profile(m["type"], hour)
+            base_power = get_power_for_profile(m["type"], hour)
             
             # Energia (kWh) = Moc (kW) * 0.25h
-            energy_delta = power * 0.25
+            energy_delta = base_power * 0.25
             current_energy += energy_delta
             
-            records.append((
+            records_measurements.append((
                 t,
                 meter_id,
                 current_energy,
                 current_energy * 0.1,
                 current_energy * 0.05,
-                power
+                base_power
             ))
+
+            # Generuj odczyty chwilowe co 2 minuty wewnątrz tego okna (dla realizmu szczytów)
+            for sub_min in range(0, 15, 2):
+                p_time = t + timedelta(minutes=sub_min)
+                # Moc chwilowa z większym szumem (piki)
+                instant_power = base_power * random.uniform(0.85, 1.25)
+                records_power.append((p_time, meter_id, instant_power))
         
-        # 3. Zapisz
+        # 3. Zapisz pomiary
         await conn.executemany("""
             INSERT INTO measurements (time, meter_id, active_energy_import_kwh, reactive_energy_ind_kvarh, reactive_energy_cap_kvarh, avg_power_15min_kw)
             VALUES ($1, $2, $3, $4, $5, $6)
             ON CONFLICT (time, meter_id) DO UPDATE SET
                 active_energy_import_kwh = EXCLUDED.active_energy_import_kwh,
                 avg_power_15min_kw = EXCLUDED.avg_power_15min_kw
-        """, records)
+        """, records_measurements)
+
+        # 4. Zapisz odczyty chwilowe
+        await conn.executemany("""
+            INSERT INTO power_readings (time, meter_id, active_power_kw)
+            VALUES ($1, $2, $3)
+            ON CONFLICT (time, meter_id) DO UPDATE SET active_power_kw = EXCLUDED.active_power_kw
+        """, records_power)
         
-        total_records += len(records)
+        total_records += len(records_measurements) + len(records_power)
 
     print(f"\n✅ Sukces! Wstawiono łącznie {total_records} pomiarów dla {len(METERS_TO_CREATE)} liczników.")
     await conn.close()

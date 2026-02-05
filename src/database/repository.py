@@ -122,17 +122,25 @@ class MeasurementRepository:
         query = """
             INSERT INTO measurements 
                 (time, meter_id, active_energy_import_kwh, reactive_energy_ind_kvarh,
-                 reactive_energy_cap_kvarh, avg_power_15min_kw)
-            VALUES ($1, $2, $3, $4, $5, $6)
+                 reactive_energy_cap_kvarh, avg_power_15min_kw, max_power_15min_kw)
+            VALUES ($1, $2, $3, $4, $5, $6, $7)
             ON CONFLICT (time, meter_id) DO UPDATE SET
                 active_energy_import_kwh = EXCLUDED.active_energy_import_kwh,
                 reactive_energy_ind_kvarh = EXCLUDED.reactive_energy_ind_kvarh,
                 reactive_energy_cap_kvarh = EXCLUDED.reactive_energy_cap_kvarh,
-                avg_power_15min_kw = EXCLUDED.avg_power_15min_kw
+                avg_power_15min_kw = EXCLUDED.avg_power_15min_kw,
+                max_power_15min_kw = EXCLUDED.max_power_15min_kw
         """
         async with self.pool.acquire() as conn:
             await conn.execute(query, m.time, m.meter_id, m.active_energy_import_kwh, 
-                               m.reactive_energy_ind_kvarh, m.reactive_energy_cap_kvarh, m.avg_power_15min_kw)
+                               m.reactive_energy_ind_kvarh, m.reactive_energy_cap_kvarh, 
+                               m.avg_power_15min_kw, m.max_power_15min_kw)
+    
+    async def get_max_power_in_window(self, meter_id: int, start: datetime, end: datetime) -> Optional[float]:
+        """Get the maximum instantaneous power recorded in a time window."""
+        query = "SELECT MAX(active_power_kw) FROM power_readings WHERE meter_id = $1 AND time >= $2 AND time < $3"
+        async with self.pool.acquire() as conn:
+            return await conn.fetchval(query, meter_id, start, end)
     
     async def get_power_readings_in_window(self, meter_id: int, start: datetime, end: datetime) -> list[PowerReading]:
         query = "SELECT time, meter_id, active_power_kw FROM power_readings WHERE meter_id = $1 AND time >= $2 AND time < $3 ORDER BY time"
@@ -270,15 +278,14 @@ class ReportRepository:
         }
         interval = intervals.get(granularity, timedelta(hours=1))
 
-        # New robust query: Calculate per-meter deltas first, then aggregate.
+        # Advanced query: Calculate per-meter energy deltas and fetch real peaks (prioritize persistent archive)
         query = """
-            WITH per_meter_buckets AS (
+            WITH per_meter_energy AS (
                 SELECT 
                     time_bucket($4::interval, time) AS bucket,
                     meter_id,
                     MAX(active_energy_import_kwh) AS energy_val,
-                    AVG(avg_power_15min_kw) AS avg_p,
-                    MAX(avg_power_15min_kw) AS max_p
+                    MAX(max_power_15min_kw) AS archived_peak_kw
                 FROM measurements 
                 WHERE meter_id = ANY($1::int[]) 
                   AND time >= ($2::timestamptz - interval '1 hour') 
@@ -289,23 +296,35 @@ class ReportRepository:
                 SELECT 
                     bucket,
                     meter_id,
-                    energy_val - LAG(energy_val) OVER (PARTITION BY meter_id ORDER BY bucket) AS delta_kwh,
-                    avg_p,
-                    max_p
-                FROM per_meter_buckets
+                    archived_peak_kw,
+                    energy_val - LAG(energy_val) OVER (PARTITION BY meter_id ORDER BY bucket) AS delta_kwh
+                FROM per_meter_energy
             ),
-            aggregated_buckets AS (
+            per_meter_peaks AS (
                 SELECT 
-                    bucket,
-                    SUM(delta_kwh) AS total_energy_kwh
-                FROM per_meter_deltas
-                WHERE bucket >= $2::timestamptz
+                    time_bucket($4::interval, time) AS bucket,
+                    meter_id,
+                    MAX(active_power_kw) AS live_peak_kw
+                FROM power_readings
+                WHERE meter_id = ANY($1::int[]) 
+                  AND time >= $2::timestamptz 
+                  AND time <= $3::timestamptz 
+                GROUP BY 1, 2
+            ),
+            aggregated_data AS (
+                SELECT 
+                    e.bucket,
+                    SUM(e.delta_kwh) AS total_energy_kwh,
+                    -- Use archived peak if exists, otherwise try live readings, otherwise fallback to avg
+                    SUM(COALESCE(e.archived_peak_kw, p.live_peak_kw)) AS total_max_power_kw
+                FROM per_meter_deltas e
+                LEFT JOIN per_meter_peaks p ON e.bucket = p.bucket AND e.meter_id = p.meter_id
+                WHERE e.bucket >= $2::timestamptz
                 GROUP BY 1
             )
             SELECT *, 
-                   -- Calculate average power: energy / (interval in seconds / 3600)
                    total_energy_kwh / (EXTRACT(EPOCH FROM $4::interval) / 3600.0) AS calculated_avg_power_kw
-            FROM aggregated_buckets ORDER BY bucket;
+            FROM aggregated_data ORDER BY bucket;
         """
         
         async with self.pool.acquire() as conn:
@@ -314,28 +333,31 @@ class ReportRepository:
             rows = await conn.fetch(query, meter_ids, date_from, date_to, interval)
             
             data_points = []
-            global_max = 0.0
+            global_max_power = 0.0
             total_e = 0.0
             for r in rows:
                 e = r["total_energy_kwh"] if r["total_energy_kwh"] is not None else 0.0
                 if e < 0: e = 0.0 # Handle counter resets
                 total_e += e
                 
-                # Use calculated average power for consistency
                 avg_p = r["calculated_avg_power_kw"] or 0.0
-                if avg_p > global_max: global_max = avg_p
+                
+                # Real peak from power_readings or fallback to avg if power_readings are empty (retention)
+                max_p = r["total_max_power_kw"] if r["total_max_power_kw"] is not None else avg_p
+                
+                if max_p > global_max_power: global_max_power = max_p
                 
                 data_points.append({
                     "time": r["bucket"], 
                     "active_energy_kwh": round(e, 3), 
                     "cost_pln": round(e * rate, 2), 
                     "avg_power_kw": round(avg_p, 2), 
-                    "max_power_kw": round(avg_p, 2) # In aggregated report, we use calculated avg as a reliable baseline
+                    "max_power_kw": round(max_p, 2)
                 })
                 
             return {"device_name": device_name, "period_start": date_from, "period_end": date_to,
                     "total_energy_kwh": round(total_e, 2), "total_cost_pln": round(total_e * rate, 2), 
-                    "max_power_kw": round(global_max, 2), "data": data_points}
+                    "max_power_kw": round(global_max_power, 2), "data": data_points}
 
     async def get_raw_measurements_for_export(self, meter_ids: list[int], date_from: datetime, date_to: datetime) -> list[dict]:
         query = """

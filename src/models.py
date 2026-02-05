@@ -94,6 +94,7 @@ class Measurement(BaseModel):
     reactive_energy_ind_kvarh: Optional[float] = Field(default=0.0)
     reactive_energy_cap_kvarh: Optional[float] = Field(default=0.0)
     avg_power_15min_kw: Optional[float] = None
+    max_power_15min_kw: Optional[float] = None
     
     model_config = ConfigDict(from_attributes=True)
 

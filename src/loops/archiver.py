@@ -171,6 +171,14 @@ async def process_meter_archive(
     # Calculate average power
     avg_power = await calculate_avg_power(reading, previous)
     
+    # Get REAL PEAK power from fast loop readings in the last 15 minutes
+    window_start = timestamp - timedelta(minutes=15)
+    max_power = await measurement_repo.get_max_power_in_window(meter.id, window_start, timestamp)
+    
+    # If no peak found (e.g. fast loop inactive), fallback to avg_power
+    if max_power is None:
+        max_power = avg_power
+    
     # Create measurement record
     measurement = Measurement(
         time=timestamp,
@@ -179,6 +187,7 @@ async def process_meter_archive(
         reactive_energy_ind_kvarh=reading.reactive_energy_ind_kvarh,
         reactive_energy_cap_kvarh=reading.reactive_energy_cap_kvarh,
         avg_power_15min_kw=avg_power,
+        max_power_15min_kw=max_power,
     )
     
     # Save to database
@@ -188,7 +197,8 @@ async def process_meter_archive(
         "measurement_archived",
         meter_name=meter.name,
         active_kwh=reading.active_energy_import_kwh,
-        avg_power_kw=avg_power
+        avg_power_kw=avg_power,
+        max_power_kw=max_power
     )
     
     return True
