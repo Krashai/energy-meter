@@ -54,13 +54,33 @@ Aplikacja umożliwia podgląd w czasie rzeczywistym, archiwizację danych histor
 3.  **Uruchomienie przez Docker:**
     Zbuduj i uruchom wszystkie kontenery (Frontend, Backend, Baza).
     ```bash
-    docker-compose up -d --build
+    docker compose up -d --build
     ```
 
 4.  **Dostęp do aplikacji:**
     *   **Interfejs WWW:** [http://localhost:5173](http://localhost:5173)
     *   **Dokumentacja API:** [http://localhost:8000/docs](http://localhost:8000/docs)
     *   **Grafana:** [http://localhost:3000](http://localhost:3000) (domyślne dane: admin/admin)
+
+## 🍓 Wdrożenie na Raspberry Pi (Industrial)
+
+Aplikacja jest zoptymalizowana pod Raspberry Pi 4/5 (64-bit OS). Przy wdrożeniu przemysłowym (24/7) należy zadbać o:
+
+1.  **Synchronizacja Czasu (Krytyczne):**
+    RPI nie posiada zegara RTC. Przed uruchomieniem Dockerów upewnij się, że system synchronizuje czas przez NTP. W przeciwnym razie dane w TimescaleDB będą miały błędne sygnatury czasowe.
+    ```bash
+    sudo apt install chrony
+    timedatectl status # Sprawdź czy "System clock synchronized: yes"
+    ```
+
+2.  **Trwałość Nośnika (SD vs SSD):**
+    Baza danych wykonuje częste zapisy. Standardowe karty SD mogą ulec awarii po kilku miesiącach. **Rekomendujemy użycie dysku SSD podłączonego przez USB 3.0.**
+
+3.  **Zasilanie:**
+    Używaj wyłącznie oryginalnych zasilaczy 5V 3A (dla RPI 4) lub 5A (dla RPI 5). Spadki napięcia przy odczytach Modbus mogą powodować błędy komunikacji.
+
+4.  **Stabilność Modbus:**
+    W razie problemów z routingiem w sieciach przemysłowych, odkomentuj `network_mode: host` w pliku `docker-compose.yml` dla usługi `energy_monitor`.
 
 ## 🧪 Dane Demonstracyjne (Seeding)
 
