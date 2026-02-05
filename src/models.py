@@ -66,7 +66,7 @@ class PowerReading(BaseModel):
     
     meter_id: int
     meter_name: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     active_power_kw: float = Field(ge=0, description="Instantaneous active power in kW")
     
     model_config = ConfigDict(from_attributes=True)
@@ -77,7 +77,7 @@ class EnergyReading(BaseModel):
     
     meter_id: int
     meter_name: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     active_energy_import_kwh: float = Field(ge=0, description="Active energy imported in kWh")
     reactive_energy_ind_kvarh: float = Field(ge=0, description="Inductive reactive energy in kVArh")
     reactive_energy_cap_kvarh: float = Field(ge=0, description="Capacitive reactive energy in kVArh")
@@ -90,9 +90,9 @@ class Measurement(BaseModel):
     
     time: datetime
     meter_id: int
-    active_energy_import_kwh: float
-    reactive_energy_ind_kvarh: float
-    reactive_energy_cap_kvarh: float
+    active_energy_import_kwh: float = Field(default=0.0)
+    reactive_energy_ind_kvarh: Optional[float] = Field(default=0.0)
+    reactive_energy_cap_kvarh: Optional[float] = Field(default=0.0)
     avg_power_15min_kw: Optional[float] = None
     
     model_config = ConfigDict(from_attributes=True)
@@ -131,7 +131,7 @@ class AlertEvent(BaseModel):
     """Power Guard alert event for logging and notifications."""
     
     id: Optional[int] = None
-    time: datetime = Field(default_factory=datetime.utcnow)
+    time: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     meter_id: int
     meter_name: str
     current_power_kw: float

@@ -262,18 +262,34 @@ class ReportRepository:
 
     async def generate_report(self, meter_ids: list[int], date_from: datetime, date_to: datetime, granularity: str, rate: float) -> dict:
         if not meter_ids: return None
-        intervals = {"15m": timedelta(minutes=15), "1h": timedelta(hours=1), "1d": timedelta(days=1), "1w": timedelta(weeks=1)}
+        intervals = {
+            "15m": timedelta(minutes=15), 
+            "1h": timedelta(hours=1), 
+            "1d": timedelta(days=1), 
+            "1w": timedelta(weeks=1)
+        }
         interval = intervals.get(granularity, timedelta(hours=1))
 
         query = """
-            WITH per_meter_bucket AS (
-                SELECT time_bucket($4, time) AS bucket, meter_id,
-                    MAX(active_energy_import_kwh) - MIN(active_energy_import_kwh) AS energy_kwh,
-                    AVG(avg_power_15min_kw) AS avg_power, MAX(avg_power_15min_kw) AS max_power
-                FROM measurements WHERE meter_id = ANY($1::int[]) AND time >= $2 AND time <= $3 GROUP BY 1, 2
+            WITH buckets AS (
+                SELECT time_bucket($4::interval, time) AS bucket,
+                    MAX(active_energy_import_kwh) AS energy_val,
+                    AVG(avg_power_15min_kw) AS avg_p,
+                    MAX(avg_power_15min_kw) AS max_p
+                FROM measurements 
+                WHERE meter_id = ANY($1::int[]) 
+                  AND time >= ($2::timestamptz - interval '1 hour') 
+                  AND time <= $3::timestamptz 
+                GROUP BY 1
+            ),
+            deltas AS (
+                SELECT bucket,
+                    energy_val - LAG(energy_val) OVER (ORDER BY bucket) AS energy_kwh,
+                    avg_p,
+                    max_p
+                FROM buckets
             )
-            SELECT bucket, SUM(energy_kwh) as total_energy_kwh, SUM(avg_power) as total_avg_power, SUM(max_power) as total_max_power
-            FROM per_meter_bucket GROUP BY 1 ORDER BY bucket;
+            SELECT * FROM deltas WHERE bucket >= $2::timestamptz ORDER BY bucket;
         """
         
         async with self.pool.acquire() as conn:
@@ -285,14 +301,21 @@ class ReportRepository:
             global_max = 0.0
             total_e = 0.0
             for r in rows:
-                e = r["total_energy_kwh"] or 0.0
+                e = r["energy_kwh"] if r["energy_kwh"] is not None else 0.0
+                if e < 0: e = 0.0 # Handle counter resets
                 total_e += e
-                if (r["total_max_power"] or 0) > global_max: global_max = r["total_max_power"]
-                data_points.append({"time": r["bucket"], "active_energy_kwh": e, "cost_pln": e * rate, 
-                                    "avg_power_kw": r["total_avg_power"], "max_power_kw": r["total_max_power"]})
+                if (r["max_p"] or 0) > global_max: global_max = r["max_p"]
+                data_points.append({
+                    "time": r["bucket"], 
+                    "active_energy_kwh": round(e, 3), 
+                    "cost_pln": round(e * rate, 2), 
+                    "avg_power_kw": round(r["avg_p"] or 0, 2), 
+                    "max_power_kw": round(r["max_p"] or 0, 2)
+                })
                 
             return {"device_name": device_name, "period_start": date_from, "period_end": date_to,
-                    "total_energy_kwh": total_e, "total_cost_pln": total_e * rate, "max_power_kw": global_max, "data": data_points}
+                    "total_energy_kwh": round(total_e, 2), "total_cost_pln": round(total_e * rate, 2), 
+                    "max_power_kw": round(global_max, 2), "data": data_points}
 
     async def get_raw_measurements_for_export(self, meter_ids: list[int], date_from: datetime, date_to: datetime) -> list[dict]:
         query = """

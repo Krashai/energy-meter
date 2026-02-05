@@ -40,8 +40,16 @@ interface DashboardProps {
 
 const Dashboard: React.FC<DashboardProps> = ({ token, meters, groups, currentRate }) => {
     const [selectedSource, setSelectedSource] = useState<string>('');
-    const [dateFrom, setDateFrom] = useState<string>(new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 16));
-    const [dateTo, setDateTo] = useState<string>(new Date().toISOString().slice(0, 16));
+    const [dateFrom, setDateFrom] = useState<string>(() => {
+        const d = new Date(Date.now() - 24 * 60 * 60 * 1000);
+        d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+        return d.toISOString().slice(0, 16);
+    });
+    const [dateTo, setDateTo] = useState<string>(() => {
+        const d = new Date();
+        d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+        return d.toISOString().slice(0, 16);
+    });
     const [granularity, setGranularity] = useState<string>('1h');
     const [report, setReport] = useState<ReportResponse | null>(null);
     const [loading, setLoading] = useState(false);
@@ -183,10 +191,20 @@ const Dashboard: React.FC<DashboardProps> = ({ token, meters, groups, currentRat
                             <ResponsiveContainer width="100%" height="100%">
                                 <ComposedChart data={report.data}>
                                     <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                                    <XAxis dataKey="time" tickFormatter={(t) => new Date(t).toLocaleString('pl-PL')} minTickGap={30} fontSize={12} />
+                                    <XAxis 
+                                        dataKey="time" 
+                                        tickFormatter={(t) => {
+                                            const d = new Date(t);
+                                            return d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+                                        }} 
+                                        minTickGap={30} 
+                                        fontSize={12} 
+                                    />
                                     <YAxis yAxisId="left" fontSize={12} label={{ value: 'Moc (kW)', angle: -90, position: 'insideLeft' }} />
                                     <YAxis yAxisId="right" orientation="right" fontSize={12} label={{ value: 'Energia (kWh)', angle: 90, position: 'insideRight' }} />
-                                    <Tooltip labelFormatter={(t) => new Date(t).toLocaleString('pl-PL')} />
+                                    <Tooltip 
+                                        labelFormatter={(t) => new Date(t).toLocaleString('pl-PL')} 
+                                    />
                                     <Legend />
                                     <Bar yAxisId="right" dataKey="active_energy_kwh" name="Energia (kWh)" fill="#82ca9d" barSize={20} opacity={0.8} radius={[4, 4, 0, 0]} />
                                     <Line yAxisId="left" type="monotone" dataKey="avg_power_kw" name="Moc Średnia (kW)" stroke="#8884d8" strokeWidth={2} dot={false} />

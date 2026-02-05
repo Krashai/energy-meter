@@ -135,6 +135,14 @@ Ze względów bezpieczeństwa należy zmienić domyślne hasło administratora. 
 
 ## 📜 Changelog
 
+### [1.3.1] - 2026-02-05
+#### Naprawiono
+- **SQL Reporting**: Naprawiono błąd operatora daty poprzez jawne rzutowanie typów (`::timestamptz`).
+- **Energy Calculation**: Przepisano algorytm agregacji na funkcję `LAG()`, co umożliwia poprawne wyliczanie zużycia (delta) przy małej ilości danych.
+- **Timezone Consistency**: Przejście na "Aware Datetimes" (UTC) w całym backendzie, eliminując błędy przesunięcia czasu.
+- **Stability**: Uodporniono pętlę archiwizacji na błędy odczytu pojedynczych rejestrów (opcjonalne pola w modelu Measurement).
+- **Frontend UX**: Poprawiono wyświetlanie czasu na wykresach – teraz automatycznie uwzględnia strefę czasową użytkownika.
+
 ### [1.3.0] - 2026-02-05
 #### Dodano
 - Możliwość konfiguracji **Unit ID** oraz **Portu Modbus** bezpośrednio z interfejsu użytkownika (formularz dodawania licznika).
