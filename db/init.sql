@@ -37,6 +37,7 @@ CREATE TABLE measurements (
     reactive_energy_ind_kvarh DOUBLE PRECISION,
     reactive_energy_cap_kvarh DOUBLE PRECISION,
     avg_power_15min_kw DOUBLE PRECISION,
+    max_power_15min_kw DOUBLE PRECISION,
     PRIMARY KEY (time, meter_id)
 );
 

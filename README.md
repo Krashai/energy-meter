@@ -163,6 +163,11 @@ Ze względów bezpieczeństwa należy zmienić domyślne hasło administratora. 
 
 ## 📜 Changelog
 
+### [1.3.4] - 2026-02-06
+#### Naprawiono
+- **Database Schema Consistency**: Naprawiono błąd `column "max_power_15min_kw" does not exist` poprzez aktualizację schematu w `db/init.sql`. Poprawka umożliwia poprawne działanie systemu "Peak Power Persistence" wprowadzonego w wersji 1.3.2.
+- **Docker Utility Access**: Folder `scripts/` jest teraz kopiowany do obrazu Docker, co umożliwia uruchamianie narzędzi diagnostycznych (np. zmiana hasła, wymuszenie archiwizacji) bezpośrednio w kontenerze.
+
 ### [1.3.3] - 2026-02-05
 #### Dodano
 - **Self-Healing DB Initialization**: Backend teraz automatycznie wykrywa brak tabel i inicjuje schemat bazy danych przy starcie. Gwarantuje to poprawne wdrożenie na Raspberry Pi niezależnie od zachowania silnika Docker.
