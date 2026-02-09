@@ -328,8 +328,16 @@ class ReportRepository:
         """
         
         async with self.pool.acquire() as conn:
-            names = await conn.fetch("SELECT name FROM meters_config WHERE id = ANY($1::int[])", meter_ids)
-            device_name = ", ".join([r["name"] for r in names])
+            names_rows = await conn.fetch("SELECT name, location FROM meters_config WHERE id = ANY($1::int[])", meter_ids)
+            
+            name_parts = []
+            for r in names_rows:
+                display_name = r["name"]
+                if r["location"]:
+                    display_name += f" ({r['location']})"
+                name_parts.append(display_name)
+            
+            device_name = ", ".join(name_parts)
             rows = await conn.fetch(query, meter_ids, date_from, date_to, interval)
             
             data_points = []

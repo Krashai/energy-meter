@@ -435,7 +435,12 @@ function App() {
                                     <div className="card card-body bg-light p-2 mb-2 border-0" style={{maxHeight: '150px', overflowY: 'auto'}}>
                                         <small className="text-muted d-block mb-2">Wybierz liczniki:</small>
                                         {meters.map(m => (
-                                            <div key={m.id} className="form-check small"><input className="form-check-input" type="checkbox" checked={newGroupMeters.has(m.id)} onChange={() => toggleMeterInGroup(m.id)} /><label className="form-check-label">{m.name}</label></div>
+                                            <div key={m.id} className="form-check small">
+                                                <input className="form-check-input" type="checkbox" checked={newGroupMeters.has(m.id)} onChange={() => toggleMeterInGroup(m.id)} />
+                                                <label className="form-check-label">
+                                                    {m.name} {m.location ? `(${m.location})` : ''}
+                                                </label>
+                                            </div>
                                         ))}
                                     </div>
                                     <button className="btn btn-primary w-100 btn-sm shadow-sm" onClick={createGroup}>Utwórz Grupę</button>

@@ -167,7 +167,9 @@ const ExportPage: React.FC<ExportPageProps> = ({ token, meters, groups, currentR
                                             onChange={() => toggleMeter(m.id)}
                                         />
                                         <label className="form-check-label" htmlFor={`export-meter-${m.id}`}>
-                                            <strong>{m.name}</strong> <small className="text-muted ms-2">({m.ip_address})</small>
+                                            <strong>{m.name}</strong> 
+                                            {m.location && <span className="text-primary ms-2">[{m.location}]</span>}
+                                            <small className="text-muted ms-2">({m.ip_address})</small>
                                         </label>
                                     </div>
                                 ))}

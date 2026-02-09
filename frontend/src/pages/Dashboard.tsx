@@ -120,7 +120,11 @@ const Dashboard: React.FC<DashboardProps> = ({ token, meters, groups, currentRat
                                     {groups.map(g => <option key={`group:${g.id}`} value={`group:${g.id}`}>📦 {g.name}</option>)}
                                 </optgroup>
                                 <optgroup label="Pojedyncze liczniki">
-                                    {meters.map(m => <option key={`meter:${m.id}`} value={`meter:${m.id}`}>🔌 {m.name}</option>)}
+                                    {meters.map(m => (
+                                        <option key={`meter:${m.id}`} value={`meter:${m.id}`}>
+                                            🔌 {m.name} {m.location ? `(${m.location})` : ''}
+                                        </option>
+                                    ))}
                                 </optgroup>
                             </select>
                         </div>
