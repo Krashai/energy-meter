@@ -161,7 +161,46 @@ Ze względów bezpieczeństwa należy zmienić domyślne hasło administratora. 
     ```
 3.  Po wykonaniu komendy wyloguj się i zaloguj ponownie w przeglądarce.
 
+## 💾 Kopie Zapasowe (Backup)
+
+Bezpieczeństwo danych historycznych jest priorytetem. System oferuje dwa sposoby wykonywania kopii zapasowych bazy danych TimescaleDB.
+
+### 1. Automatyczny Backup Lokalny (na Raspberry Pi)
+W folderze `scripts/` znajduje się skrypt `backup_db.py`, który wykonuje pełny zrzut bazy danych do folderu `backups/` na hoście. 
+
+**Funkcje skryptu:**
+*   Tworzy plik `.sql` z timestampem.
+*   **Rotacja kopii:** Automatycznie przechowuje tylko **5 najnowszych plików**, usuwając starsze, aby oszczędzać miejsce na karcie SD.
+
+**Ręczne uruchomienie:**
+```bash
+python scripts/backup_db.py
+```
+
+**Automatyzacja (Cron):**
+Aby Raspberry Pi robiło kopię automatycznie codziennie o 03:00 w nocy:
+1.  Otwórz edytor cron: `crontab -e`
+2.  Dodaj linię (dostosuj ścieżkę do projektu):
+    ```bash
+    0 3 * * * cd /home/pi/energy-meter && /usr/bin/python3 scripts/backup_db.py >> /home/pi/energy-meter/backups/backup.log 2>&1
+    ```
+
+### 2. Eksport przez SSH prosto na Twój PC
+Jeśli chcesz pobrać kopię bazy danych bezpośrednio na swój komputer (omijając zapis na karcie SD Raspberry), wykonaj poniższą komendę w terminalu swojego komputera:
+
+```powershell
+# PowerShell / CMD / Bash na Twoim PC
+ssh [użytkownik]@[adres-ip-raspberry] "docker exec -T energy_timescaledb pg_dump -U energy energy_monitor" > backup_produkcyjny.sql
+```
+*Pamiętaj o zastąpieniu danych logowania oraz adresu IP.*
+
 ## 📜 Changelog
+
+### [1.3.5] - 2026-02-09
+#### Dodano
+- **Automated Backup System**: Dodano skrypt `scripts/backup_db.py` do cyklicznego wykonywania kopii zapasowych bazy danych.
+- **Backup Rotation**: Implementacja inteligentnego czyszczenia starych kopii (przechowywanie 5 ostatnich plików).
+- **Maintenance Docs**: Rozszerzono README o instrukcje dotyczące bezpieczeństwa danych i eksportu przez SSH.
 
 ### [1.3.4] - 2026-02-06
 #### Naprawiono
