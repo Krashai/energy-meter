@@ -101,7 +101,13 @@ Backend działa w modelu asynchronicznym:
 
 1.  **API Server (FastAPI):** Obsługuje żądania z frontendu (raporty, CRUD).
 2.  **Power Guard Loop:** Działa co 2 sekundy. Odczytuje moc chwilową (kW) do szybkich alertów.
-3.  **Archiver Loop:** Działa co 15 minut. Odczytuje liczniki energii (kWh). Zużycie obliczane jest jako różnica wartości licznika w czasie (`MAX - MIN`).
+3.  **Archiver Loop:** Działa co 15 minut. Odczytuje liczniki energii (kWh).
+
+### Porządek i Sortowanie
+Wszystkie listy liczników w systemie są **sortowane hierarchicznie**:
+*   Pierwszy priorytet: **Lokalizacja** (alfabetycznie).
+*   Drugi priorytet: **Nazwa** (alfabetycznie).
+*   Urządzenia bez przypisanej lokalizacji są automatycznie przenoszone na koniec listy. Ułatwia to zarządzanie dużymi obiektami przemysłowymi (np. wszystkie liczniki z "Hala 1" są zawsze obok siebie).
 
 ### Schemat Bazy Danych
 *   `energy_readings`: Tabela typu hypertable dla liczników energii.
@@ -199,6 +205,7 @@ ssh [użytkownik]@[adres-ip-raspberry] "docker exec -T energy_timescaledb pg_dum
 ### [1.3.6] - 2026-02-09
 #### Dodano
 - **Meter Edit Functionality**: Pełna obsługa edycji parametrów liczników (Nazwa, IP, Lokalizacja, Parametry Modbus) bezpośrednio z poziomu UI.
+- **Hierarchical Sorting**: Wprowadzono inteligentne sortowanie liczników (Lokalizacja > Nazwa) w całej aplikacji, co ułatwia pracę przy dużej liczbie urządzeń.
 - **Nginx Proxy Optimization**: Poprawiono konfigurację serwera proxy, aby umożliwić przesyłanie metod HTTP PUT i DELETE (naprawa błędu 405).
 #### Naprawiono
 - **API Routing Consistency**: Zsynchronizowano backendowy model `MeterUpdate` z frontendowym formularzem zarządzania.

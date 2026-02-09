@@ -39,7 +39,7 @@ class MeterRepository:
                    modbus_unit_id, modbus_port, is_active
             FROM meters_config
             WHERE is_active = TRUE
-            ORDER BY name
+            ORDER BY (location IS NULL OR location = ''), location, name
         """
         async with self.pool.acquire() as conn:
             rows = await conn.fetch(query)
@@ -51,7 +51,7 @@ class MeterRepository:
             SELECT id, HOST(ip_address) as ip_address, name, location, contracted_power_kw,
                    modbus_unit_id, modbus_port, is_active
             FROM meters_config
-            ORDER BY name
+            ORDER BY (location IS NULL OR location = ''), location, name
         """
         async with self.pool.acquire() as conn:
             rows = await conn.fetch(query)
@@ -362,7 +362,7 @@ class ReportRepository:
         """
         
         async with self.pool.acquire() as conn:
-            names_rows = await conn.fetch("SELECT name, location FROM meters_config WHERE id = ANY($1::int[])", meter_ids)
+            names_rows = await conn.fetch("SELECT name, location FROM meters_config WHERE id = ANY($1::int[]) ORDER BY location NULLS LAST, name", meter_ids)
             
             name_parts = []
             for r in names_rows:
