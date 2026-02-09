@@ -251,11 +251,11 @@ ON CONFLICT DO NOTHING;
 -- Retention policies (TimescaleDB)
 -- =============================================================================
 
--- Keep power_readings for 24 hours only (real-time data)
-SELECT add_retention_policy('power_readings', INTERVAL '24 hours');
+-- Keep power_readings for 30 days (real-time data for analysis)
+SELECT add_retention_policy('power_readings', INTERVAL '30 days');
 
--- Keep measurements for 2 years (billing data)
-SELECT add_retention_policy('measurements', INTERVAL '2 years');
+-- Keep measurements for 5 years (billing and historical data)
+SELECT add_retention_policy('measurements', INTERVAL '5 years');
 
 -- =============================================================================
 -- Sample data for testing (commented out for production)
