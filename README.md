@@ -196,6 +196,13 @@ ssh [użytkownik]@[adres-ip-raspberry] "docker exec -T energy_timescaledb pg_dum
 
 ## 📜 Changelog
 
+### [1.3.6] - 2026-02-09
+#### Dodano
+- **Meter Edit Functionality**: Pełna obsługa edycji parametrów liczników (Nazwa, IP, Lokalizacja, Parametry Modbus) bezpośrednio z poziomu UI.
+- **Nginx Proxy Optimization**: Poprawiono konfigurację serwera proxy, aby umożliwić przesyłanie metod HTTP PUT i DELETE (naprawa błędu 405).
+#### Naprawiono
+- **API Routing Consistency**: Zsynchronizowano backendowy model `MeterUpdate` z frontendowym formularzem zarządzania.
+
 ### [1.3.5] - 2026-02-09
 #### Dodano
 - **Automated Backup System**: Dodano skrypt `scripts/backup_db.py` do cyklicznego wykonywania kopii zapasowych bazy danych.
@@ -265,12 +272,12 @@ ssh [użytkownik]@[adres-ip-raspberry] "docker exec -T energy_timescaledb pg_dum
 
 ## 🖥️ Instrukcja Obsługi
 
-### 1. Dodawanie Licznika
+### 1. Zarządzanie Licznikami
 1.  Wejdź w **Settings** (ikona zębatki w prawym górnym rogu).
 2.  Wybierz zakładkę **Meters**.
-3.  Wypełnij formularz.
-4.  Kliknij **📡 Test Connection**, aby sprawdzić czy system "widzi" licznik.
-5.  Kliknij **Add Meter**.
+3.  **Dodawanie:** Wypełnij formularz pod tabelą i kliknij **Add Meter**.
+4.  **Edycja:** Kliknij ikonę ołówka (✎) przy wybranym liczniku. Formularz zostanie wypełniony danymi. Po wprowadzeniu zmian kliknij **Save Changes**. Edycja adresu IP lub nazwy nie powoduje utraty danych historycznych.
+5.  **Test Połączenia:** Przed zapisem użyj przycisku **📡 Test Connection**, aby zweryfikować parametry Modbus.
 
 ### 2. Tworzenie Grupy
 1.  Wejdź w **Settings** -> **Groups**.

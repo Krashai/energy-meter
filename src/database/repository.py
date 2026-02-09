@@ -94,6 +94,40 @@ class MeterRepository:
             logger.info("meter_added", meter_id=row["id"], name=row["name"], ip=row["ip_address"])
             return MeterConfig.model_validate(dict(row))
 
+    async def update_meter(self, meter_id: int, meter_data: 'MeterUpdate') -> Optional[MeterConfig]:
+        """Update an existing meter configuration."""
+        # Get current data
+        current = await self.get_meter_by_id(meter_id)
+        if not current:
+            return None
+
+        # Build update query dynamically for provided fields
+        update_data = meter_data.model_dump(exclude_unset=True)
+        if not update_data:
+            return current
+
+        fields = []
+        values = []
+        for i, (key, value) in enumerate(update_data.items(), start=1):
+            fields.append(f"{key} = ${i}")
+            values.append(value)
+        
+        values.append(meter_id)
+        query = f"""
+            UPDATE meters_config 
+            SET {", ".join(fields)}
+            WHERE id = ${len(values)}
+            RETURNING id, HOST(ip_address) as ip_address, name, location, contracted_power_kw, 
+                      modbus_unit_id, modbus_port, is_active
+        """
+        
+        async with self.pool.acquire() as conn:
+            row = await conn.fetchrow(query, *values)
+            if row:
+                logger.info("meter_updated", meter_id=meter_id, updated_fields=list(update_data.keys()))
+                return MeterConfig.model_validate(dict(row))
+            return None
+
     async def delete_meter(self, meter_id: int) -> bool:
         """Delete a meter by its ID."""
         query = "DELETE FROM meters_config WHERE id = $1"

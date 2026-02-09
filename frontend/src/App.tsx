@@ -60,6 +60,7 @@ function App() {
     const [newMeterPort, setNewMeterPort] = useState('502');
     const [isTesting, setIsTesting] = useState(false);
     const [testResult, setTestResult] = useState<{status: string, message: string} | null>(null);
+    const [editingMeterId, setEditingMeterId] = useState<number | null>(null);
 
     const navigate = useNavigate();
     const location = useLocation();
@@ -216,8 +217,11 @@ function App() {
     const addMeter = async () => {
         if (!newMeterName || !newMeterIP || !newMeterLimit) return alert("Nazwa, IP oraz Limit Mocy są wymagane.");
         try {
-            const response = await fetch('/meters', {
-                method: 'POST',
+            const url = editingMeterId ? `/meters/${editingMeterId}` : '/meters';
+            const method = editingMeterId ? 'PUT' : 'POST';
+            
+            const response = await fetch(url, {
+                method: method,
                 headers: { 
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${token}`
@@ -232,12 +236,28 @@ function App() {
                     is_active: true
                 })
             });
-            if (!response.ok) throw new Error("Nie udało się dodać licznika");
+            if (!response.ok) throw new Error("Nie udało się zapisać licznika");
             fetchInitialData();
-            setNewMeterName(''); setNewMeterIP(''); setNewMeterLoc(''); setNewMeterLimit(''); 
-            setNewMeterUnitId('1'); setNewMeterPort('502'); setTestResult(null);
-            alert("Licznik dodany pomyślnie!");
+            cancelEdit();
+            alert(editingMeterId ? "Licznik zaktualizowany!" : "Licznik dodany pomyślnie!");
         } catch (err: any) { alert(err.message); }
+    };
+
+    const startEdit = (meter: any) => {
+        setEditingMeterId(meter.id);
+        setNewMeterName(meter.name);
+        setNewMeterIP(meter.ip_address);
+        setNewMeterLoc(meter.location || '');
+        setNewMeterLimit(meter.contracted_power_kw.toString());
+        setNewMeterUnitId(meter.modbus_unit_id.toString());
+        setNewMeterPort(meter.modbus_port.toString());
+        setSettingsTab('meters');
+    };
+
+    const cancelEdit = () => {
+        setEditingMeterId(null);
+        setNewMeterName(''); setNewMeterIP(''); setNewMeterLoc(''); setNewMeterLimit(''); 
+        setNewMeterUnitId('1'); setNewMeterPort('502'); setTestResult(null);
     };
 
     const deleteMeter = async (id: number) => {
@@ -388,20 +408,28 @@ function App() {
                                     <div className="table-responsive mb-4" style={{maxHeight: '300px'}}>
                                         <table className="table table-sm table-hover border small">
                                             <thead className="table-light">
-                                                <tr><th>Nazwa</th><th>Adres IP</th><th>Lokalizacja</th><th>Limit</th><th>Akcja</th></tr>
+                                                <tr><th>Nazwa</th><th>Adres IP</th><th>Lokalizacja</th><th>Limit</th><th>Akcje</th></tr>
                                             </thead>
                                             <tbody>
                                                 {meters.map(m => (
-                                                    <tr key={m.id}>
+                                                    <tr key={m.id} className={editingMeterId === m.id ? 'table-primary' : ''}>
                                                         <td>{m.name}</td><td className="font-monospace">{m.ip_address}</td><td>{m.location}</td><td>{m.contracted_power_kw} kW</td>
-                                                        <td><button className="btn btn-outline-danger btn-sm p-0 px-1" onClick={() => deleteMeter(m.id)}>&times;</button></td>
+                                                        <td>
+                                                            <div className="d-flex gap-1">
+                                                                <button className="btn btn-outline-primary btn-sm p-0 px-1" title="Edytuj" onClick={() => startEdit(m)}>✎</button>
+                                                                <button className="btn btn-outline-danger btn-sm p-0 px-1" title="Usuń" onClick={() => deleteMeter(m.id)}>&times;</button>
+                                                            </div>
+                                                        </td>
                                                     </tr>
                                                 ))}
                                             </tbody>
                                         </table>
                                     </div>
-                                    <div className="card card-body bg-light border-0">
-                                        <h6 className="fw-bold mb-3">Dodaj Nowy Licznik</h6>
+                                    <div className={`card card-body ${editingMeterId ? 'border-primary' : 'bg-light border-0'}`}>
+                                        <h6 className="fw-bold mb-3 d-flex justify-content-between">
+                                            {editingMeterId ? 'Edytuj Licznik' : 'Dodaj Nowy Licznik'}
+                                            {editingMeterId && <button className="btn btn-link btn-sm p-0 text-decoration-none" onClick={cancelEdit}>Anuluj edycję</button>}
+                                        </h6>
                                         <div className="row g-2">
                                             <div className="col-md-6"><input type="text" className="form-control form-control-sm" placeholder="Nazwa (np. Hala A)" value={newMeterName} onChange={e => setNewMeterName(e.target.value)} /></div>
                                             <div className="col-md-6"><input type="text" className="form-control form-control-sm" placeholder="Adres IP" value={newMeterIP} onChange={e => setNewMeterIP(e.target.value)} /></div>
@@ -421,7 +449,9 @@ function App() {
                                             </div>
                                             <div className="col-12 mt-3 d-flex gap-2">
                                                 <button className="btn btn-outline-secondary btn-sm flex-grow-1" onClick={testConnection} disabled={isTesting}>{isTesting ? 'Testowanie...' : '📡 Testuj połączenie'}</button>
-                                                <button className="btn btn-primary btn-sm flex-grow-1" onClick={addMeter}>Dodaj Licznik</button>
+                                                <button className={`btn ${editingMeterId ? 'btn-success' : 'btn-primary'} btn-sm flex-grow-1`} onClick={addMeter}>
+                                                    {editingMeterId ? 'Zapisz Zmiany' : 'Dodaj Licznik'}
+                                                </button>
                                             </div>
                                             {testResult && <div className={`col-12 mt-2 alert ${testResult.status === 'success' ? 'alert-success' : 'alert-danger'} py-1 small mb-0`}>{testResult.message}</div>}
                                         </div>

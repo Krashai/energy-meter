@@ -17,7 +17,7 @@ from src.logging_config import get_logger
 from src.database.connection import get_pool
 from src.database.repository import MeterRepository, ReportRepository, SettingsRepository, GroupRepository, UserRepository
 from src.models import (
-    MeterConfig, MeterCreate, ReportRequest, ReportResponse, 
+    MeterConfig, MeterCreate, MeterUpdate, ReportRequest, ReportResponse, 
     AppSettings, AppSettingsUpdate, MeterGroup, MeterGroupCreate, 
     MeterTestRequest, Token, User
 )
@@ -157,6 +157,30 @@ async def create_meter(
             status_code=400,
             detail=f"Failed to create meter. Check if a meter with the same name or IP already exists. Error: {e}",
         )
+
+
+@app.put(
+    "/meters/{meter_id}",
+    response_model=MeterConfig,
+    summary="Update a meter",
+    tags=["Meters"],
+)
+async def update_meter(
+    meter_id: int,
+    meter_data: MeterUpdate,
+    repo: MeterRepository = Depends(get_meter_repo),
+):
+    """
+    Update an existing meter configuration.
+    Changes will be applied on the next monitoring cycle.
+    """
+    updated_meter = await repo.update_meter(meter_id, meter_data)
+    if not updated_meter:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Meter with ID {meter_id} not found."
+        )
+    return updated_meter
 
 
 @app.delete(

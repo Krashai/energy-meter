@@ -61,6 +61,18 @@ class MeterCreate(BaseModel):
     is_active: bool = True
 
 
+class MeterUpdate(BaseModel):
+    """Data for updating an existing meter."""
+    
+    ip_address: Optional[str] = None
+    name: Optional[str] = None
+    location: Optional[str] = None
+    contracted_power_kw: Optional[float] = Field(None, gt=0)
+    modbus_unit_id: Optional[int] = Field(None, ge=1, le=247)
+    modbus_port: Optional[int] = Field(None, ge=1, le=65535)
+    is_active: Optional[bool] = None
+
+
 class PowerReading(BaseModel):
     """Real-time power reading from meter."""
     
