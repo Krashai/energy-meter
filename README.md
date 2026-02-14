@@ -12,6 +12,7 @@ Aplikacja umożliwia podgląd w czasie rzeczywistym, archiwizację danych histor
 ## 🚀 Kluczowe Funkcje
 
 *   **Monitorowanie w Czasie Rzeczywistym:** Ciągłe odpytywanie liczników o moc czynną (kW) w celu wykrywania szczytów i anomalii.
+*   **Status Połączenia Live:** Wizualna sygnalizacja stanu komunikacji z każdym urządzeniem (Online/Stale/Offline) z automatycznym odświeżaniem w interfejsie.
 *   **Precyzyjna Archiwizacja:** Zbieranie skumulowanych liczników energii (kWh, kvarh) dla dokładnych rozliczeń.
 *   **Interaktywne Raportowanie:**
     *   Wykresy słupkowe i liniowe profili mocy i energii.
@@ -202,6 +203,15 @@ ssh [użytkownik]@[adres-ip-raspberry] "docker exec -T energy_timescaledb pg_dum
 
 ## 📜 Changelog
 
+### [1.3.7] - 2026-02-14
+#### Dodano
+- **Live Connection Status**: System monitoruje stan połączenia z każdym licznikiem w pętli Power Guard (co 20s) i zapisuje go w bazie danych.
+- **Visual Status Indicators**: Kolorowe wskaźniki (Online/Stale/Offline) w tabeli ustawień oraz na głównym Dashboardzie (ikony emoji).
+- **Auto-Refresh UI**: Frontend automatycznie odświeża dane o statusach i konfiguracji co 30 sekund (polling).
+- **Error Transparency**: Szczegółowe komunikaty błędów Modbus są teraz widoczne po najechaniu na status Offline.
+#### Naprawiono
+- **Database Schema Integrity**: Zaktualizowano `init.sql` o pola statusu, zapewniając poprawność nowych instalacji.
+
 ### [1.3.6] - 2026-02-09
 #### Dodano
 - **Meter Edit Functionality**: Pełna obsługa edycji parametrów liczników (Nazwa, IP, Lokalizacja, Parametry Modbus) bezpośrednio z poziomu UI.
@@ -283,7 +293,12 @@ ssh [użytkownik]@[adres-ip-raspberry] "docker exec -T energy_timescaledb pg_dum
 1.  Wejdź w **Settings** (ikona zębatki w prawym górnym rogu).
 2.  Wybierz zakładkę **Meters**.
 3.  **Dodawanie:** Wypełnij formularz pod tabelą i kliknij **Add Meter**.
-4.  **Edycja:** Kliknij ikonę ołówka (✎) przy wybranym liczniku. Formularz zostanie wypełniony danymi. Po wprowadzeniu zmian kliknij **Save Changes**. Edycja adresu IP lub nazwy nie powoduje utraty danych historycznych.
+4.  **Status Połączenia:** W tabeli liczników widoczna jest kolorowa kropka informująca o stanie komunikacji:
+    *   🟢 **Online:** Poprawna komunikacja w ciągu ostatnich 2 minut.
+    *   🟡 **Stale:** Brak nowych danych przez ponad 2 minuty.
+    *   🔴 **Offline:** Błąd połączenia lub timeout (najedź kursorem, aby zobaczyć szczegóły błędu).
+5.  **Edycja:** Kliknij ikonę ołówka (✎) przy wybranym liczniku.
+ Formularz zostanie wypełniony danymi. Po wprowadzeniu zmian kliknij **Save Changes**. Edycja adresu IP lub nazwy nie powoduje utraty danych historycznych.
 5.  **Test Połączenia:** Przed zapisem użyj przycisku **📡 Test Connection**, aby zweryfikować parametry Modbus.
 
 ### 2. Tworzenie Grupy

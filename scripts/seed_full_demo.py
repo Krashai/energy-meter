@@ -5,7 +5,16 @@ from datetime import datetime, timedelta, timezone
 import asyncpg
 import sys
 
-DB_DSN = "postgresql://energy:energy_secret_2024@localhost:5432/energy_monitor"
+import os
+
+# Parametry bazy danych z env lub domyślne dla Docker
+DB_USER = os.getenv("DATABASE_USER", "energy")
+DB_PASS = os.getenv("DATABASE_PASSWORD", "energy_secret")
+DB_NAME = os.getenv("DATABASE_NAME", "energy_monitor")
+DB_HOST = os.getenv("DATABASE_HOST", "timescaledb")
+DB_PORT = os.getenv("DATABASE_PORT", "5432")
+
+DB_DSN = f"postgresql://{DB_USER}:{DB_PASS}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
 
 METERS_TO_CREATE = [
     {"name": "PROD-LINE-B", "ip": "10.0.0.2", "loc": "Hala B", "limit": 200.0, "type": "SHIFT_WORK"},

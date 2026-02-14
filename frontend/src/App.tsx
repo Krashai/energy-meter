@@ -13,6 +13,8 @@ interface Meter {
     ip_address: string;
     location: string;
     contracted_power_kw: number;
+    last_seen?: string;
+    last_error?: string;
 }
 
 interface MeterGroup {
@@ -71,6 +73,14 @@ function App() {
         if (token) {
             fetchUserData();
             fetchInitialData();
+
+            // Ustawienie cyklicznego odświeżania danych co 30 sekund
+            const interval = setInterval(() => {
+                fetchInitialData();
+            }, 30000);
+
+            // Czyszczenie interwału przy odmontowywaniu komponentu
+            return () => clearInterval(interval);
         }
     }, [token]);
 
@@ -406,22 +416,62 @@ function App() {
                                 <div>
                                     <h6 className="fw-bold mb-3">Skonfigurowane Liczniki</h6>
                                     <div className="table-responsive mb-4" style={{maxHeight: '300px'}}>
-                                        <table className="table table-sm table-hover border small">
+                                        <table className="table table-sm table-hover border small align-middle">
                                             <thead className="table-light">
-                                                <tr><th>Nazwa</th><th>Adres IP</th><th>Lokalizacja</th><th>Limit</th><th>Akcje</th></tr>
+                                                <tr>
+                                                    <th style={{width: '40px'}} className="text-center">Status</th>
+                                                    <th>Nazwa</th>
+                                                    <th>Adres IP</th>
+                                                    <th>Lokalizacja</th>
+                                                    <th>Limit</th>
+                                                    <th>Akcje</th>
+                                                </tr>
                                             </thead>
                                             <tbody>
-                                                {meters.map(m => (
-                                                    <tr key={m.id} className={editingMeterId === m.id ? 'table-primary' : ''}>
-                                                        <td>{m.name}</td><td className="font-monospace">{m.ip_address}</td><td>{m.location}</td><td>{m.contracted_power_kw} kW</td>
-                                                        <td>
-                                                            <div className="d-flex gap-1">
-                                                                <button className="btn btn-outline-primary btn-sm p-0 px-1" title="Edytuj" onClick={() => startEdit(m)}>✎</button>
-                                                                <button className="btn btn-outline-danger btn-sm p-0 px-1" title="Usuń" onClick={() => deleteMeter(m.id)}>&times;</button>
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                ))}
+                                                {meters.map(m => {
+                                                    // Logika statusu
+                                                    let statusColor = 'text-secondary';
+                                                    let statusLabel = 'Nieznany';
+                                                    
+                                                    if (m.last_seen) {
+                                                        const lastSeenDate = new Date(m.last_seen);
+                                                        const diffMinutes = (new Date().getTime() - lastSeenDate.getTime()) / 60000;
+                                                        
+                                                        if (diffMinutes < 2) {
+                                                            statusColor = 'text-success';
+                                                            statusLabel = 'Online';
+                                                        } else if (diffMinutes < 15) {
+                                                            statusColor = 'text-warning';
+                                                            statusLabel = 'Brak danych (Stale)';
+                                                        } else {
+                                                            statusColor = 'text-danger';
+                                                            statusLabel = 'Offline (Brak komunikacji)';
+                                                        }
+                                                    }
+                                                    
+                                                    if (m.last_error) {
+                                                        statusColor = 'text-danger';
+                                                        statusLabel = `Błąd: ${m.last_error}`;
+                                                    }
+
+                                                    return (
+                                                        <tr key={m.id} className={editingMeterId === m.id ? 'table-primary' : ''}>
+                                                            <td className="text-center">
+                                                                <span className={`fs-5 ${statusColor}`} title={statusLabel} style={{cursor: 'help'}}>●</span>
+                                                            </td>
+                                                            <td>{m.name}</td>
+                                                            <td className="font-monospace">{m.ip_address}</td>
+                                                            <td>{m.location}</td>
+                                                            <td>{m.contracted_power_kw} kW</td>
+                                                            <td>
+                                                                <div className="d-flex gap-1">
+                                                                    <button className="btn btn-outline-primary btn-sm p-0 px-1" title="Edytuj" onClick={() => startEdit(m)}>✎</button>
+                                                                    <button className="btn btn-outline-danger btn-sm p-0 px-1" title="Usuń" onClick={() => deleteMeter(m.id)}>&times;</button>
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    );
+                                                })}
                                             </tbody>
                                         </table>
                                     </div>

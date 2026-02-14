@@ -152,6 +152,7 @@ def determine_alert_type(
 
 async def process_meter(
     meter: MeterConfig,
+    meter_repo: MeterRepository,
     measurement_repo: MeasurementRepository,
     dispatcher: NotificationDispatcher,
 ) -> Optional[PowerForecast]:
@@ -160,6 +161,7 @@ async def process_meter(
     
     Args:
         meter: Meter configuration
+        meter_repo: Repository for meter operations
         measurement_repo: Repository for measurement operations
         dispatcher: Notification dispatcher
         
@@ -168,9 +170,15 @@ async def process_meter(
     """
     # Read current power
     reading = await read_power_safe(meter)
+    
     if reading is None:
         logger.warning("power_reading_failed", meter_name=meter.name)
+        # Update connection status with error
+        await meter_repo.update_meter_status(meter.id, last_error="Connection Error / Modbus Timeout")
         return None
+    
+    # Update connection status as successful
+    await meter_repo.update_meter_status(meter.id, last_error=None)
     
     # Save power reading for later energy calculation
     await measurement_repo.save_power_reading(reading)
@@ -270,7 +278,7 @@ async def power_guard_loop(pool: Pool) -> None:
 
             # Process all meters in parallel
             tasks = [
-                process_meter(meter, measurement_repo, dispatcher)
+                process_meter(meter, meter_repo, measurement_repo, dispatcher)
                 for meter in meters
             ]
             results = await asyncio.gather(*tasks, return_exceptions=True)

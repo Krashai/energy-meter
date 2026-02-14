@@ -40,6 +40,8 @@ class MeterConfig(BaseModel):
     modbus_unit_id: int = Field(default=1, ge=1, le=247)
     modbus_port: int = Field(default=502)
     is_active: bool = True
+    last_seen: Optional[datetime] = None
+    last_error: Optional[str] = None
     
     @property
     def address(self) -> tuple[str, int]:

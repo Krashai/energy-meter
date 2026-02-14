@@ -36,7 +36,7 @@ class MeterRepository:
         """Get all active meter configurations."""
         query = """
             SELECT id, HOST(ip_address) as ip_address, name, location, contracted_power_kw,
-                   modbus_unit_id, modbus_port, is_active
+                   modbus_unit_id, modbus_port, is_active, last_seen, last_error
             FROM meters_config
             WHERE is_active = TRUE
             ORDER BY (location IS NULL OR location = ''), LOWER(location), LOWER(name)
@@ -49,7 +49,7 @@ class MeterRepository:
         """Get all meter configurations, including inactive ones."""
         query = """
             SELECT id, HOST(ip_address) as ip_address, name, location, contracted_power_kw,
-                   modbus_unit_id, modbus_port, is_active
+                   modbus_unit_id, modbus_port, is_active, last_seen, last_error
             FROM meters_config
             ORDER BY (location IS NULL OR location = ''), LOWER(location), LOWER(name)
         """
@@ -61,7 +61,7 @@ class MeterRepository:
         """Get a specific meter by ID."""
         query = """
             SELECT id, HOST(ip_address) as ip_address, name, location, contracted_power_kw,
-                   modbus_unit_id, modbus_port, is_active
+                   modbus_unit_id, modbus_port, is_active, last_seen, last_error
             FROM meters_config
             WHERE id = $1
         """
@@ -70,6 +70,17 @@ class MeterRepository:
             if row is None:
                 return None
             return MeterConfig.model_validate(dict(row))
+
+    async def update_meter_status(self, meter_id: int, last_error: Optional[str] = None) -> None:
+        """Update last_seen and last_error for a meter."""
+        if last_error:
+            query = "UPDATE meters_config SET last_error = $2 WHERE id = $1"
+            async with self.pool.acquire() as conn:
+                await conn.execute(query, meter_id, last_error)
+        else:
+            query = "UPDATE meters_config SET last_seen = NOW(), last_error = NULL WHERE id = $1"
+            async with self.pool.acquire() as conn:
+                await conn.execute(query, meter_id)
 
     async def add_meter(self, meter_data: MeterCreate) -> MeterConfig:
         """Add a new meter to the configuration."""

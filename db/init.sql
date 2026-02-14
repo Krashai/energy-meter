@@ -19,6 +19,8 @@ CREATE TABLE meters_config (
     modbus_unit_id INT DEFAULT 1,
     modbus_port INT DEFAULT 502,
     is_active BOOLEAN DEFAULT TRUE,
+    last_seen TIMESTAMPTZ,
+    last_error TEXT,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );

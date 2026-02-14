@@ -7,6 +7,8 @@ interface Meter {
     ip_address: string;
     location: string;
     contracted_power_kw: number;
+    last_seen?: string;
+    last_error?: string;
 }
 
 interface MeterGroup {
@@ -120,11 +122,22 @@ const Dashboard: React.FC<DashboardProps> = ({ token, meters, groups, currentRat
                                     {groups.map(g => <option key={`group:${g.id}`} value={`group:${g.id}`}>📦 {g.name}</option>)}
                                 </optgroup>
                                 <optgroup label="Pojedyncze liczniki">
-                                    {meters.map(m => (
-                                        <option key={`meter:${m.id}`} value={`meter:${m.id}`}>
-                                            🔌 {m.name} {m.location ? `(${m.location})` : ''}
-                                        </option>
-                                    ))}
+                                    {meters.map(m => {
+                                        let statusIcon = '⚪'; // Nieznany
+                                        if (m.last_seen) {
+                                            const diffMinutes = (new Date().getTime() - new Date(m.last_seen).getTime()) / 60000;
+                                            if (diffMinutes < 2) statusIcon = '🟢';
+                                            else if (diffMinutes < 15) statusIcon = '🟡';
+                                            else statusIcon = '🔴';
+                                        }
+                                        if (m.last_error) statusIcon = '🔴';
+
+                                        return (
+                                            <option key={`meter:${m.id}`} value={`meter:${m.id}`}>
+                                                {statusIcon} {m.name} {m.location ? `(${m.location})` : ''}
+                                            </option>
+                                        );
+                                    })}
                                 </optgroup>
                             </select>
                         </div>
