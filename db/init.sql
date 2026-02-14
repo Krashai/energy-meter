@@ -250,6 +250,26 @@ VALUES ('admin', '$2b$12$qJUZLpHw.I4RN4YKbNcwauhbp.hqRJQbL1EG18bQyRrK8J2kBBq7O',
 ON CONFLICT DO NOTHING;
 
 -- =============================================================================
+-- Table: system_events
+-- History of system events, communication losses, and startups
+-- =============================================================================
+CREATE TABLE system_events (
+    time TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    source_type TEXT NOT NULL,
+    source_id INT NULL,
+    event_type TEXT NOT NULL,
+    severity TEXT NOT NULL,
+    message TEXT,
+    duration_sec INT
+);
+
+-- Convert to hypertable
+SELECT create_hypertable('system_events', 'time');
+
+-- Index for timeline queries
+CREATE INDEX idx_events_time ON system_events(time DESC);
+
+-- =============================================================================
 -- Retention policies (TimescaleDB)
 -- =============================================================================
 

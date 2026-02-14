@@ -13,6 +13,7 @@ Aplikacja umożliwia podgląd w czasie rzeczywistym, archiwizację danych histor
 
 *   **Monitorowanie w Czasie Rzeczywistym:** Ciągłe odpytywanie liczników o moc czynną (kW) w celu wykrywania szczytów i anomalii.
 *   **Status Połączenia Live:** Wizualna sygnalizacja stanu komunikacji z każdym urządzeniem (Online/Stale/Offline) z automatycznym odświeżaniem w interfejsie.
+*   **Dziennik Zdarzeń (Audit Log):** Automatyczne rejestrowanie przerw w komunikacji, restartów systemu oraz powrotów połączenia z wyliczeniem czasu trwania awarii.
 *   **Precyzyjna Archiwizacja:** Zbieranie skumulowanych liczników energii (kWh, kvarh) dla dokładnych rozliczeń.
 *   **Interaktywne Raportowanie:**
     *   Wykresy słupkowe i liniowe profili mocy i energii.
@@ -203,6 +204,18 @@ ssh [użytkownik]@[adres-ip-raspberry] "docker exec -T energy_timescaledb pg_dum
 
 ## 📜 Changelog
 
+### [1.4.0] - 2026-02-14
+#### ⭐ Kamień Milowy: System Dziennika Zdarzeń i Diagnostyki
+- **System Events Engine**: Wdrożono silnik rejestrowania zdarzeń systemowych w oparciu o TimescaleDB.
+- **Automatyczna Detekcja Awarii**: System wykrywa i loguje przerwy w komunikacji z licznikami (COMM_LOST) oraz ich przywrócenie (COMM_RESTORED).
+- **Analityka Przerw**: Funkcja automatycznego obliczania czasu trwania awarii sieciowej i prezentacja w interfejsie.
+- **Nowy Moduł UI**: Dedykowana strona "Dziennik Zdarzeń" z listą logów, filtrowaniem ważności (Krytyczny/Informacja) i auto-odświeżaniem.
+- **Lokalizacja**: Pełne wsparcie dla języka polskiego w komunikatach diagnostycznych i dzienniku.
+- **Polityka Retencji**: Automatyczne czyszczenie logów starszych niż 90 dni dla optymalizacji bazy danych.
+#### Naprawiono
+- **Nginx API Proxy**: Poprawiono routing dla nowych endpointów diagnostycznych.
+- **Database Schema**: Naprawiono błąd ograniczeń klucza głównego w tabelach typu hypertable.
+
 ### [1.3.7] - 2026-02-14
 #### Dodano
 - **Live Connection Status**: System monitoruje stan połączenia z każdym licznikiem w pętli Power Guard (co 20s) i zapisuje go w bazie danych.
@@ -318,6 +331,13 @@ ssh [użytkownik]@[adres-ip-raspberry] "docker exec -T energy_timescaledb pg_dum
 2.  Zaznacz liczniki, które mają zostać uwzględnione w raporcie.
 3.  Wybierz zakres dat ręcznie lub skorzystaj z szybkich przycisków (**Today**, **Yesterday**, **Last Month**).
 4.  Kliknij **Download Report**. Plik zostanie pobrany w formacie CSV z separatorami dostosowanymi do polskiego programu Excel (średnik).
+
+### 5. Dziennik Zdarzeń i Diagnostyka
+System automatycznie monitoruje własną pracę oraz stabilność połączeń. W zakładce **Dziennik Zdarzeń** znajdziesz:
+*   **Informacje o startach systemu:** Pozwala zweryfikować, czy przerwa w danych nie wynikała z celowego wyłączenia serwera.
+*   **Rejestr awarii komunikacji:** Każdy przypadek utraty połączenia z licznikiem jest logowany jako zdarzenie krytyczne.
+*   **Automatyczne podsumowanie przerw:** Przy powrocie komunikacji system oblicza i wyświetla czas trwania awarii, co ułatwia interpretację luk na wykresach mocy.
+*   **Przejrzystość danych:** Dzięki logom użytkownik ma pewność, skąd biorą się ewentualne skoki energii (sumowanie z czasu awarii).
 
 ## 📜 Licencja
 

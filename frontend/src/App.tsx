@@ -4,6 +4,7 @@ import { Routes, Route, Link, useNavigate, useLocation } from 'react-router-dom'
 // Pages
 import Dashboard from './pages/Dashboard';
 import ExportPage from './pages/ExportPage';
+import LogsPage from './pages/LogsPage';
 
 // --- Types ---
 
@@ -358,6 +359,9 @@ function App() {
                             <li className="nav-item">
                                 <Link className={`nav-link ${location.pathname === '/export' ? 'active fw-bold' : ''}`} to="/export">Raporty i Eksport</Link>
                             </li>
+                            <li className="nav-item">
+                                <Link className={`nav-link ${location.pathname === '/logs' ? 'active fw-bold' : ''}`} to="/logs">Dziennik Zdarzeń</Link>
+                            </li>
                         </ul>
                         
                         <div className="d-flex align-items-center gap-3">
@@ -378,6 +382,7 @@ function App() {
                 <Routes>
                     <Route path="/" element={<Dashboard token={token!} meters={meters} groups={groups} currentRate={currentRate} />} />
                     <Route path="/export" element={<ExportPage token={token!} meters={meters} groups={groups} currentRate={currentRate} />} />
+                    <Route path="/logs" element={<LogsPage token={token!} />} />
                 </Routes>
             </div>
 

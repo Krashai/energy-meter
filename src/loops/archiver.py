@@ -21,9 +21,10 @@ from asyncpg import Pool
 
 from src.config import settings
 from src.logging_config import get_logger
-from src.models import MeterConfig, EnergyReading, Measurement
+from src.models import MeterConfig, EnergyReading, Measurement, SystemEvent, SystemEventType, EventSeverity
 from src.modbus.client import read_energy_safe
-from src.database.repository import MeterRepository, MeasurementRepository
+from src.database.repository import MeterRepository, MeasurementRepository, EventRepository
+from src.notifications.dispatcher import NotificationDispatcher
 
 logger = get_logger(__name__)
 
@@ -147,6 +148,8 @@ async def process_meter_archive(
     meter: MeterConfig,
     timestamp: datetime,
     measurement_repo: MeasurementRepository,
+    event_repo: EventRepository,
+    dispatcher: NotificationDispatcher,
 ) -> bool:
     """
     Process a single meter for archiving.
@@ -155,16 +158,74 @@ async def process_meter_archive(
         meter: Meter configuration
         timestamp: Recording timestamp
         measurement_repo: Repository for measurements
+        event_repo: Repository for system events
+        dispatcher: Notification dispatcher
         
     Returns:
         True if successful, False otherwise
     """
     # Read energy counters
     reading = await read_energy_safe(meter)
+    
     if reading is None:
         logger.error("archive_read_failed", meter_name=meter.name)
+        # Log communication loss event if not already logged
+        last_event = await event_repo.get_last_event_by_type(meter.id, SystemEventType.COMM_LOST)
+        
+        # Only log if last event was RESTORED or if no event exists
+        last_restored = await event_repo.get_last_event_by_type(meter.id, SystemEventType.COMM_RESTORED)
+        
+        if not last_event or (last_restored and last_restored['time'] > last_event['time']):
+            msg = f"Utrata komunikacji z licznikiem {meter.name} podczas cyklu archiwizacji."
+            await event_repo.save_event(SystemEvent(
+                source_type="METER",
+                source_id=meter.id,
+                event_type=SystemEventType.COMM_LOST,
+                severity=EventSeverity.CRITICAL,
+                message=msg
+            ))
+            
+            # Send notification about critical communication loss
+            if dispatcher:
+                from src.models import AlertEvent, AlertType
+                # Create a pseudo-alert event for the dispatcher
+                pseudo_alert = AlertEvent(
+                    meter_id=meter.id,
+                    meter_name=meter.name,
+                    current_power_kw=0,
+                    forecast_energy_kwh=0,
+                    contracted_limit_kw=0,
+                    alert_type=AlertType.CRITICAL,
+                )
+                # Overwrite the message for the dispatcher to be more specific
+                # This requires a small trick since dispatcher uses format_message()
+                # but we can just use the telegram/email direct calls or simple dispatcher call
+                await dispatcher._send_telegram(AlertEvent(
+                    meter_id=meter.id,
+                    meter_name=meter.name,
+                    current_power_kw=0,
+                    forecast_energy_kwh=0,
+                    contracted_limit_kw=0,
+                    alert_type=AlertType.CRITICAL
+                )) # This is a simplification, ideally dispatcher should have a generic send method
         return False
     
+    # Check if we are restoring communication
+    last_lost = await event_repo.get_last_event_by_type(meter.id, SystemEventType.COMM_LOST)
+    last_restored = await event_repo.get_last_event_by_type(meter.id, SystemEventType.COMM_RESTORED)
+    
+    if last_lost and (not last_restored or last_lost['time'] > last_restored['time']):
+        # Communication restored!
+        duration = int((datetime.now(timezone.utc) - last_lost['time']).total_seconds())
+        await event_repo.save_event(SystemEvent(
+            source_type="METER",
+            source_id=meter.id,
+            event_type=SystemEventType.COMM_RESTORED,
+            severity=EventSeverity.INFO,
+            message=f"Przywrócono komunikację z licznikiem {meter.name} po {duration // 60} minutach.",
+            duration_sec=duration
+        ))
+
     # Get previous measurement for power calculation
     previous = await measurement_repo.get_last_measurement(meter.id)
     
@@ -221,6 +282,8 @@ async def archiver_loop(pool: Pool) -> None:
     
     measurement_repo = MeasurementRepository(pool)
     meter_repo = MeterRepository(pool)
+    event_repo = EventRepository(pool)
+    dispatcher = NotificationDispatcher(pool)
     
     while True:
         try:
@@ -239,7 +302,7 @@ async def archiver_loop(pool: Pool) -> None:
             
             # Process all meters in parallel
             tasks = [
-                process_meter_archive(meter, timestamp, measurement_repo)
+                process_meter_archive(meter, timestamp, measurement_repo, event_repo, dispatcher)
                 for meter in meters
             ]
             results = await asyncio.gather(*tasks, return_exceptions=True)

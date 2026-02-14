@@ -263,6 +263,36 @@ class MeterTestRequest(BaseModel):
     modbus_unit_id: int = Field(default=1, ge=1, le=247)
 
 
+# --- System Events Models ---
+
+class EventSeverity(str, Enum):
+    """Severity levels for system events."""
+    INFO = "INFO"
+    WARNING = "WARNING"
+    CRITICAL = "CRITICAL"
+
+
+class SystemEventType(str, Enum):
+    """Codes for various system events."""
+    SYSTEM_STARTUP = "SYSTEM_STARTUP"
+    COMM_LOST = "COMM_LOST"
+    COMM_RESTORED = "COMM_RESTORED"
+    DB_MAINTENANCE = "DB_MAINTENANCE"
+
+
+class SystemEvent(BaseModel):
+    """Represents a single system event or log entry."""
+    time: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    source_type: str  # "METER" or "SYSTEM"
+    source_id: Optional[int] = None
+    event_type: SystemEventType
+    severity: EventSeverity
+    message: Optional[str] = None
+    duration_sec: Optional[int] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 # --- Authentication Models ---
 
 class UserRole(str, Enum):

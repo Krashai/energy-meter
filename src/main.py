@@ -19,7 +19,8 @@ import uvicorn
 from src.config import settings
 from src.logging_config import configure_logging, get_logger
 from src.database.connection import get_pool, close_pool, wait_for_database
-from src.database.repository import MeterRepository
+from src.database.repository import MeterRepository, EventRepository
+from src.models import SystemEvent, SystemEventType, EventSeverity
 from src.loops.power_guard import power_guard_loop
 from src.loops.archiver import archiver_loop
 from src.notifications.dispatcher import NotificationDispatcher
@@ -84,6 +85,15 @@ class EnergyMonitor:
             # Send startup notification
             dispatcher = NotificationDispatcher(self._pool)
             await dispatcher.send_startup_notification(len(initial_meters))
+            
+            # Record system startup event in DB
+            event_repo = EventRepository(self._pool)
+            await event_repo.save_event(SystemEvent(
+                source_type="SYSTEM",
+                event_type=SystemEventType.SYSTEM_STARTUP,
+                severity=EventSeverity.INFO,
+                message=f"System Energy Monitor uruchomiony z {len(initial_meters)} aktywnymi licznikami."
+            ))
             
             # Start monitoring loops and web server as concurrent tasks
             self._tasks = [

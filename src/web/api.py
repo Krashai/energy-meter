@@ -15,11 +15,11 @@ import csv
 
 from src.logging_config import get_logger
 from src.database.connection import get_pool
-from src.database.repository import MeterRepository, ReportRepository, SettingsRepository, GroupRepository, UserRepository
+from src.database.repository import MeterRepository, ReportRepository, SettingsRepository, GroupRepository, UserRepository, EventRepository
 from src.models import (
     MeterConfig, MeterCreate, MeterUpdate, ReportRequest, ReportResponse, 
     AppSettings, AppSettingsUpdate, MeterGroup, MeterGroupCreate, 
-    MeterTestRequest, Token, User
+    MeterTestRequest, Token, User, SystemEvent
 )
 from src.modbus.client import ModbusClient
 from src.auth import verify_password, create_access_token
@@ -61,6 +61,11 @@ def get_settings_repo(pool: Pool = Depends(get_pool)) -> SettingsRepository:
 def get_group_repo(pool: Pool = Depends(get_pool)) -> GroupRepository:
     """Dependency injection for GroupRepository."""
     return GroupRepository(pool)
+
+
+def get_event_repo(pool: Pool = Depends(get_pool)) -> EventRepository:
+    """Dependency injection for EventRepository."""
+    return EventRepository(pool)
 
 
 @app.on_event("startup")
@@ -385,6 +390,21 @@ async def update_settings(
     """Update global application settings (e.g. energy price)."""
     await repo.update_price(settings.energy_price_kwh)
     return Response(status_code=204)
+
+
+# --- System Events Endpoints ---
+
+@app.get(
+    "/events",
+    summary="Get recent system events",
+    tags=["System Logs"],
+)
+async def get_recent_events(
+    limit: int = 100,
+    repo: EventRepository = Depends(get_event_repo)
+):
+    """Retrieve the most recent system log entries and device alerts."""
+    return await repo.get_recent_events(limit)
 
 
 # --- Group Management Endpoints ---

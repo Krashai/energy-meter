@@ -21,6 +21,9 @@ from src.models import (
     AlertType,
     User,
     UserInDB,
+    SystemEvent,
+    SystemEventType,
+    EventSeverity,
 )
 
 logger = get_logger(__name__)
@@ -395,19 +398,6 @@ class ReportRepository:
                 
                 avg_p = r["calculated_avg_power_kw"] or 0.0
                 
-                # Real peak from power_readings or fallback to avg if power_readings are empty (retention)
-                max_p = r["total_max_power_kw"] if r["total_max_power_kw"] is not None else avg_p
-                
-                if max_p > global_max_power: global_max_power = max_p
-                
-                data_points.append({
-                    "time": r["bucket"], 
-                    "active_energy_kwh": round(e, 3), 
-                    "cost_pln": round(e * rate, 2), 
-                    "avg_power_kw": round(avg_p, 2), 
-                    "max_power_kw": round(max_p, 2)
-                })
-                
             return {"device_name": device_name, "period_start": date_from, "period_end": date_to,
                     "total_energy_kwh": round(total_e, 2), "total_cost_pln": round(total_e * rate, 2), 
                     "max_power_kw": round(global_max_power, 2), "data": data_points}
@@ -424,3 +414,53 @@ class ReportRepository:
         async with self.pool.acquire() as conn:
             rows = await conn.fetch(query, meter_ids, date_from, date_to)
             return [dict(row) for row in rows]
+
+
+class EventRepository:
+    """Repository for managing system events and logs."""
+
+    def __init__(self, pool: Pool):
+        self.pool = pool
+
+    async def save_event(self, event: SystemEvent) -> None:
+        """Save a new system event to the database."""
+        query = """
+            INSERT INTO system_events 
+                (time, source_type, source_id, event_type, severity, message, duration_sec)
+            VALUES ($1, $2, $3, $4, $5, $6, $7)
+        """
+        async with self.pool.acquire() as conn:
+            await conn.execute(
+                query,
+                event.time,
+                event.source_type,
+                event.source_id,
+                event.event_type.value,
+                event.severity.value,
+                event.message,
+                event.duration_sec
+            )
+
+    async def get_recent_events(self, limit: int = 100) -> list[dict]:
+        """Get the most recent system events."""
+        query = """
+            SELECT e.*, m.name as meter_name 
+            FROM system_events e
+            LEFT JOIN meters_config m ON e.source_id = m.id
+            ORDER BY e.time DESC
+            LIMIT $1
+        """
+        async with self.pool.acquire() as conn:
+            rows = await conn.fetch(query, limit)
+            return [dict(row) for row in rows]
+
+    async def get_last_event_by_type(self, source_id: int, event_type: SystemEventType) -> Optional[dict]:
+        """Get the most recent event of a specific type for a source."""
+        query = """
+            SELECT * FROM system_events 
+            WHERE source_id = $1 AND event_type = $2
+            ORDER BY time DESC LIMIT 1
+        """
+        async with self.pool.acquire() as conn:
+            row = await conn.fetchrow(query, source_id, event_type.value)
+            return dict(row) if row else None
