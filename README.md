@@ -82,7 +82,7 @@ Aplikacja jest zoptymalizowana pod Raspberry Pi 4/5 (64-bit OS). Przy wdrożeniu
     Używaj wyłącznie oryginalnych zasilaczy 5V 3A (dla RPI 4) lub 5A (dla RPI 5). Spadki napięcia przy odczytach Modbus mogą powodować błędy komunikacji.
 
 4.  **Stabilność Modbus:**
-    W razie problemów z routingiem w sieciach przemysłowych, odkomentuj `network_mode: host` w pliku `docker-compose.yml` dla usługi `energy_monitor`.
+    W razie problemów z routingiem w sieciach przemysłowych, odkomentuj `network_mode: host` in pliku `docker-compose.yml` dla usługi `energy_monitor`.
 
 ## Dane Demonstracyjne (Seeding)
 
@@ -243,16 +243,101 @@ System automatycznie monitoruje własną pracę oraz stabilność połączeń. W
 ## Changelog
 
 ### [1.4.1] - 2026-02-16
+#### Dodano
 - **Automatyzacja:** Wprowadzono skrypt `update_system.sh` do bezpiecznych aktualizacji.
-- **Konserwacja:** Zunifikowano procedury backupu i aktualizacji.
+- **Konserwacja:** Zunifikowano procedury backupu i aktualizacji w dokumentacji i skryptach.
 - **Poprawki:** Naprawiono błędy składni w skrypcie `backup_db.py`.
-- **Lokalizacja:** Pełne tłumaczenie dziennika zdarzeń i statusów na język polski.
-- **Diagnostyka:** Poprawiono formatowanie czasu trwania przerw w komunikacji.
+- **Lokalizacja interfejsu logów**: Pełne tłumaczenie poziomów ważności (Krytyczny, Ostrzeżenie, Informacja) oraz nowych typów zdarzeń (Alarmy, Zmiana konfiguracji) na język polski w Dzienniku Zdarzeń.
+- **Precyzja czasu trwania**: Poprawiono formatowanie czasu trwania zdarzeń, uwzględniając sekundy dla lepszej diagnostyki krótkich przerw (np. "5 min 30s").
+- **Polonizacja komunikatów systemowych**: Przetłumaczono na język polski błędy połączenia Modbus widoczne w statusach oraz powiadomienia o starcie systemu wysyłane przez komunikatory (Telegram/Email).
 
 ### [1.4.0] - 2026-02-14
-- **System Events Engine**: Wdrożono silnik rejestrowania zdarzeń systemowych.
-- **Automatyczna Detekcja Awarii**: Logowanie przerw w komunikacji i ich czasu trwania.
-- **Nowy Moduł UI**: Dedykowana strona "Dziennik Zdarzeń".
+#### Kamień Milowy: System Dziennika Zdarzeń i Diagnostyki
+- **System Events Engine**: Wdrożono silnik rejestrowania zdarzeń systemowych w oparciu o TimescaleDB.
+- **Automatyczna Detekcja Awarii**: System wykrywa i loguje przerwy w komunikacji z licznikami (COMM_LOST) oraz ich przywrócenie (COMM_RESTORED).
+- **Analityka Przerw**: Funkcja automatycznego obliczania czasu trwania awarii sieciowej i prezentacja w interfejsie.
+- **Nowy Moduł UI**: Dedykowana strona "Dziennik Zdarzeń" z listą logów, filtrowaniem ważności (Krytyczny/Informacja) i auto-odświeżaniem.
+- **Lokalizacja**: Pełne wsparcie dla języka polskiego w komunikatach diagnostycznych i dzienniku.
+- **Polityka Retencji**: Automatyczne czyszczenie logów starszych niż 90 dni dla optymalizacji bazy danych.
+#### Naprawiono
+- **Nginx API Proxy**: Poprawiono routing dla nowych endpointów diagnostycznych.
+- **Database Schema**: Naprawiono błąd ograniczeń klucza głównego w tabelach typu hypertable.
+
+### [1.3.7] - 2026-02-14
+#### Dodano
+- **Live Connection Status**: System monitoruje stan połączenia z każdym licznikiem w pętli Power Guard (co 20s) i zapisuje go w bazie danych.
+- **Visual Status Indicators**: Kolorowe wskaźniki (Online/Stale/Offline) w tabeli ustawień oraz na głównym Dashboardzie.
+- **Auto-Refresh UI**: Frontend automatycznie odświeża dane o statusach i konfiguracji co 30 sekund (polling).
+- **Error Transparency**: Szczegółowe komunikaty błędów Modbus są teraz widoczne po najechaniu na status Offline.
+#### Naprawiono
+- **Database Schema Integrity**: Zaktualizowano `init.sql` o pola statusu, zapewniając poprawność nowych instalacji.
+
+### [1.3.6] - 2026-02-09
+#### Dodano
+- **Meter Edit Functionality**: Pełna obsługa edycji parametrów liczników (Nazwa, IP, Lokalizacja, Parametry Modbus) bezpośrednio z poziomu UI.
+- **Hierarchical Sorting**: Wprowadzono inteligentne sortowanie liczników (Lokalizacja > Nazwa) w całej aplikacji.
+- **Nginx Proxy Optimization**: Poprawiono konfigurację serwera proxy, aby umożliwić przesyłanie metod HTTP PUT i DELETE.
+#### Naprawiono
+- **API Routing Consistency**: Zsynchronizowano backendowy model `MeterUpdate` z frontendowym formularzem zarządzania.
+
+### [1.3.5] - 2026-02-09
+#### Dodano
+- **Automated Backup System**: Dodano skrypt `scripts/backup_db.py` do cyklicznego wykonywania kopii zapasowych bazy danych.
+- **Backup Rotation**: Implementacja inteligentnego czyszczenia starych kopii (przechowywanie 5 ostatnich plików).
+- **Maintenance Docs**: Rozszerzono README o instrukcje dotyczące bezpieczeństwa danych i eksportu przez SSH.
+
+### [1.3.4] - 2026-02-06
+#### Naprawiono
+- **Database Schema Consistency**: Naprawiono błąd `column "max_power_15min_kw" does not exist` poprzez aktualizację schematu w `db/init.sql`.
+- **Docker Utility Access**: Folder `scripts/` jest teraz kopiowany do obrazu Docker.
+
+### [1.3.3] - 2026-02-05
+#### Dodano
+- **Self-Healing DB Initialization**: Backend teraz automatycznie wykrywa brak tabel i inicjuje schemat bazy danych przy starcie.
+#### Naprawiono
+- **Build Context Optimization**: Usunięto przesyłanie niepotrzebnych plików (node_modules) do kontenera podczas budowania.
+
+### [1.3.2] - 2026-02-05
+#### Dodano
+- **Peak Power Persistence**: System na stałe zapisuje najwyższą odnotowaną moc chwilową (Peak) dla każdego interwału 15-minutowego.
+- **KPI Documentation**: Dodano sekcję wyjaśniającą różnice między Energią, Mocą Średnią a Mocą Maksymalną.
+- **Export Granularity**: Możliwość wyboru kroku czasowego (15m, 1h, 1d) bezpośrednio w oknie eksportu CSV.
+#### Naprawiono
+- **CSV Professional Formatting**: Raport CSV zawiera teraz biznesowy nagłówek i podsumowanie okresu.
+- **Multi-meter Aggregation**: Naprawiono błąd SQL przy wyborze wielu liczników jednocześnie.
+
+### [1.3.1] - 2026-02-05
+#### Naprawiono
+- **SQL Reporting**: Naprawiono błąd operatora daty poprzez jawne rzutowanie typów.
+- **Energy Calculation**: Przepisano algorytm agregacji na funkcję `LAG()`.
+- **Timezone Consistency**: Przejście na "Aware Datetimes" (UTC) w całym backendzie.
+- **Stability**: Uodporniono pętlę archiwizacji na błędy odczytu pojedynczych rejestrów.
+- **Frontend UX**: Poprawiono wyświetlanie czasu na wykresach.
+
+### [1.3.0] - 2026-02-05
+#### Dodano
+- Możliwość konfiguracji **Unit ID** oraz **Portu Modbus** bezpośrednio z interfejsu użytkownika.
+- Skrypt diagnostyczny `scripts/diagnose_pac3200.py`.
+#### Naprawiono
+- Krytyczny błąd komunikacji Modbus `IllegalAddress (0x03)` (przesunięcie adresacji o +1).
+
+### [1.2.0] - 2026-02-04
+#### Dodano
+- Nowa strona **Reports & Export** z funkcją wielokrotnego wyboru liczników.
+- **Szybki wybór liczników poprzez zdefiniowane grupy.**
+- System eksportu danych do formatu CSV.
+- Nawigacja (Navbar) umożliwiająca przełączanie między Dashboardem a Raportami.
+#### Naprawiono
+- Krytyczne błędy wcięć w warstwie bazy danych.
+- Błędy w zapytaniach SQL agregujących dane dla grup.
+
+### [1.1.0] - 2026-02-04
+#### Dodano
+- Implementacja systemu uwierzytelniania JWT (Backend).
+- Ekran logowania (Frontend) z obsługą sesji.
+- Nowe tabele w bazie danych: `users`, `app_settings`, `meter_groups`.
+#### Naprawiono
+- Naprawiono błędy kompatybilności `passlib` z nowymi wersjami `bcrypt`.
 
 ## Licencja
 
