@@ -174,7 +174,7 @@ async def process_meter(
     if reading is None:
         logger.warning("power_reading_failed", meter_name=meter.name)
         # Update connection status with error
-        await meter_repo.update_meter_status(meter.id, last_error="Connection Error / Modbus Timeout")
+        await meter_repo.update_meter_status(meter.id, last_error="Błąd połączenia / Timeout Modbus")
         return None
     
     # Update connection status as successful

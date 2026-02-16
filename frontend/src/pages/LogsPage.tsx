@@ -51,12 +51,24 @@ const LogsPage: React.FC<LogsPageProps> = ({ token }) => {
         }
     };
 
+    const translateSeverity = (severity: string) => {
+        switch (severity) {
+            case 'CRITICAL': return 'KRYTYCZNY';
+            case 'WARNING': return 'OSTRZEŻENIE';
+            case 'INFO': return 'INFORMACJA';
+            default: return severity;
+        }
+    };
+
     const translateEventType = (type: string) => {
         switch (type) {
             case 'SYSTEM_STARTUP': return 'Start Systemu';
             case 'COMM_LOST': return 'Utrata Połączenia';
             case 'COMM_RESTORED': return 'Przywrócenie Połączenia';
             case 'DB_MAINTENANCE': return 'Konserwacja Bazy';
+            case 'ALARM_TRIGGERED': return 'Alarm Przekroczenia Mocy';
+            case 'ALARM_CLEARED': return 'Koniec Alarmu';
+            case 'CONFIG_CHANGED': return 'Zmiana Konfiguracji';
             default: return type;
         }
     };
@@ -64,7 +76,9 @@ const LogsPage: React.FC<LogsPageProps> = ({ token }) => {
     const formatDuration = (seconds?: number) => {
         if (!seconds) return '-';
         if (seconds < 60) return `${seconds}s`;
-        return `${Math.round(seconds / 60)} min`;
+        const minutes = Math.floor(seconds / 60);
+        const remainingSeconds = seconds % 60;
+        return remainingSeconds > 0 ? `${minutes} min ${remainingSeconds}s` : `${minutes} min`;
     };
 
     return (
@@ -107,7 +121,7 @@ const LogsPage: React.FC<LogsPageProps> = ({ token }) => {
                                         </td>
                                         <td>
                                             <span className={`badge ${getSeverityBadge(event.severity)}`}>
-                                                {event.severity === 'INFO' ? 'INFORMACJA' : event.severity === 'CRITICAL' ? 'KRYTYCZNY' : 'OSTRZEŻENIE'}
+                                                {translateSeverity(event.severity)}
                                             </span>
                                         </td>
                                         <td className="small fw-bold">{translateEventType(event.event_type)}</td>

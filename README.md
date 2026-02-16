@@ -204,6 +204,12 @@ ssh [użytkownik]@[adres-ip-raspberry] "docker exec -T energy_timescaledb pg_dum
 
 ## 📜 Changelog
 
+### [1.4.1] - 2026-02-16
+#### Dodano
+- **Lokalizacja interfejsu logów**: Pełne tłumaczenie poziomów ważności (Krytyczny, Ostrzeżenie, Informacja) oraz nowych typów zdarzeń (Alarmy, Zmiana konfiguracji) na język polski w Dzienniku Zdarzeń.
+- **Precyzja czasu trwania**: Poprawiono formatowanie czasu trwania zdarzeń, uwzględniając sekundy dla lepszej diagnostyki krótkich przerw (np. "5 min 30s").
+- **Polonizacja komunikatów systemowych**: Przetłumaczono na język polski błędy połączenia Modbus widoczne w statusach oraz powiadomienia o starcie systemu wysyłane przez komunikatory (Telegram/Email).
+
 ### [1.4.0] - 2026-02-14
 #### ⭐ Kamień Milowy: System Dziennika Zdarzeń i Diagnostyki
 - **System Events Engine**: Wdrożono silnik rejestrowania zdarzeń systemowych w oparciu o TimescaleDB.

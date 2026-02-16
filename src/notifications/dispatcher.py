@@ -120,7 +120,7 @@ class NotificationDispatcher:
     async def send_startup_notification(self, meter_count: int) -> None:
         """Send notification when Energy Monitor starts."""
         message = f"""
-✅ *Energy Monitor Started*
+✅ *System Energy Monitor uruchomiony*
 
 Aktywnych liczników: *{meter_count}*
 Czas: `{datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')} UTC`
