@@ -38,9 +38,8 @@ def run_backup():
     print(f"Destination (Host): {filepath}")
 
     # 3. Construct the docker command
-    # -T is for non-interactive (important for pipes/redirection)
-    # We use shell=True to allow the '>' redirection to be handled by the host OS
-    command = f"docker exec -T {container_name} pg_dump -U {db_user} {db_name} > "{filepath}""
+    # We don't use -it because we want a raw stream for the redirection to work reliably on the host.
+    command = f'docker exec {container_name} pg_dump -U {db_user} {db_name} > "{filepath}"'
 
     try:
         # Run the command

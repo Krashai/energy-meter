@@ -9,7 +9,7 @@ Aplikacja umożliwia podgląd w czasie rzeczywistym, archiwizację danych histor
 ![React](https://img.shields.io/badge/react-18-blue.svg)
 ![Docker](https://img.shields.io/badge/docker-compose-green.svg)
 
-## 🚀 Kluczowe Funkcje
+## Kluczowe Funkcje
 
 *   **Monitorowanie w Czasie Rzeczywistym:** Ciągłe odpytywanie liczników o moc czynną (kW) w celu wykrywania szczytów i anomalii.
 *   **Status Połączenia Live:** Wizualna sygnalizacja stanu komunikacji z każdym urządzeniem (Online/Stale/Offline) z automatycznym odświeżaniem w interfejsie.
@@ -25,7 +25,7 @@ Aplikacja umożliwia podgląd w czasie rzeczywistym, archiwizację danych histor
     *   **Test Połączenia:** Przycisk weryfikujący dostępność urządzenia przez Modbus przed jego zapisaniem.
 *   **Ustawienia Globalne:** Łatwa konfiguracja ceny energii i parametrów systemu.
 
-## 🛠️ Stos Technologiczny
+## Stos Technologiczny
 
 *   **Frontend:** React (Vite), Bootstrap 5, Recharts.
 *   **Backend:** Python 3.11, FastAPI, Asyncio (pętle asynchroniczne).
@@ -33,7 +33,7 @@ Aplikacja umożliwia podgląd w czasie rzeczywistym, archiwizację danych histor
 *   **Komunikacja:** Modbus TCP (zoptymalizowany pod liczniki Siemens PAC3200 i kompatybilne).
 *   **Infrastruktura:** Docker & Docker Compose.
 
-## 📦 Szybki Start
+## Szybki Start
 
 ### Wymagania
 *   Zainstalowany Docker oraz Docker Compose.
@@ -64,7 +64,7 @@ Aplikacja umożliwia podgląd w czasie rzeczywistym, archiwizację danych histor
     *   **Dokumentacja API:** [http://localhost:8000/docs](http://localhost:8000/docs)
     *   **Grafana:** [http://localhost:3000](http://localhost:3000) (domyślne dane: admin/admin)
 
-## 🍓 Wdrożenie na Raspberry Pi (Industrial)
+## Wdrożenie na Raspberry Pi (Industrial)
 
 Aplikacja jest zoptymalizowana pod Raspberry Pi 4/5 (64-bit OS). Przy wdrożeniu przemysłowym (24/7) należy zadbać o:
 
@@ -84,7 +84,7 @@ Aplikacja jest zoptymalizowana pod Raspberry Pi 4/5 (64-bit OS). Przy wdrożeniu
 4.  **Stabilność Modbus:**
     W razie problemów z routingiem w sieciach przemysłowych, odkomentuj `network_mode: host` w pliku `docker-compose.yml` dla usługi `energy_monitor`.
 
-## 🧪 Dane Demonstracyjne (Seeding)
+## Dane Demonstracyjne (Seeding)
 
 Jeśli nie masz podłączonych fizycznych liczników, możesz wypełnić bazę realistycznymi danymi testowymi.
 
@@ -97,7 +97,7 @@ docker exec -it energy_monitor_app python scripts/seed_full_demo.py
 
 Po wykonaniu tej komendy odśwież stronę. Zobaczysz gotowe liczniki i dane na wykresach.
 
-## 📐 Architektura Systemu
+## Architektura Systemu
 
 Backend działa w modelu asynchronicznym:
 
@@ -118,7 +118,7 @@ Wszystkie listy liczników w systemie są **sortowane hierarchicznie**:
 *   `meter_groups`: Logika grupowania urządzeń.
 *   `app_settings`: Globalne ustawienia (cena energii).
 
-## 📊 Interpretacja Wyników (KPI)
+## Interpretacja Wyników (KPI)
 
 Zrozumienie poniższych trzech wskaźników jest kluczowe dla poprawnego zarządzania energią i unikania kar umownych.
 
@@ -126,7 +126,7 @@ Zrozumienie poniższych trzech wskaźników jest kluczowe dla poprawnego zarząd
 *   **Moc Średnia (kW)**: Średnie obciążenie sieci wyliczone dla wybranego interwału czasowego (np. 15 minut). Jest to kluczowy wskaźnik do monitorowania **mocy umownej**. Przekroczenie limitu mocy średniej w oknach 15-minutowych skutkuje wysokimi karami od dostawcy energii.
 *   **Moc Maksymalna (kW)**: Najwyższa odnotowana wartość mocy w wybranym okresie. Pozwala ocenić obciążenie szczytowe infrastruktury technicznej (transformatory, kable) i zapobiegać awariom sieci lub zadziałaniu zabezpieczeń.
 
-## 🗺️ Plan Rozwoju (Roadmap)
+## Plan Rozwoju (Roadmap)
 
 ### ✅ Zrealizowane
 - [x] Pełna konteneryzacja (Docker + Docker Compose).
@@ -148,7 +148,7 @@ Zrozumienie poniższych trzech wskaźników jest kluczowe dla poprawnego zarząd
 - [ ] **Zaawansowana Analityka:** Porównywanie okresów (np. tydzień do tygodnia), Heatmapy zużycia.
 - [ ] **Responsywność Mobile:** Lepsze dostosowanie UI do urządzeń mobilnych.
 
-## 🔐 Uwierzytelnianie (Security)
+## Uwierzytelnianie (Security)
 
 Aplikacja wykorzystuje w pełni lokalny system uwierzytelniania, zoptymalizowany pod kątem pracy w izolowanych sieciach przemysłowych (offline).
 
@@ -159,7 +159,7 @@ Aplikacja wykorzystuje w pełni lokalny system uwierzytelniania, zoptymalizowany
     *   Hasło: `admin123`
 *   **Sesja:** Token jest przechowywany w `LocalStorage` i wygasa po 7 dniach.
 
-### 🔑 Jak zmienić hasło?
+### Jak zmienić hasło?
 Ze względów bezpieczeństwa należy zmienić domyślne hasło administratora. Możesz to zrobić za pomocą przygotowanego skryptu narzędziowego wewnątrz kontenera:
 
 1.  Upewnij się, że kontenery działają (`docker-compose up -d`).
@@ -169,144 +169,39 @@ Ze względów bezpieczeństwa należy zmienić domyślne hasło administratora. 
     ```
 3.  Po wykonaniu komendy wyloguj się i zaloguj ponownie w przeglądarce.
 
-## 💾 Kopie Zapasowe (Backup)
+## Konserwacja i Aktualizacja Systemu
 
-Bezpieczeństwo danych historycznych jest priorytetem. System oferuje dwa sposoby wykonywania kopii zapasowych bazy danych TimescaleDB.
+Zalecaną metodą utrzymania systemu w aktualności oraz bezpiecznego wykonywania kopii zapasowych jest użycie zautomatyzowanego skryptu.
 
-### 1. Automatyczny Backup Lokalny (na Raspberry Pi)
-W folderze `scripts/` znajduje się skrypt `backup_db.py`, który wykonuje pełny zrzut bazy danych do folderu `backups/` na hoście. 
+### Szybka Aktualizacja (Zalecane)
+Skrypt `update_system.sh` automatyzuje cały proces: tworzy kopię zapasową, pobiera najnowszy kod z repozytorium, przebudowuje kontenery oraz aplikuje ewentualne migracje bazy danych.
 
-**Funkcje skryptu:**
-*   Tworzy plik `.sql` z timestampem.
-*   **Rotacja kopii:** Automatycznie przechowuje tylko **5 najnowszych plików**, usuwając starsze, aby oszczędzać miejsce na karcie SD.
-
-**Ręczne uruchomienie:**
 ```bash
-python scripts/backup_db.py
+chmod +x update_system.sh
+./update_system.sh
 ```
 
-**Automatyzacja (Cron):**
-Aby Raspberry Pi robiło kopię automatycznie codziennie o 03:00 w nocy:
-1.  Otwórz edytor cron: `crontab -e`
-2.  Dodaj linię (dostosuj ścieżkę do projektu):
+### Kopie Zapasowe (Backup)
+System automatycznie dba o bezpieczeństwo danych historycznych.
+
+1.  **Automatyczny Backup:** Skrypt `scripts/backup_db.py` wykonuje zrzut bazy do folderu `backups/` i przechowuje tylko **5 najnowszych plików** (rotacja). Jest on wywoływany automatycznie przez skrypt aktualizacji.
+2.  **Ręczne wywołanie:**
     ```bash
-    0 3 * * * cd /home/pi/energy-meter && /usr/bin/python3 scripts/backup_db.py >> /home/pi/energy-meter/backups/backup.log 2>&1
+    python3 scripts/backup_db.py
+    ```
+3.  **Eksport przez SSH (na Twój PC):**
+    Jeśli chcesz pobrać kopię bezpośrednio na swój komputer:
+    ```bash
+    ssh [użytkownik]@[adres-ip] "docker exec -T energy_timescaledb pg_dump -U energy energy_monitor" > backup_pc.sql
     ```
 
-### 2. Eksport przez SSH prosto na Twój PC
-Jeśli chcesz pobrać kopię bazy danych bezpośrednio na swój komputer (omijając zapis na karcie SD Raspberry), wykonaj poniższą komendę w terminalu swojego komputera:
-
-```powershell
-# PowerShell / CMD / Bash na Twoim PC
-ssh [użytkownik]@[adres-ip-raspberry] "docker exec -T energy_timescaledb pg_dump -U energy energy_monitor" > backup_produkcyjny.sql
+### Przywracanie danych
+W razie awarii możesz przywrócić bazę z dowolnego pliku `.sql`:
+```bash
+cat backups/nazwa_pliku.sql | docker exec -i energy_timescaledb psql -U energy -d energy_monitor
 ```
-*Pamiętaj o zastąpieniu danych logowania oraz adresu IP.*
 
-## 📜 Changelog
-
-### [1.4.1] - 2026-02-16
-#### Dodano
-- **Lokalizacja interfejsu logów**: Pełne tłumaczenie poziomów ważności (Krytyczny, Ostrzeżenie, Informacja) oraz nowych typów zdarzeń (Alarmy, Zmiana konfiguracji) na język polski w Dzienniku Zdarzeń.
-- **Precyzja czasu trwania**: Poprawiono formatowanie czasu trwania zdarzeń, uwzględniając sekundy dla lepszej diagnostyki krótkich przerw (np. "5 min 30s").
-- **Polonizacja komunikatów systemowych**: Przetłumaczono na język polski błędy połączenia Modbus widoczne w statusach oraz powiadomienia o starcie systemu wysyłane przez komunikatory (Telegram/Email).
-
-### [1.4.0] - 2026-02-14
-#### ⭐ Kamień Milowy: System Dziennika Zdarzeń i Diagnostyki
-- **System Events Engine**: Wdrożono silnik rejestrowania zdarzeń systemowych w oparciu o TimescaleDB.
-- **Automatyczna Detekcja Awarii**: System wykrywa i loguje przerwy w komunikacji z licznikami (COMM_LOST) oraz ich przywrócenie (COMM_RESTORED).
-- **Analityka Przerw**: Funkcja automatycznego obliczania czasu trwania awarii sieciowej i prezentacja w interfejsie.
-- **Nowy Moduł UI**: Dedykowana strona "Dziennik Zdarzeń" z listą logów, filtrowaniem ważności (Krytyczny/Informacja) i auto-odświeżaniem.
-- **Lokalizacja**: Pełne wsparcie dla języka polskiego w komunikatach diagnostycznych i dzienniku.
-- **Polityka Retencji**: Automatyczne czyszczenie logów starszych niż 90 dni dla optymalizacji bazy danych.
-#### Naprawiono
-- **Nginx API Proxy**: Poprawiono routing dla nowych endpointów diagnostycznych.
-- **Database Schema**: Naprawiono błąd ograniczeń klucza głównego w tabelach typu hypertable.
-
-### [1.3.7] - 2026-02-14
-#### Dodano
-- **Live Connection Status**: System monitoruje stan połączenia z każdym licznikiem w pętli Power Guard (co 20s) i zapisuje go w bazie danych.
-- **Visual Status Indicators**: Kolorowe wskaźniki (Online/Stale/Offline) w tabeli ustawień oraz na głównym Dashboardzie (ikony emoji).
-- **Auto-Refresh UI**: Frontend automatycznie odświeża dane o statusach i konfiguracji co 30 sekund (polling).
-- **Error Transparency**: Szczegółowe komunikaty błędów Modbus są teraz widoczne po najechaniu na status Offline.
-#### Naprawiono
-- **Database Schema Integrity**: Zaktualizowano `init.sql` o pola statusu, zapewniając poprawność nowych instalacji.
-
-### [1.3.6] - 2026-02-09
-#### Dodano
-- **Meter Edit Functionality**: Pełna obsługa edycji parametrów liczników (Nazwa, IP, Lokalizacja, Parametry Modbus) bezpośrednio z poziomu UI.
-- **Hierarchical Sorting**: Wprowadzono inteligentne sortowanie liczników (Lokalizacja > Nazwa) w całej aplikacji, co ułatwia pracę przy dużej liczbie urządzeń.
-- **Nginx Proxy Optimization**: Poprawiono konfigurację serwera proxy, aby umożliwić przesyłanie metod HTTP PUT i DELETE (naprawa błędu 405).
-#### Naprawiono
-- **API Routing Consistency**: Zsynchronizowano backendowy model `MeterUpdate` z frontendowym formularzem zarządzania.
-
-### [1.3.5] - 2026-02-09
-#### Dodano
-- **Automated Backup System**: Dodano skrypt `scripts/backup_db.py` do cyklicznego wykonywania kopii zapasowych bazy danych.
-- **Backup Rotation**: Implementacja inteligentnego czyszczenia starych kopii (przechowywanie 5 ostatnich plików).
-- **Maintenance Docs**: Rozszerzono README o instrukcje dotyczące bezpieczeństwa danych i eksportu przez SSH.
-
-### [1.3.4] - 2026-02-06
-#### Naprawiono
-- **Database Schema Consistency**: Naprawiono błąd `column "max_power_15min_kw" does not exist` poprzez aktualizację schematu w `db/init.sql`. Poprawka umożliwia poprawne działanie systemu "Peak Power Persistence" wprowadzonego w wersji 1.3.2.
-- **Docker Utility Access**: Folder `scripts/` jest teraz kopiowany do obrazu Docker, co umożliwia uruchamianie narzędzi diagnostycznych (np. zmiana hasła, wymuszenie archiwizacji) bezpośrednio w kontenerze.
-
-### [1.3.3] - 2026-02-05
-#### Dodano
-- **Self-Healing DB Initialization**: Backend teraz automatycznie wykrywa brak tabel i inicjuje schemat bazy danych przy starcie. Gwarantuje to poprawne wdrożenie na Raspberry Pi niezależnie od zachowania silnika Docker.
-#### Naprawiono
-- **Build Context Optimization**: Usunięto przesyłanie niepotrzebnych plików (node_modules) do kontenera podczas budowania, co skraca czas instalacji na RPI o 90%.
-
-### [1.3.2] - 2026-02-05
-#### Dodano
-- **Peak Power Persistence**: System teraz na stałe zapisuje najwyższą odnotowaną moc chwilową (Peak) dla każdego interwału 15-minutowego w archiwum.
-- **KPI Documentation**: Dodano sekcję wyjaśniającą różnice między Energią, Mocą Średnią a Mocą Maksymalną.
-- **Export Granularity**: Możliwość wyboru kroku czasowego (15m, 1h, 1d) bezpośrednio w oknie eksportu CSV.
-#### Naprawiono
-- **CSV Professional Formatting**: Raport CSV zawiera teraz biznesowy nagłówek, podsumowanie okresu oraz poprawne polskie znaki (UTF-8 BOM).
-- **Multi-meter Aggregation**: Naprawiono błąd SQL, który powodował nierealne wartości mocy przy wyborze wielu liczników jednocześnie (zastosowano PARTITION BY).
-- **Data Consistency**: Ujednolicono logikę obliczeń między Dashboardem a raportami CSV.
-
-### [1.3.1] - 2026-02-05
-#### Naprawiono
-- **SQL Reporting**: Naprawiono błąd operatora daty poprzez jawne rzutowanie typów (`::timestamptz`).
-- **Energy Calculation**: Przepisano algorytm agregacji na funkcję `LAG()`, co umożliwia poprawne wyliczanie zużycia (delta) przy małej ilości danych.
-- **Timezone Consistency**: Przejście na "Aware Datetimes" (UTC) w całym backendzie, eliminując błędy przesunięcia czasu.
-- **Stability**: Uodporniono pętlę archiwizacji na błędy odczytu pojedynczych rejestrów (opcjonalne pola w modelu Measurement).
-- **Frontend UX**: Poprawiono wyświetlanie czasu na wykresach – teraz automatycznie uwzględnia strefę czasową użytkownika.
-
-### [1.3.0] - 2026-02-05
-#### Dodano
-- Możliwość konfiguracji **Unit ID** oraz **Portu Modbus** bezpośrednio z interfejsu użytkownika (formularz dodawania licznika).
-- Skrypt diagnostyczny `scripts/diagnose_pac3200.py` do automatycznego wykrywania parametrów komunikacji z urządzeniami fizycznymi.
-#### Naprawiono
-- Krytyczny błąd komunikacji Modbus `IllegalAddress (0x03)` poprzez dostosowanie adresacji rejestrów do urządzeń fizycznych (przesunięcie +1 względem standardowej mapy).
-- Poprawiono adresy rejestrów energii w `pac3200_registers.py` dla lepszej kompatybilności z rzeczywistymi licznikami Siemens PAC3200.
-
-### [1.2.0] - 2026-02-04
-#### Dodano
-- Nowa strona **Reports & Export** z funkcją wielokrotnego wyboru liczników.
-- **Szybki wybór liczników poprzez zdefiniowane grupy (One-click selection).**
-- System eksportu danych do formatu CSV (zoptymalizowany pod polski Excel).
-- Szybkie zakresy dat (Presets) dla łatwiejszego generowania raportów okresowych.
-- Nawigacja (Navbar) umożliwiająca łatwe przełączanie między Dashboardem a Raportami.
-- Pełna weryfikacja typów TypeScript we frontendzie.
-#### Naprawiono
-- Krytyczne błędy wcięć w warstwie bazy danych (`repository.py`).
-- Błędy w zapytaniach SQL agregujących dane dla grup.
-- Brakujące pliki konfiguracyjne TypeScript (`tsconfig.json`).
-
-### [1.1.0] - 2026-02-04
-#### Dodano
-- Implementacja systemu uwierzytelniania JWT (Backend).
-- Ekran logowania (Frontend) z obsługą sesji.
-- Nowe tabele w bazie danych: `users`, `app_settings`, `meter_groups`.
-- Walidacja tokenów w zapytaniach API (Authorization Header).
-- Automatyczne testy integracyjne dla modułu Auth.
-#### Naprawiono
-- Naprawiono błędy kompatybilności `passlib` z nowymi wersjami `bcrypt` (wymuszono wersję 3.1.7).
-- Poprawiono konfigurację proxy Vite dla środowiska Docker.
-
-## 🖥️ Instrukcja Obsługi
+## Instrukcja Obsługi
 
 ### 1. Zarządzanie Licznikami
 1.  Wejdź w **Settings** (ikona zębatki w prawym górnym rogu).
@@ -345,6 +240,20 @@ System automatycznie monitoruje własną pracę oraz stabilność połączeń. W
 *   **Automatyczne podsumowanie przerw:** Przy powrocie komunikacji system oblicza i wyświetla czas trwania awarii, co ułatwia interpretację luk na wykresach mocy.
 *   **Przejrzystość danych:** Dzięki logom użytkownik ma pewność, skąd biorą się ewentualne skoki energii (sumowanie z czasu awarii).
 
-## 📜 Licencja
+## Changelog
+
+### [1.4.1] - 2026-02-16
+- **Automatyzacja:** Wprowadzono skrypt `update_system.sh` do bezpiecznych aktualizacji.
+- **Konserwacja:** Zunifikowano procedury backupu i aktualizacji.
+- **Poprawki:** Naprawiono błędy składni w skrypcie `backup_db.py`.
+- **Lokalizacja:** Pełne tłumaczenie dziennika zdarzeń i statusów na język polski.
+- **Diagnostyka:** Poprawiono formatowanie czasu trwania przerw w komunikacji.
+
+### [1.4.0] - 2026-02-14
+- **System Events Engine**: Wdrożono silnik rejestrowania zdarzeń systemowych.
+- **Automatyczna Detekcja Awarii**: Logowanie przerw w komunikacji i ich czasu trwania.
+- **Nowy Moduł UI**: Dedykowana strona "Dziennik Zdarzeń".
+
+## Licencja
 
 Rozpowszechniane na licencji MIT.
