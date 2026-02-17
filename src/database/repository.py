@@ -397,6 +397,18 @@ class ReportRepository:
                 total_e += e
                 
                 avg_p = r["calculated_avg_power_kw"] or 0.0
+                max_p = r["total_max_power_kw"] or 0.0
+                
+                if max_p > global_max_power:
+                    global_max_power = max_p
+                
+                data_points.append({
+                    "time": r["bucket"],
+                    "active_energy_kwh": round(e, 3),
+                    "cost_pln": round(e * rate, 2),
+                    "avg_power_kw": round(avg_p, 2),
+                    "max_power_kw": round(max_p, 2)
+                })
                 
             return {"device_name": device_name, "period_start": date_from, "period_end": date_to,
                     "total_energy_kwh": round(total_e, 2), "total_cost_pln": round(total_e * rate, 2), 
