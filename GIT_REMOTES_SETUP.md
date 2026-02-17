@@ -11,7 +11,7 @@ git remote add origin https://github.com/uzytkownik/energy-meter.git
 ### 2. Dodanie Raspberry Pi jako celu lokalnego
 Zastąp `<IP_RASPBERRY>` adresem IP swojego urządzenia:
 ```bash
-git remote add raspberry pi@<IP_RASPBERRY>:/home/pi/Work/Projekty/energy-meter
+git remote add raspberry krashai@10.10.0.198:/home/krashai/energy-meter
 ```
 
 ### 3. Konfiguracja na Raspberry Pi (Wymagane!)

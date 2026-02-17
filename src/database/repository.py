@@ -362,7 +362,7 @@ class ReportRepository:
             aggregated_data AS (
                 SELECT 
                     e.bucket,
-                    SUM(e.delta_kwh) AS total_energy_kwh,
+                    SUM(COALESCE(e.delta_kwh, 0)) AS total_energy_kwh,
                     -- Use archived peak if exists, otherwise try live readings, otherwise fallback to avg
                     SUM(COALESCE(e.archived_peak_kw, p.live_peak_kw)) AS total_max_power_kw
                 FROM per_meter_deltas e
