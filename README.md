@@ -242,6 +242,15 @@ System automatycznie monitoruje własną pracę oraz stabilność połączeń. W
 
 ## Changelog
 
+### [1.4.2] - 2026-02-17
+#### Dodano
+- **Optymalizacja buildów:** Dodano plik `.dockerignore` dla frontendu, znacząco redukując rozmiar kontekstu budowania.
+- **Strona błędu 502:** Wprowadzono czytelną stronę błędu w Nginx informującą o uruchamianiu się backendu.
+#### Naprawiono
+- **Auto-restart:** Rozwiązano problem z brakiem automatycznego startu frontendu po restarcie hosta (`restart: unless-stopped`).
+- **Stabilność Nginx Proxy:** Usprawniono konfigurację proxy (timeouty, regex), eliminując błędy 502 przy wolniejszym starcie backendu.
+- **Wersjonowanie bazy:** Przypięto stabilną wersję TimescaleDB (`2.25.0-pg16`) zamiast taga `latest`, zapewniając przewidywalność po aktualizacji.
+
 ### [1.4.1] - 2026-02-16
 #### Dodano
 - **Automatyzacja:** Wprowadzono skrypt `update_system.sh` do bezpiecznych aktualizacji.
