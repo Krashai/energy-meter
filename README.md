@@ -242,6 +242,14 @@ System automatycznie monitoruje własną pracę oraz stabilność połączeń. W
 
 ## Changelog
 
+### [1.4.3] - 2026-02-18
+#### Dodano
+- **Nowy Dashboard Inżynierski**: Zaawansowany ekran analityczny dla pojedynczego urządzenia z dynamicznym wyborem (Variables) i analizą trendów wysokiej rozdzielczości.
+- **Provisioning V12**: Zastosowano poprawkę kompatybilności dla Grafany v12 (przeniesienie `database` do `jsonData`), rozwiązując problem z komunikatem "No default database configured".
+#### Naprawiono
+- **Autentykacja Grafany**: Dodano wczytywanie pliku `.env` do usługi Grafana w Docker Compose, co umożliwiło automatyczne logowanie do bazy TimescaleDB z niestandardowym hasłem.
+- **UID DataSource**: Wprowadzono stałe identyfikatory UID dla źródeł danych, zapewniając stabilność powiązań w dashboardach po restartach kontenerów.
+
 ### [1.4.2] - 2026-02-17
 #### Dodano
 - **Optymalizacja buildów:** Dodano plik `.dockerignore` dla frontendu, znacząco redukując rozmiar kontekstu budowania.
