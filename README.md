@@ -11,7 +11,8 @@ Aplikacja umożliwia podgląd w czasie rzeczywistym, archiwizację danych histor
 
 ## Kluczowe Funkcje
 
-*   **Monitorowanie w Czasie Rzeczywistym:** Ciągłe odpytywanie liczników o moc czynną (kW) w celu wykrywania szczytów i anomalii.
+*   **Monitorowanie w Czasie Rzeczywistym:** Ciągłe odpytywanie liczników co 20 sekund o pełny profil elektryczny (39 parametrów), w tym napięcia, prądy, moce oraz jakość energii (THD).
+*   **Analiza Jakości Energii:** Rejestrowanie współczynnika harmonicznych (THD) dla napięć i prądów oraz asymetrii obciążenia faz.
 *   **Status Połączenia Live:** Wizualna sygnalizacja stanu komunikacji z każdym urządzeniem (Online/Stale/Offline) z automatycznym odświeżaniem w interfejsie.
 *   **Dziennik Zdarzeń (Audit Log):** Automatyczne rejestrowanie przerw w komunikacji, restartów systemu oraz powrotów połączenia z wyliczeniem czasu trwania awarii.
 *   **Precyzyjna Archiwizacja:** Zbieranie skumulowanych liczników energii (kWh, kvarh) dla dokładnych rozliczeń.
@@ -102,7 +103,7 @@ Po wykonaniu tej komendy odśwież stronę. Zobaczysz gotowe liczniki i dane na 
 Backend działa w modelu asynchronicznym:
 
 1.  **API Server (FastAPI):** Obsługuje żądania z frontendu (raporty, CRUD).
-2.  **Power Guard Loop:** Działa co 2 sekundy. Odczytuje moc chwilową (kW) do szybkich alertów.
+2.  **Power Guard Loop:** Działa co 20 sekund. Odczytuje pełny profil elektryczny (V, I, P, Q, S, PF, THD, F) stosując optymalizację **Bulk Read** (minimalizacja opóźnień sieciowych).
 3.  **Archiver Loop:** Działa co 15 minut. Odczytuje liczniki energii (kWh).
 
 ### Porządek i Sortowanie
@@ -241,6 +242,14 @@ System automatycznie monitoruje własną pracę oraz stabilność połączeń. W
 *   **Przejrzystość danych:** Dzięki logom użytkownik ma pewność, skąd biorą się ewentualne skoki energii (sumowanie z czasu awarii).
 
 ## Changelog
+
+### [1.5.0] - 2026-02-20
+#### Dodano
+- **Pełny Profil Energetyczny**: Rozszerzono zbieranie danych w pętli krótkiej (20s) o 39 parametrów, w tym: Napięcia (fazowe i międzyfazowe), Prądy, Moce na fazach (P, Q, S), Współczynniki mocy (PF), Częstotliwość oraz Asymetrię.
+- **Analiza Jakości Energii**: Dodano odczyt i archiwizację współczynnika THD (Total Harmonic Distortion) dla napięć i prądów na wszystkich fazach.
+- **Optymalizacja Modbus (Bulk Read)**: Zaimplementowano odczyt grupowy rejestrów, redukując liczbę zapytań Modbus z ponad 40 do zaledwie 2 na każdy cykl licznika, znacząco odciążając sieć i CPU.
+- **Nowy Model Danych**: Zaktualizowano tabelę `power_readings` (TimescaleDB) oraz modele Pydantic, zachowując pełną kompatybilność wsteczną dla danych historycznych.
+- **Dane Demo**: Zaktualizowano skrypt `seed_demo_data.py`, aby generował bogate dane wysokiej rozdzielczości dla nowych parametrów analitycznych.
 
 ### [1.4.3] - 2026-02-18
 #### Dodano

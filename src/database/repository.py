@@ -4,26 +4,22 @@ Database repositories for Energy Monitor.
 Provides data access layer for meters, measurements, and alerts.
 """
 
-from datetime import datetime, timezone, timedelta
-from typing import Optional
+from datetime import datetime, timedelta, timezone
 
-import asyncpg
 from asyncpg import Pool
 
 from src.logging_config import get_logger
 from src.models import (
-    MeterConfig,
-    MeterCreate,
-    Measurement,
-    PowerReading,
-    EnergyReading,
     AlertEvent,
     AlertType,
-    User,
-    UserInDB,
+    Measurement,
+    MeterConfig,
+    MeterCreate,
+    MeterUpdate,
+    PowerReading,
     SystemEvent,
     SystemEventType,
-    EventSeverity,
+    UserInDB,
 )
 
 logger = get_logger(__name__)
@@ -60,7 +56,7 @@ class MeterRepository:
             rows = await conn.fetch(query)
             return [MeterConfig.model_validate(dict(row)) for row in rows]
 
-    async def get_meter_by_id(self, meter_id: int) -> Optional[MeterConfig]:
+    async def get_meter_by_id(self, meter_id: int) -> MeterConfig | None:
         """Get a specific meter by ID."""
         query = """
             SELECT id, HOST(ip_address) as ip_address, name, location, contracted_power_kw,
@@ -74,7 +70,7 @@ class MeterRepository:
                 return None
             return MeterConfig.model_validate(dict(row))
 
-    async def update_meter_status(self, meter_id: int, last_error: Optional[str] = None) -> None:
+    async def update_meter_status(self, meter_id: int, last_error: str | None = None) -> None:
         """Update last_seen and last_error for a meter."""
         if last_error:
             query = "UPDATE meters_config SET last_error = $2 WHERE id = $1"
@@ -88,10 +84,11 @@ class MeterRepository:
     async def add_meter(self, meter_data: MeterCreate) -> MeterConfig:
         """Add a new meter to the configuration."""
         query = """
-            INSERT INTO meters_config 
-                (ip_address, name, location, contracted_power_kw, modbus_unit_id, modbus_port, is_active)
+            INSERT INTO meters_config
+                (ip_address, name, location, contracted_power_kw,
+                 modbus_unit_id, modbus_port, is_active)
             VALUES ($1, $2, $3, $4, $5, $6, $7)
-            RETURNING id, HOST(ip_address) as ip_address, name, location, contracted_power_kw, 
+            RETURNING id, HOST(ip_address) as ip_address, name, location, contracted_power_kw,
                       modbus_unit_id, modbus_port, is_active
         """
         async with self.pool.acquire() as conn:
@@ -108,7 +105,7 @@ class MeterRepository:
             logger.info("meter_added", meter_id=row["id"], name=row["name"], ip=row["ip_address"])
             return MeterConfig.model_validate(dict(row))
 
-    async def update_meter(self, meter_id: int, meter_data: 'MeterUpdate') -> Optional[MeterConfig]:
+    async def update_meter(self, meter_id: int, meter_data: 'MeterUpdate') -> MeterConfig | None:
         """Update an existing meter configuration."""
         # Get current data
         current = await self.get_meter_by_id(meter_id)
@@ -125,20 +122,22 @@ class MeterRepository:
         for i, (key, value) in enumerate(update_data.items(), start=1):
             fields.append(f"{key} = ${i}")
             values.append(value)
-        
+
         values.append(meter_id)
         query = f"""
-            UPDATE meters_config 
+            UPDATE meters_config
             SET {", ".join(fields)}
             WHERE id = ${len(values)}
-            RETURNING id, HOST(ip_address) as ip_address, name, location, contracted_power_kw, 
+            RETURNING id, HOST(ip_address) as ip_address, name, location, contracted_power_kw,
                       modbus_unit_id, modbus_port, is_active
         """
-        
+
         async with self.pool.acquire() as conn:
             row = await conn.fetchrow(query, *values)
             if row:
-                logger.info("meter_updated", meter_id=meter_id, updated_fields=list(update_data.keys()))
+                logger.info(
+                    "meter_updated", meter_id=meter_id, updated_fields=list(update_data.keys())
+                )
                 return MeterConfig.model_validate(dict(row))
             return None
 
@@ -155,20 +154,83 @@ class MeterRepository:
 
 class MeasurementRepository:
     """Repository for measurement and power reading operations."""
-    
+
     def __init__(self, pool: Pool):
         self.pool = pool
-    
+
     async def save_power_reading(self, reading: PowerReading) -> None:
-        """Save instantaneous power reading."""
-        query = "INSERT INTO power_readings (time, meter_id, active_power_kw) VALUES ($1, $2, $3)"
+        """Save instantaneous power reading with full electrical profile."""
+        query = """
+            INSERT INTO power_readings (
+                time, meter_id, active_power_kw,
+                voltage_l1_n, voltage_l2_n, voltage_l3_n,
+                voltage_l1_l2, voltage_l2_l3, voltage_l3_l1,
+                current_l1, current_l2, current_l3,
+                active_power_l1_kw, active_power_l2_kw, active_power_l3_kw,
+                reactive_power_l1_kvar, reactive_power_l2_kvar,
+                reactive_power_l3_kvar, reactive_power_total_kvar,
+                apparent_power_l1_kva, apparent_power_l2_kva,
+                apparent_power_l3_kva, apparent_power_total_kva,
+                power_factor_l1, power_factor_l2, power_factor_l3, power_factor_total,
+                frequency_hz,
+                voltage_avg_ll, voltage_avg_ln, current_avg,
+                voltage_asymmetry, current_asymmetry,
+                thd_voltage_l1, thd_voltage_l2, thd_voltage_l3,
+                thd_current_l1, thd_current_l2, thd_current_l3
+            ) VALUES (
+                $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,
+                $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28,
+                $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39
+            )
+        """
         async with self.pool.acquire() as conn:
-            await conn.execute(query, reading.timestamp, reading.meter_id, reading.active_power_kw)
-    
+            await conn.execute(
+                query,
+                reading.timestamp,
+                reading.meter_id,
+                reading.active_power_kw,
+                reading.voltage_l1_n,
+                reading.voltage_l2_n,
+                reading.voltage_l3_n,
+                reading.voltage_l1_l2,
+                reading.voltage_l2_l3,
+                reading.voltage_l3_l1,
+                reading.current_l1,
+                reading.current_l2,
+                reading.current_l3,
+                reading.active_power_l1_kw,
+                reading.active_power_l2_kw,
+                reading.active_power_l3_kw,
+                reading.reactive_power_l1_kvar,
+                reading.reactive_power_l2_kvar,
+                reading.reactive_power_l3_kvar,
+                reading.reactive_power_total_kvar,
+                reading.apparent_power_l1_kva,
+                reading.apparent_power_l2_kva,
+                reading.apparent_power_l3_kva,
+                reading.apparent_power_total_kva,
+                reading.power_factor_l1,
+                reading.power_factor_l2,
+                reading.power_factor_l3,
+                reading.power_factor_total,
+                reading.frequency_hz,
+                reading.voltage_avg_ll,
+                reading.voltage_avg_ln,
+                reading.current_avg,
+                reading.voltage_asymmetry,
+                reading.current_asymmetry,
+                reading.thd_voltage_l1,
+                reading.thd_voltage_l2,
+                reading.thd_voltage_l3,
+                reading.thd_current_l1,
+                reading.thd_current_l2,
+                reading.thd_current_l3,
+            )
+
     async def save_measurement(self, m: Measurement) -> None:
         """Save 15-minute measurement."""
         query = """
-            INSERT INTO measurements 
+            INSERT INTO measurements
                 (time, meter_id, active_energy_import_kwh, reactive_energy_ind_kvarh,
                  reactive_energy_cap_kvarh, avg_power_15min_kw, max_power_15min_kw)
             VALUES ($1, $2, $3, $4, $5, $6, $7)
@@ -180,29 +242,29 @@ class MeasurementRepository:
                 max_power_15min_kw = EXCLUDED.max_power_15min_kw
         """
         async with self.pool.acquire() as conn:
-            await conn.execute(query, m.time, m.meter_id, m.active_energy_import_kwh, 
-                               m.reactive_energy_ind_kvarh, m.reactive_energy_cap_kvarh, 
+            await conn.execute(query, m.time, m.meter_id, m.active_energy_import_kwh,
+                               m.reactive_energy_ind_kvarh, m.reactive_energy_cap_kvarh,
                                m.avg_power_15min_kw, m.max_power_15min_kw)
-    
-    async def get_max_power_in_window(self, meter_id: int, start: datetime, end: datetime) -> Optional[float]:
+
+    async def get_max_power_in_window(self, meter_id: int, start: datetime, end: datetime) -> float | None:
         """Get the maximum instantaneous power recorded in a time window."""
         query = "SELECT MAX(active_power_kw) FROM power_readings WHERE meter_id = $1 AND time >= $2 AND time < $3"
         async with self.pool.acquire() as conn:
             return await conn.fetchval(query, meter_id, start, end)
-    
+
     async def get_power_readings_in_window(self, meter_id: int, start: datetime, end: datetime) -> list[PowerReading]:
         query = "SELECT time, meter_id, active_power_kw FROM power_readings WHERE meter_id = $1 AND time >= $2 AND time < $3 ORDER BY time"
         async with self.pool.acquire() as conn:
             rows = await conn.fetch(query, meter_id, start, end)
             return [PowerReading(meter_id=r["meter_id"], meter_name="", timestamp=r["time"], active_power_kw=r["active_power_kw"]) for r in rows]
-    
+
     async def calculate_energy_in_window(self, meter_id: int, window_start: datetime) -> float:
         now = datetime.now(timezone.utc)
         readings = await self.get_power_readings_in_window(meter_id, window_start, now)
         if not readings: return 0.0
         if len(readings) < 2:
             return readings[-1].active_power_kw * (now - window_start).total_seconds() / 3600
-        
+
         total_energy = 0.0
         for i in range(1, len(readings)):
             dt = (readings[i].timestamp - readings[i-1].timestamp).total_seconds() / 3600
@@ -210,7 +272,7 @@ class MeasurementRepository:
         total_energy += readings[-1].active_power_kw * (now - readings[-1].timestamp).total_seconds() / 3600
         return total_energy
 
-    async def get_last_measurement(self, meter_id: int) -> Optional[Measurement]:
+    async def get_last_measurement(self, meter_id: int) -> Measurement | None:
         query = "SELECT * FROM measurements WHERE meter_id = $1 ORDER BY time DESC LIMIT 1"
         async with self.pool.acquire() as conn:
             row = await conn.fetchrow(query, meter_id)
@@ -219,14 +281,14 @@ class MeasurementRepository:
 
 class AlertRepository:
     """Repository for Power Guard alert operations."""
-    
+
     def __init__(self, pool: Pool):
         self.pool = pool
-    
+
     async def save_alert(self, alert: AlertEvent) -> int:
         query = """
-            INSERT INTO power_guard_alerts 
-                (time, meter_id, meter_name, current_power_kw, forecast_energy_kwh, contracted_limit_kw, 
+            INSERT INTO power_guard_alerts
+                (time, meter_id, meter_name, current_power_kw, forecast_energy_kwh, contracted_limit_kw,
                  time_remaining_seconds, alert_type, notified_email, notified_telegram)
             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id
         """
@@ -234,12 +296,12 @@ class AlertRepository:
             return await conn.fetchval(query, alert.time, alert.meter_id, alert.meter_name, alert.current_power_kw,
                                        alert.forecast_energy_kwh, alert.contracted_limit_kw, alert.time_remaining_seconds,
                                        alert.alert_type.value, alert.notified_email, alert.notified_telegram)
-    
+
     async def update_notification_status(self, alert_id: int, email: bool = False, telegram: bool = False) -> None:
         query = "UPDATE power_guard_alerts SET notified_email = $2, notified_telegram = $3 WHERE id = $1"
         async with self.pool.acquire() as conn:
             await conn.execute(query, alert_id, email, telegram)
-    
+
     async def check_recent_alert_exists(self, meter_id: int, alert_type: AlertType, minutes: int = 5) -> bool:
         query = "SELECT EXISTS(SELECT 1 FROM power_guard_alerts WHERE meter_id = $1 AND alert_type = $2 AND time > NOW() - INTERVAL '1 minute' * $3)"
         async with self.pool.acquire() as conn:
@@ -298,7 +360,7 @@ class UserRepository:
     def __init__(self, pool: Pool):
         self.pool = pool
 
-    async def get_user_by_username(self, username: str) -> Optional[UserInDB]:
+    async def get_user_by_username(self, username: str) -> UserInDB | None:
         query = "SELECT id, username, hashed_password, full_name, role, is_active, created_at, last_login FROM users WHERE username = $1"
         async with self.pool.acquire() as conn:
             row = await conn.fetchrow(query, username)
@@ -319,9 +381,9 @@ class ReportRepository:
     async def generate_report(self, meter_ids: list[int], date_from: datetime, date_to: datetime, granularity: str, rate: float) -> dict:
         if not meter_ids: return None
         intervals = {
-            "15m": timedelta(minutes=15), 
-            "1h": timedelta(hours=1), 
-            "1d": timedelta(days=1), 
+            "15m": timedelta(minutes=15),
+            "1h": timedelta(hours=1),
+            "1d": timedelta(days=1),
             "1w": timedelta(weeks=1)
         }
         interval = intervals.get(granularity, timedelta(hours=1))
@@ -329,19 +391,19 @@ class ReportRepository:
         # Advanced query: Calculate per-meter energy deltas and fetch real peaks (prioritize persistent archive)
         query = """
             WITH per_meter_energy AS (
-                SELECT 
+                SELECT
                     time_bucket($4::interval, time) AS bucket,
                     meter_id,
                     MAX(active_energy_import_kwh) AS energy_val,
                     MAX(max_power_15min_kw) AS archived_peak_kw
-                FROM measurements 
-                WHERE meter_id = ANY($1::int[]) 
-                  AND time >= ($2::timestamptz - interval '1 hour') 
-                  AND time <= $3::timestamptz 
+                FROM measurements
+                WHERE meter_id = ANY($1::int[])
+                  AND time >= ($2::timestamptz - interval '1 hour')
+                  AND time <= $3::timestamptz
                 GROUP BY 1, 2
             ),
             per_meter_deltas AS (
-                SELECT 
+                SELECT
                     bucket,
                     meter_id,
                     archived_peak_kw,
@@ -349,18 +411,18 @@ class ReportRepository:
                 FROM per_meter_energy
             ),
             per_meter_peaks AS (
-                SELECT 
+                SELECT
                     time_bucket($4::interval, time) AS bucket,
                     meter_id,
                     MAX(active_power_kw) AS live_peak_kw
                 FROM power_readings
-                WHERE meter_id = ANY($1::int[]) 
-                  AND time >= $2::timestamptz 
-                  AND time <= $3::timestamptz 
+                WHERE meter_id = ANY($1::int[])
+                  AND time >= $2::timestamptz
+                  AND time <= $3::timestamptz
                 GROUP BY 1, 2
             ),
             aggregated_data AS (
-                SELECT 
+                SELECT
                     e.bucket,
                     SUM(COALESCE(e.delta_kwh, 0)) AS total_energy_kwh,
                     -- Use archived peak if exists, otherwise try live readings, otherwise fallback to avg
@@ -370,24 +432,24 @@ class ReportRepository:
                 WHERE e.bucket >= $2::timestamptz
                 GROUP BY 1
             )
-            SELECT *, 
+            SELECT *,
                    total_energy_kwh / (EXTRACT(EPOCH FROM $4::interval) / 3600.0) AS calculated_avg_power_kw
             FROM aggregated_data ORDER BY bucket;
         """
-        
+
         async with self.pool.acquire() as conn:
             names_rows = await conn.fetch("SELECT name, location FROM meters_config WHERE id = ANY($1::int[]) ORDER BY (location IS NULL OR location = ''), LOWER(location), LOWER(name)", meter_ids)
-            
+
             name_parts = []
             for r in names_rows:
                 display_name = r["name"]
                 if r["location"]:
                     display_name += f" ({r['location']})"
                 name_parts.append(display_name)
-            
+
             device_name = ", ".join(name_parts)
             rows = await conn.fetch(query, meter_ids, date_from, date_to, interval)
-            
+
             data_points = []
             global_max_power = 0.0
             total_e = 0.0
@@ -395,13 +457,13 @@ class ReportRepository:
                 e = r["total_energy_kwh"] if r["total_energy_kwh"] is not None else 0.0
                 if e < 0: e = 0.0 # Handle counter resets
                 total_e += e
-                
+
                 avg_p = r["calculated_avg_power_kw"] or 0.0
                 max_p = r["total_max_power_kw"] or 0.0
-                
+
                 if max_p > global_max_power:
                     global_max_power = max_p
-                
+
                 data_points.append({
                     "time": r["bucket"],
                     "active_energy_kwh": round(e, 3),
@@ -409,9 +471,9 @@ class ReportRepository:
                     "avg_power_kw": round(avg_p, 2),
                     "max_power_kw": round(max_p, 2)
                 })
-                
+
             return {"device_name": device_name, "period_start": date_from, "period_end": date_to,
-                    "total_energy_kwh": round(total_e, 2), "total_cost_pln": round(total_e * rate, 2), 
+                    "total_energy_kwh": round(total_e, 2), "total_cost_pln": round(total_e * rate, 2),
                     "max_power_kw": round(global_max_power, 2), "data": data_points}
 
     async def get_raw_measurements_for_export(self, meter_ids: list[int], date_from: datetime, date_to: datetime) -> list[dict]:
@@ -437,7 +499,7 @@ class EventRepository:
     async def save_event(self, event: SystemEvent) -> None:
         """Save a new system event to the database."""
         query = """
-            INSERT INTO system_events 
+            INSERT INTO system_events
                 (time, source_type, source_id, event_type, severity, message, duration_sec)
             VALUES ($1, $2, $3, $4, $5, $6, $7)
         """
@@ -456,7 +518,7 @@ class EventRepository:
     async def get_recent_events(self, limit: int = 100) -> list[dict]:
         """Get the most recent system events."""
         query = """
-            SELECT e.*, m.name as meter_name 
+            SELECT e.*, m.name as meter_name
             FROM system_events e
             LEFT JOIN meters_config m ON e.source_id = m.id
             ORDER BY e.time DESC
@@ -466,10 +528,10 @@ class EventRepository:
             rows = await conn.fetch(query, limit)
             return [dict(row) for row in rows]
 
-    async def get_last_event_by_type(self, source_id: int, event_type: SystemEventType) -> Optional[dict]:
+    async def get_last_event_by_type(self, source_id: int, event_type: SystemEventType) -> dict | None:
         """Get the most recent event of a specific type for a source."""
         query = """
-            SELECT * FROM system_events 
+            SELECT * FROM system_events
             WHERE source_id = $1 AND event_type = $2
             ORDER BY time DESC LIMIT 1
         """

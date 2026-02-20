@@ -4,16 +4,18 @@ import math
 from datetime import datetime, timedelta, timezone
 import asyncpg
 import sys
+import os
 
-# Konfiguracja połączenia
-DB_DSN = "postgresql://energy:energy_secret_2024@localhost:5432/energy_monitor"
+# Dodaj katalog projektu do sys.path, aby móc zaimportować konfigurację
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+from src.config import settings
 
 async def seed_data():
-    print("🔌 Łączenie z bazą danych...")
+    print(f"🔌 Łączenie z bazą danych ({settings.database.host})...")
     try:
-        conn = await asyncpg.connect(DB_DSN)
+        conn = await asyncpg.connect(settings.database.dsn)
     except Exception as e:
-        print(f"❌ Błąd połączenia: {e}")
+        print(f"❌ Błąd połączenia z {settings.database.dsn}: {e}")
         return
 
     meter_name = "DEMO-FACTORY-01"
@@ -31,70 +33,107 @@ async def seed_data():
         """, meter_ip, meter_name)
         print(f"   ✅ Utworzono nowy licznik (ID: {meter_id})")
     else:
-        print(f"   ℹ️ Licznik już istnieje (ID: {meter_id}). Usuwanie starych pomiarów z ostatnich 48h...")
-        await conn.execute("DELETE FROM measurements WHERE meter_id = $1 AND time > NOW() - INTERVAL '2 days'", meter_id)
+        print(f"   ℹ️ Licznik już istnieje (ID: {meter_id}). Generowanie nowych danych bez usuwania starych...")
 
-    # 2. Generowanie danych (Ostatnie 24h)
-    print("📊 Generowanie profilu energetycznego...")
+    # 2. Generowanie danych (Ostatnie 24h - Pętla Długa)
+    print("📊 Generowanie profilu energetycznego (15m)...")
     
     end_time = datetime.now(timezone.utc)
     # Zaokrąglamy do pełnego kwadransa w dół
     end_time = end_time.replace(minute=end_time.minute // 15 * 15, second=0, microsecond=0)
-    start_time = end_time - timedelta(hours=24)
+    start_time_long = end_time - timedelta(hours=24)
     
-    records = []
-    # Startujemy licznik energii od losowej wartości
+    records_long = []
     current_energy_total = 12345.0 
     
-    # Pętla po 15-minutowych interwałach (4 * 24 = 96 punktów)
-    intervals = 96
-    
-    for i in range(intervals + 1):
-        timestamp = start_time + timedelta(minutes=15 * i)
-        
-        # Symulacja profilu dobowego (Sinusoida + Szum)
+    for i in range(96 + 1):
+        timestamp = start_time_long + timedelta(minutes=15 * i)
         hour = timestamp.hour + (timestamp.minute / 60)
         
-        # Base load (noc) = 10-15 kW
-        # Peak load (dzień 8-16) = do 100 kW
-        
         if 6 <= hour <= 22:
-            # Dzień: Sinusoida symulująca zmianę
-            factor = math.sin((hour - 6) * math.pi / 16) # 0 to 1 to 0
-            power = 20.0 + (80.0 * factor) # 20kW do 100kW
+            factor = math.sin((hour - 6) * math.pi / 16) 
+            power = 20.0 + (80.0 * factor) 
         else:
-            # Noc
             power = 10.0
             
-        # Dodajemy losowy szum +/- 15%
         noise = random.uniform(0.85, 1.15)
         avg_power = power * noise
-        
-        # Obliczamy zużycie energii w tym kwadransie
-        # E = P * t (t = 0.25h)
         energy_increment = avg_power * 0.25
         current_energy_total += energy_increment
         
-        records.append((
+        records_long.append((
             timestamp,
             meter_id,
             current_energy_total,
-            current_energy_total * 0.1, # Fikcyjna energia indukcyjna
-            current_energy_total * 0.02, # Fikcyjna energia pojemnościowa
+            current_energy_total * 0.1,
+            current_energy_total * 0.02,
             avg_power
         ))
 
-    # 3. Wstawianie danych (Batch insert)
-    print(f"💾 Zapisywanie {len(records)} rekordów do bazy...")
+    # 3. Generowanie danych (Ostatnia godzina - Pętla Krótka 20s)
+    print("🚀 Generowanie danych wysokiej częstotliwości (20s)...")
+    records_short = []
+    start_time_short = datetime.now(timezone.utc) - timedelta(hours=1)
+    
+    for i in range(180): # 60 min * 3 odczyty/min = 180 punktów
+        ts = start_time_short + timedelta(seconds=20 * i)
+        
+        # Symulacja parametrów
+        p_total = 40.0 + random.uniform(-5, 5)
+        v_base = 230.0 + random.uniform(-2, 2)
+        v1, v2, v3 = v_base + random.uniform(-1, 1), v_base + random.uniform(-1, 1), v_base + random.uniform(-1, 1)
+        
+        records_short.append((
+            ts, meter_id, p_total,
+            v1, v2, v3, # V L-N
+            v1*1.732, v2*1.732, v3*1.732, # V L-L
+            (p_total * 1000 / 3 / v1) * 1.1, (p_total * 1000 / 3 / v2) * 0.9, (p_total * 1000 / 3 / v3) * 1.0, # I
+            p_total/3, p_total/3, p_total/3, # P fazowe
+            p_total*0.1, p_total*0.1, p_total*0.1, p_total*0.3, # Q
+            p_total*0.4, p_total*0.4, p_total*0.4, p_total*1.2, # S
+            0.95, 0.94, 0.96, 0.95, # PF
+            50.0 + random.uniform(-0.02, 0.02), # Freq
+            v_base * 1.732, v_base, (p_total * 1000 / 3 / v_base), # Avg
+            0.5, 1.2, # Asymmetry
+            1.2, 1.3, 1.1, # THD V
+            2.5, 3.1, 2.8  # THD I
+        ))
+
+    # 4. Wstawianie danych
+    print(f"💾 Zapisywanie {len(records_long)} rekordów długich...")
     await conn.executemany("""
         INSERT INTO measurements (time, meter_id, active_energy_import_kwh, reactive_energy_ind_kvarh, reactive_energy_cap_kvarh, avg_power_15min_kw)
         VALUES ($1, $2, $3, $4, $5, $6)
         ON CONFLICT (time, meter_id) DO UPDATE SET
             active_energy_import_kwh = EXCLUDED.active_energy_import_kwh,
             avg_power_15min_kw = EXCLUDED.avg_power_15min_kw
-    """, records)
+    """, records_long)
+
+    print(f"💾 Zapisywanie {len(records_short)} rekordów krótkich...")
+    await conn.executemany("""
+        INSERT INTO power_readings (
+            time, meter_id, active_power_kw,
+            voltage_l1_n, voltage_l2_n, voltage_l3_n,
+            voltage_l1_l2, voltage_l2_l3, voltage_l3_l1,
+            current_l1, current_l2, current_l3,
+            active_power_l1_kw, active_power_l2_kw, active_power_l3_kw,
+            reactive_power_l1_kvar, reactive_power_l2_kvar, reactive_power_l3_kvar, reactive_power_total_kvar,
+            apparent_power_l1_kva, apparent_power_l2_kva, apparent_power_l3_kva, apparent_power_total_kva,
+            power_factor_l1, power_factor_l2, power_factor_l3, power_factor_total,
+            frequency_hz,
+            voltage_avg_ll, voltage_avg_ln, current_avg,
+            voltage_asymmetry, current_asymmetry,
+            thd_voltage_l1, thd_voltage_l2, thd_voltage_l3,
+            thd_current_l1, thd_current_l2, thd_current_l3
+        ) VALUES (
+            $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,
+            $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28,
+            $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39
+        )
+        ON CONFLICT (time, meter_id) DO NOTHING
+    """, records_short)
     
-    print("✅ Gotowe! Dane testowe zostały załadowane.")
+    print("✅ Gotowe! Wszystkie dane testowe (15m i 20s) zostały załadowane.")
     print(f"👉 ID Licznika do wyboru w aplikacji: {meter_name}")
     
     await conn.close()
