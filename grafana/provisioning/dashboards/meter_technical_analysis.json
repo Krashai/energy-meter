@@ -1,0 +1,372 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": { "type": "datasource", "uid": "energy_v12_fixed" },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 2,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "gridPos": { "h": 2, "w": 24, "x": 0, "y": 0 },
+      "id": 50,
+      "options": {
+        "content": "<div style=\"text-align: center; font-size: 16px; background: #1a1d21; padding: 10px; border-radius: 5px; border: 1px solid #32d4ff;\">\n  <button onclick=\"document.getElementById('sec-kpi').scrollIntoView({behavior: 'smooth'})\" style=\"background: none; border: none; cursor: pointer; margin: 0 15px; color: #32d4ff; font-weight: bold;\">📈 Podstawowe KPI</button>\n  <button onclick=\"document.getElementById('sec-energy').scrollIntoView({behavior: 'smooth'})\" style=\"background: none; border: none; cursor: pointer; margin: 0 15px; color: #32d4ff; font-weight: bold;\">🔋 Energia i Obciążenie</button>\n  <button onclick=\"document.getElementById('sec-specs').scrollIntoView({behavior: 'smooth'})\" style=\"background: none; border: none; cursor: pointer; margin: 0 15px; color: #32d4ff; font-weight: bold;\">⚡ Napięcia i Prądy</button>\n  <button onclick=\"document.getElementById('sec-power').scrollIntoView({behavior: 'smooth'})\" style=\"background: none; border: none; cursor: pointer; margin: 0 15px; color: #32d4ff; font-weight: bold;\">📐 Bilans Mocy</button>\n  <button onclick=\"document.getElementById('sec-quality').scrollIntoView({behavior: 'smooth'})\" style=\"background: none; border: none; cursor: pointer; margin: 0 15px; color: #32d4ff; font-weight: bold;\">💎 Jakość Energii</button>\n</div>",
+        "mode": "html"
+      },
+      "transparent": true,
+      "type": "text"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 2 },
+      "id": 1,
+      "title": "Bieżące Parametry Operacyjne (KPI)",
+      "type": "row"
+    },
+    {
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 3 },
+      "id": 201,
+      "options": { "content": "<div id=\"sec-kpi\"></div>", "mode": "html" },
+      "transparent": true,
+      "type": "text"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "energy_v12_fixed" },
+      "description": "### Moc Czynna Całkowita\nBieżące obciążenie zakładu wyrażone w kilowatach (kW).\n\n*   **Znaczenie:** Moc zamieniana bezpośrednio na pracę i ciepło.\n*   **Ważne:** Opłaty za moc umowną bazują na średniej 15-minutowej. Wartości chwilowe (widoczne tutaj) pomagają wykryć nagłe piki rozruchowe.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 140 }]
+          },
+          "unit": "kw"
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 4 },
+      "id": 2,
+      "options": { "colorMode": "value", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "targets": [{ "datasource": { "type": "postgres", "uid": "energy_v12_fixed" }, "rawSql": "SELECT time, active_power_kw FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY time DESC LIMIT 1", "format": "table", "refId": "A" }],
+      "title": "Moc",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "energy_v12_fixed" },
+      "description": "### Średnie Napięcie Fazowe\nŚrednia wartość napięcia ze wszystkich faz (L-N).\n\n*   **Norma:** 230V ±10% (zakres **207V - 253V**).\n*   **Ryzyko:** Zbyt wysokie napięcie przyspiesza degradację kondensatorów i elektroniki. Zbyt niskie napięcie zwiększa prąd pracy silników, co prowadzi do ich przegrzewania.",
+      "fieldConfig": { "defaults": { "unit": "volt" } },
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 4 },
+      "id": 3,
+      "options": { "colorMode": "value", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "targets": [{ "datasource": { "type": "postgres", "uid": "energy_v12_fixed" }, "rawSql": "SELECT time, voltage_avg_ln FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY time DESC LIMIT 1", "format": "table", "refId": "A" }],
+      "title": "V Avg",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "energy_v12_fixed" },
+      "description": "### Obciążenie Prądowe Faz (A)\nWizualizacja kołowa natężenia prądu na fazach L1, L2, L3.\n\n*   **Balans:** Im równiejsze długości pasków, tym lepiej zbalansowane obciążenie.\n*   **Ważne:** Nierówny pobór prądu powoduje przegrzewanie się instalacji i stratę energii w przewodzie neutralnym.",
+      "fieldConfig": {
+        "defaults": { "unit": "amp", "max": 100, "min": 0 },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "L1" }, "properties": [{ "id": "color", "value": { "fixedColor": "yellow", "mode": "fixed" } }] },
+          { "matcher": { "id": "byName", "options": "L2" }, "properties": [{ "id": "color", "value": { "fixedColor": "green", "mode": "fixed" } }] },
+          { "matcher": { "id": "byName", "options": "L3" }, "properties": [{ "id": "color", "value": { "fixedColor": "purple", "mode": "fixed" } }] }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 4 },
+      "id": 51,
+      "options": {
+        "displayMode": "gradient", "orientation": "horizontal",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "showUnfilled": true
+      },
+      "targets": [{ "datasource": { "type": "postgres", "uid": "energy_v12_fixed" }, "rawSql": "SELECT time, current_l1 as \"L1\", current_l2 as \"L2\", current_l3 as \"L3\" FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY time DESC LIMIT 1", "format": "table", "refId": "A" }],
+      "title": "Balans Prądowy Faz",
+      "type": "bargauge"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "energy_v12_fixed" },
+      "description": "### Częstotliwość Sieci (Hz)\nStandardowa wartość to **50.00 Hz**.\n\n*   Odchylenia świadczą o poważnych problemach w systemie elektroenergetycznym.\n*   Większość silników i urządzeń sterujących wymaga stabilnej częstotliwości do poprawnej pracy.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 49.8 }, { "color": "red", "value": 50.2 }]
+          },
+          "unit": "hertz", "max": 50.5, "min": 49.5
+        }
+      },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 4 },
+      "id": 52,
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "showThresholdMarkers": true },
+      "targets": [{ "datasource": { "type": "postgres", "uid": "energy_v12_fixed" }, "rawSql": "SELECT time, frequency_hz FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY time DESC LIMIT 1", "format": "table", "refId": "A" }],
+      "title": "Częstotliwość",
+      "type": "gauge"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "energy_v12_fixed" },
+      "description": "### Max THD Napięcia\nNajwyższy poziom zniekształceń harmonicznych napięcia.\n\n*   **Norma:** Zalecane poniżej **5%**.\n*   **Objawy:** Wysokie THD V powoduje błędy w komunikacji PLC i przegrzewanie się transformatorów.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 3 }, { "color": "red", "value": 5 }]
+          },
+          "unit": "percent"
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 8 },
+      "id": 4,
+      "options": { "colorMode": "value", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "targets": [{ "datasource": { "type": "postgres", "uid": "energy_v12_fixed" }, "rawSql": "SELECT time, GREATEST(thd_voltage_l1, thd_voltage_l2, thd_voltage_l3) as thd_max FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY time DESC LIMIT 1", "format": "table", "refId": "A" }],
+      "title": "THD V",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "energy_v12_fixed" },
+      "description": "### Współczynnik Mocy (cos φ)\nOkreśla stosunek mocy czynnej do pozornej.\n\n*   **Cel:** Dążenie do **1.0**.\n*   **Kary:** Wartości poniżej **0.9** generują dodatkowe koszty za moc bierną na fakturze.",
+      "fieldConfig": {
+        "defaults": { "unit": "percentunit" }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 8 },
+      "id": 5,
+      "options": { "colorMode": "value", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "targets": [{ "datasource": { "type": "postgres", "uid": "energy_v12_fixed" }, "rawSql": "SELECT time, power_factor_total FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY time DESC LIMIT 1", "format": "table", "refId": "A" }],
+      "title": "PF Sum",
+      "type": "stat"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 12 },
+      "id": 6,
+      "title": "Korelacja Mocy i Zużycia Energii",
+      "type": "row"
+    },
+    {
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 13 },
+      "id": 202,
+      "options": { "content": "<div id=\"sec-energy\"></div>", "mode": "html" },
+      "transparent": true,
+      "type": "text"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "energy_v12_fixed" },
+      "description": "### Zużycie Energii (kWh) vs Moc Średnia (kW)\n*   **Słupki (kWh):** Realna energia pobrana w danym kwadransie.\n*   **Linia (kW):** Średnie obciążenie. Przekroczenie mocy umownej sprawdzane jest na podstawie tej linii.",
+      "fieldConfig": {
+        "defaults": { "custom": { "fillOpacity": 10, "lineWidth": 2, "spanNulls": true } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "Energia (kWh)" }, "properties": [{ "id": "custom.drawStyle", "value": "bars" }, { "id": "unit", "value": "kwh" }, { "id": "custom.axisPlacement", "value": "right" }, { "id": "color", "value": { "fixedColor": "blue", "mode": "fixed" } }] },
+          { "matcher": { "id": "byName", "options": "Moc (kW)" }, "properties": [{ "id": "unit", "value": "kw" }, { "id": "color", "value": { "fixedColor": "green", "mode": "fixed" } }] }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 14 },
+      "id": 7,
+      "options": { "legend": { "displayMode": "table", "placement": "bottom" } },
+      "targets": [
+        { "datasource": { "type": "postgres", "uid": "energy_v12_fixed" }, "rawSql": "SELECT time_bucket('15 minutes', time) AS \"time\", MAX(active_energy_import_kwh) - MIN(active_energy_import_kwh) AS \"Energia (kWh)\" FROM measurements WHERE meter_id = ${meter} AND $__timeFilter(time) GROUP BY 1 ORDER BY 1", "format": "time_series", "refId": "A" },
+        { "datasource": { "type": "postgres", "uid": "energy_v12_fixed" }, "rawSql": "SELECT time AS \"time\", active_power_kw AS \"Moc (kW)\" FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY 1", "format": "time_series", "refId": "B" }
+      ],
+      "title": "Zużycie Energii vs Profil Mocy",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 22 },
+      "id": 8,
+      "title": "Szczegółowe Napięcia i Prądy",
+      "type": "row"
+    },
+    {
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 23 },
+      "id": 203,
+      "options": { "content": "<div id=\"sec-specs\"></div>", "mode": "html" },
+      "transparent": true,
+      "type": "text"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "energy_v12_fixed" },
+      "description": "### Rozkład Napięć na Fazach\n*   **Asymetria:** Duże rozbieżności mogą świadczyć o problemach z przewodem neutralnym lub niesymetrycznym obciążeniu sieci.",
+      "fieldConfig": {
+        "defaults": { "unit": "volt", "custom": { "spanNulls": true } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "L1-N" }, "properties": [{ "id": "color", "value": { "fixedColor": "yellow", "mode": "fixed" } }] },
+          { "matcher": { "id": "byName", "options": "L2-N" }, "properties": [{ "id": "color", "value": { "fixedColor": "green", "mode": "fixed" } }] },
+          { "matcher": { "id": "byName", "options": "L3-N" }, "properties": [{ "id": "color", "value": { "fixedColor": "purple", "mode": "fixed" } }] }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 24 },
+      "id": 9,
+      "targets": [{ "datasource": { "type": "postgres", "uid": "energy_v12_fixed" }, "rawSql": "SELECT time AS \"time\", voltage_l1_n as \"L1-N\", voltage_l2_n as \"L2-N\", voltage_l3_n as \"L3-N\" FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY 1", "format": "time_series", "refId": "A" }],
+      "title": "Napięcia Fazowe (L-N)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "energy_v12_fixed" },
+      "description": "### Obciążenie Prądowe Faz\n*   **Analiza:** Sprawdź, czy fazy są obciążone równomiernie.\n*   **Ryzyko:** Przeciążenie jednej fazy może wyzwolić bezpieczniki mimo poprawnej mocy sumarycznej.",
+      "fieldConfig": {
+        "defaults": { "unit": "amp", "custom": { "spanNulls": true } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "L1" }, "properties": [{ "id": "color", "value": { "fixedColor": "yellow", "mode": "fixed" } }] },
+          { "matcher": { "id": "byName", "options": "L2" }, "properties": [{ "id": "color", "value": { "fixedColor": "green", "mode": "fixed" } }] },
+          { "matcher": { "id": "byName", "options": "L3" }, "properties": [{ "id": "color", "value": { "fixedColor": "purple", "mode": "fixed" } }] }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 24 },
+      "id": 10,
+      "targets": [{ "datasource": { "type": "postgres", "uid": "energy_v12_fixed" }, "rawSql": "SELECT time AS \"time\", current_l1 as \"L1\", current_l2 as \"L2\", current_l3 as \"L3\" FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY 1", "format": "time_series", "refId": "A" }],
+      "title": "Prądy Fazowe",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 32 },
+      "id": 100,
+      "title": "Bilans Mocy Pełny (P, Q, S)",
+      "type": "row"
+    },
+    {
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 33 },
+      "id": 204,
+      "options": { "content": "<div id=\"sec-power\"></div>", "mode": "html" },
+      "transparent": true,
+      "type": "text"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "energy_v12_fixed" },
+      "description": "### Moc Czynna (P)\nMoc zamieniana na pracę użyteczną. Główny składnik kosztowy.",
+      "fieldConfig": {
+        "defaults": { "unit": "kw", "custom": { "spanNulls": true } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "L1" }, "properties": [{ "id": "color", "value": { "fixedColor": "yellow", "mode": "fixed" } }] },
+          { "matcher": { "id": "byName", "options": "L2" }, "properties": [{ "id": "color", "value": { "fixedColor": "green", "mode": "fixed" } }] },
+          { "matcher": { "id": "byName", "options": "L3" }, "properties": [{ "id": "color", "value": { "fixedColor": "purple", "mode": "fixed" } }] }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 34 },
+      "id": 101,
+      "targets": [{ "datasource": { "type": "postgres", "uid": "energy_v12_fixed" }, "rawSql": "SELECT time AS \"time\", active_power_l1_kw as \"L1\", active_power_l2_kw as \"L2\", active_power_l3_kw as \"L3\" FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY 1", "format": "time_series", "refId": "A" }],
+      "title": "Moc Czynna (P)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "energy_v12_fixed" },
+      "description": "### Moc Bierna (Q)\nMoc nie zamieniana na pracę. Wysokie wartości Q wymagają kompensacji, aby uniknąć kar.",
+      "fieldConfig": {
+        "defaults": { "unit": "kvar", "custom": { "spanNulls": true } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "L1" }, "properties": [{ "id": "color", "value": { "fixedColor": "yellow", "mode": "fixed" } }] },
+          { "matcher": { "id": "byName", "options": "L2" }, "properties": [{ "id": "color", "value": { "fixedColor": "green", "mode": "fixed" } }] },
+          { "matcher": { "id": "byName", "options": "L3" }, "properties": [{ "id": "color", "value": { "fixedColor": "purple", "mode": "fixed" } }] }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 34 },
+      "id": 102,
+      "targets": [{ "datasource": { "type": "postgres", "uid": "energy_v12_fixed" }, "rawSql": "SELECT time AS \"time\", reactive_power_l1_kvar as \"L1\", reactive_power_l2_kvar as \"L2\", reactive_power_l3_kvar as \"L3\" FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY 1", "format": "time_series", "refId": "A" }],
+      "title": "Moc Bierna (Q)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "energy_v12_fixed" },
+      "description": "### Moc Pozorna (S)\nCałkowita moc płynąca przez kable. Według niej dobiera się zabezpieczenia i przekroje kabli.",
+      "fieldConfig": {
+        "defaults": { "unit": "kva", "custom": { "spanNulls": true } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "L1" }, "properties": [{ "id": "color", "value": { "fixedColor": "yellow", "mode": "fixed" } }] },
+          { "matcher": { "id": "byName", "options": "L2" }, "properties": [{ "id": "color", "value": { "fixedColor": "green", "mode": "fixed" } }] },
+          { "matcher": { "id": "byName", "options": "L3" }, "properties": [{ "id": "color", "value": { "fixedColor": "purple", "mode": "fixed" } }] }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 34 },
+      "id": 103,
+      "targets": [{ "datasource": { "type": "postgres", "uid": "energy_v12_fixed" }, "rawSql": "SELECT time AS \"time\", apparent_power_l1_kva as \"L1\", apparent_power_l2_kva as \"L2\", apparent_power_l3_kva as \"L3\" FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY 1", "format": "time_series", "refId": "A" }],
+      "title": "Moc Pozorna (S)",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 42 },
+      "id": 11,
+      "title": "Analiza Jakości Energii (Harmoniczne)",
+      "type": "row"
+    },
+    {
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 43 },
+      "id": 205,
+      "options": { "content": "<div id=\"sec-quality\"></div>", "mode": "html" },
+      "transparent": true,
+      "type": "text"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "energy_v12_fixed" },
+      "description": "### THD Napięcia (%)\n*   **Norma:** IEEE 519 zaleca poniżej **5%**.\n*   **Wpływ:** Wysokie harmoniczne mogą uszkadzać zasilacze i elektronikę.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 3 }, { "color": "red", "value": 5 }] },
+          "unit": "percent", "custom": { "thresholdsStyle": { "mode": "area" }, "spanNulls": true }
+        },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "L1" }, "properties": [{ "id": "color", "value": { "fixedColor": "yellow", "mode": "fixed" } }] },
+          { "matcher": { "id": "byName", "options": "L2" }, "properties": [{ "id": "color", "value": { "fixedColor": "green", "mode": "fixed" } }] },
+          { "matcher": { "id": "byName", "options": "L3" }, "properties": [{ "id": "color", "value": { "fixedColor": "purple", "mode": "fixed" } }] }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 44 },
+      "id": 12,
+      "targets": [{ "datasource": { "type": "postgres", "uid": "energy_v12_fixed" }, "rawSql": "SELECT time AS \"time\", thd_voltage_l1 as \"L1\", thd_voltage_l2 as \"L2\", thd_voltage_l3 as \"L3\" FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY 1", "format": "time_series", "refId": "A" }],
+      "title": "THD Napięcia (%)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "energy_v12_fixed" },
+      "description": "### THD Prądu (%)\n*   **Interpretacja:** Pokazuje, jak bardzo odbiorniki \"brudzą\" prąd.\n*   **Ryzyko:** Powoduje nagrzewanie transformatorów i przewodu N.",
+      "fieldConfig": {
+        "defaults": { "unit": "percent", "custom": { "spanNulls": true } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "L1" }, "properties": [{ "id": "color", "value": { "fixedColor": "yellow", "mode": "fixed" } }] },
+          { "matcher": { "id": "byName", "options": "L2" }, "properties": [{ "id": "color", "value": { "fixedColor": "green", "mode": "fixed" } }] },
+          { "matcher": { "id": "byName", "options": "L3" }, "properties": [{ "id": "color", "value": { "fixedColor": "purple", "mode": "fixed" } }] }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 44 },
+      "id": 110,
+      "targets": [{ "datasource": { "type": "postgres", "uid": "energy_v12_fixed" }, "rawSql": "SELECT time AS \"time\", thd_current_l1 as \"L1\", thd_current_l2 as \"L2\", thd_current_l3 as \"L3\" FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY 1", "format": "time_series", "refId": "A" }],
+      "title": "THD Prądu (%)",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": ["industrial", "energy", "diagnostics"],
+  "templating": {
+    "list": [
+      {
+        "datasource": { "type": "postgres", "uid": "energy_v12_fixed" },
+        "definition": "SELECT name AS __text, id AS __value FROM meters_config WHERE is_active = TRUE ORDER BY name",
+        "label": "Licznik",
+        "name": "meter",
+        "query": "SELECT name AS __text, id AS __value FROM meters_config WHERE is_active = TRUE ORDER BY name",
+        "refresh": 1,
+        "type": "query"
+      }
+    ]
+  },
+  "time": { "from": "now-1h", "to": "now" },
+  "timezone": "browser",
+  "title": "Analiza Techniczna Licznika (V1.5)",
+  "uid": "meter-tech-analysis",
+  "version": 170
+}

@@ -77,6 +77,7 @@ services:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
       GRAFANA_DATASOURCE_PASSWORD: ${DATABASE_PASSWORD}
       GF_INSTALL_PLUGINS: grafana-clock-panel
+      GF_PANELS_DISABLE_SANITIZE_HTML: "true"
     volumes:
       - grafana_data:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning:ro

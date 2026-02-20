@@ -12,6 +12,10 @@ Aplikacja umożliwia podgląd w czasie rzeczywistym, archiwizację danych histor
 ## Kluczowe Funkcje
 
 *   **Monitorowanie w Czasie Rzeczywistym:** Ciągłe odpytywanie liczników co 20 sekund o pełny profil elektryczny (39 parametrów), w tym napięcia, prądy, moce oraz jakość energii (THD).
+*   **Analiza Inżynierska (Grafana):** Dedykowany dashboard techniczny z zaawansowaną wizualizacją:
+    *   **Radial Phase Balance:** Kołowy podgląd obciążenia faz prądem dla błyskawicznej oceny asymetrii.
+    *   **Drill-down Navigation:** Szybkie linki do sekcji: Bilans Mocy (P,Q,S), Napięcia/Prądy, Jakość Energii.
+    *   **Baza Wiedzy w Tooltipach:** Sformatowane opisy (Markdown) wyjaśniające normy (np. EN 50160) i ryzyka techniczne bezpośrednio w interfejsie.
 *   **Analiza Jakości Energii:** Rejestrowanie współczynnika harmonicznych (THD) dla napięć i prądów oraz asymetrii obciążenia faz.
 *   **Status Połączenia Live:** Wizualna sygnalizacja stanu komunikacji z każdym urządzeniem (Online/Stale/Offline) z automatycznym odświeżaniem w interfejsie.
 *   **Dziennik Zdarzeń (Audit Log):** Automatyczne rejestrowanie przerw w komunikacji, restartów systemu oraz powrotów połączenia z wyliczeniem czasu trwania awarii.
@@ -242,6 +246,16 @@ System automatycznie monitoruje własną pracę oraz stabilność połączeń. W
 *   **Przejrzystość danych:** Dzięki logom użytkownik ma pewność, skąd biorą się ewentualne skoki energii (sumowanie z czasu awarii).
 
 ## Changelog
+
+### [1.6.0] - 2026-02-20
+#### Dodano
+- **Zaawansowany Dashboard Inżynierski**: Nowy ekran analityczny w Grafanie zoptymalizowany pod kątem diagnostyki technicznej (V, I, P, Q, S, PF, THD, F).
+- **Wizualizacja Radialna**: Wprowadzono wskaźniki kołowe (Radial Bar Gauges) dla błyskawicznej oceny balansu obciążenia faz.
+- **System Nawigacji Drill-down**: Dodano interaktywny panel nawigacyjny z przyciskami "Jump-to-row", umożliwiający szybkie przeskakiwanie między sekcjami analitycznymi.
+- **Zintegrowana Baza Wiedzy**: Wszystkie panele posiadają teraz sformatowane (Markdown) opisy pomocy, wyjaśniające normy techniczne i wpływ parametrów na instalację.
+- **Spójność Kolorystyczna Faz**: Wdrożono stałe mapowanie kolorów dla faz (L1-Żółty, L2-Zielony, L3-Fioletowy) w całym systemie wizualizacji.
+#### Naprawiono
+- **Nawigacja Kotwicowa**: Rozwiązano problem z niedziałającymi linkami wewnętrznymi poprzez wdrożenie nawigacji opartej na JavaScript `scrollIntoView` i wyłączenie sanityzacji HTML w Grafanie.
 
 ### [1.5.0] - 2026-02-20
 #### Dodano

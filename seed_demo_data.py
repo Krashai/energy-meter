@@ -38,16 +38,19 @@ async def seed_data():
     # 2. Generowanie danych (Ostatnie 24h - Pętla Długa)
     print("📊 Generowanie profilu energetycznego (15m)...")
     
-    end_time = datetime.now(timezone.utc)
     # Zaokrąglamy do pełnego kwadransa w dół
-    end_time = end_time.replace(minute=end_time.minute // 15 * 15, second=0, microsecond=0)
-    start_time_long = end_time - timedelta(hours=24)
+    now_utc = datetime.now(timezone.utc)
+    end_time_long = now_utc.replace(minute=now_utc.minute // 15 * 15, second=0, microsecond=0)
+    start_time_long = end_time_long - timedelta(hours=24)
     
     records_long = []
     current_energy_total = 12345.0 
     
     for i in range(96 + 1):
         timestamp = start_time_long + timedelta(minutes=15 * i)
+        if timestamp > now_utc:
+            break
+            
         hour = timestamp.hour + (timestamp.minute / 60)
         
         if 6 <= hour <= 22:
@@ -73,10 +76,13 @@ async def seed_data():
     # 3. Generowanie danych (Ostatnia godzina - Pętla Krótka 20s)
     print("🚀 Generowanie danych wysokiej częstotliwości (20s)...")
     records_short = []
-    start_time_short = datetime.now(timezone.utc) - timedelta(hours=1)
+    end_time_short = datetime.now(timezone.utc)
+    start_time_short = end_time_short - timedelta(hours=1)
     
-    for i in range(180): # 60 min * 3 odczyty/min = 180 punktów
+    for i in range(181): # 60 min * 3 odczyty/min = 180 punktów
         ts = start_time_short + timedelta(seconds=20 * i)
+        if ts > end_time_short:
+            break
         
         # Symulacja parametrów
         p_total = 40.0 + random.uniform(-5, 5)
