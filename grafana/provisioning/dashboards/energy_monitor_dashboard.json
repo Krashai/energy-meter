@@ -15,6 +15,7 @@
     {
       "title": "Moc Czynna Total (kW)",
       "type": "stat",
+      "description": "### ⚡ Moc Czynna (P)\nRealne zużycie energii przez grzałki i silniki.\n\n* **Normy:** Przekroczenie mocy zamówionej (średnia 15-min) skutkuje karami.\n* **Wytłaczanie:** Stabilna produkcja = stała moc. Skok mocy przy tej samej prędkości może oznaczać problem z termostatem strefy grzejnej.\n* **Kaizen:** Monitoruj trend – wzrost mocy 'biegu jałowego' wytłaczarki sugeruje zużycie łożysk lub układu napędowego.",
       "gridPos": { "h": 6, "w": 6, "x": 0, "y": 1 },
       "id": 1,
       "datasource": { "type": "postgres", "uid": "energy_v12_fixed" },
@@ -37,6 +38,7 @@
     {
       "title": "Współczynnik Mocy (cos φ)",
       "type": "stat",
+      "description": "### 📐 Współczynnik Mocy (cos φ)\nSprawność wykorzystania prądu.\n\n* **Normy:** Dążymy do **1.0**. Zakres poprawny: **0.95 – 1.0**.\n* **Uwaga (Kaizen):** Wartości **ujemne** lub cos φ < 0.90 (pojemnościowy) oznaczają oddawanie mocy biernej do sieci – jest to bardzo kosztowne i sugeruje awarię baterii kondensatorów.\n* **Wytłaczanie:** Niskie cos φ występuje głównie przy małym obciążeniu falowników.",
       "gridPos": { "h": 6, "w": 6, "x": 6, "y": 1 },
       "id": 5,
       "datasource": { "type": "postgres", "uid": "energy_v12_fixed" },
@@ -57,6 +59,7 @@
     {
       "title": "Częstotliwość (Hz)",
       "type": "stat",
+      "description": "### 🔄 Częstotliwość Sieci\nStabilność systemu zasilania.\n\n* **Norma:** **50 Hz ±1%**.\n* **Diagnostyka:** Częste odchyłki mogą powodować 'dziwne' błędy falowników i zakłócać pracę układów czasowych w sterownikach starszej generacji.",
       "gridPos": { "h": 6, "w": 6, "x": 12, "y": 1 },
       "id": 6,
       "datasource": { "type": "postgres", "uid": "energy_v12_fixed" },
@@ -77,6 +80,7 @@
     {
       "title": "Status i IP",
       "type": "stat",
+      "description": "### 🛡️ Status Komunikacji\n\n* **Offline?** Jeśli licznik jest offline dłużej niż 5 minut, sprawdź zasilanie szafy i stan switcha sieciowego.\n* **Ważne:** Brak danych uniemożliwia rozliczenie kosztów energii dla konkretnej partii produkcyjnej.",
       "gridPos": { "h": 6, "w": 6, "x": 18, "y": 1 },
       "id": 3,
       "datasource": { "type": "postgres", "uid": "energy_v12_fixed" },
@@ -93,7 +97,7 @@
       }
     },
     {
-      "title": "ANALIZA FAZOWA (Napięcia i Prądy)",
+      "title": "1. PARAMETRY ELEKTRYCZNE (Napięcia i Prądy)",
       "type": "row",
       "gridPos": { "h": 1, "w": 24, "x": 0, "y": 7 },
       "id": 11,
@@ -103,6 +107,7 @@
     {
       "title": "Napięcia Fazowe (V L-N)",
       "type": "timeseries",
+      "description": "### 📈 Napięcia Fazowe (L-N)\nNapięcie mierzone między każdą fazą a przewodem neutralnym.\n\n* **Norma (EN 50160):** **230V ±10%** (Zakres bezpieczny: **207V – 253V**).\n* **Wytłaczanie:** Zbyt wysokie napięcie skraca życie grzałek. Zbyt niskie powoduje, że falowniki zgłaszają błąd 'Undervoltage'.\n* **Korelacja:** Jeśli jedna faza ma znacznie niższe napięcie niż inne, oznacza to jej lokalne przeciążenie.",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
       "id": 7,
       "datasource": { "type": "postgres", "uid": "energy_v12_fixed" },
@@ -119,6 +124,7 @@
     {
       "title": "Prądy Fazowe (A)",
       "type": "timeseries",
+      "description": "### 🏎️ Natężenie Prądu (Ampery)\nRealne obciążenie przewodów fazowych przez odbiorniki.\n\n* **Ważne:** Staraj się zachować **balans faz**. Różnica między prądami (asymetria) nie powinna przekraczać 15%.\n* **Wytłaczanie:** Jeśli L1 pobiera znacznie więcej niż L3, sprawdź rozłożenie grzałek strefowych na fazach.\n* **Ryzyko:** Przeciążenie jednej fazy może wyzwolić bezpieczniki mimo poprawnej mocy sumarycznej.",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
       "id": 8,
       "datasource": { "type": "postgres", "uid": "energy_v12_fixed" },
@@ -143,6 +149,7 @@
     {
       "title": "Profil Mocy Czynnej vs Biernej",
       "type": "timeseries",
+      "description": "### 📊 Profil Mocy (P vs Q)\nZestawienie mocy czynnej (wykonującej pracę) z mocą bierną (niezbędną do namagnesowania silników).\n\n* **Wytłaczanie:** Grzałki podnoszą moc czynną (kW) bez wpływu na bierną. Silniki wytłaczarek zwiększają obie wartości.\n* **Analiza:** Jeśli moc bierna (kVAR) rośnie proporcjonalnie do czynnej, kompensacja działa. Jeśli Q jest wysokie przy małym kW, układ kompensacji (kondensatory) może wymagać serwisu.",
       "gridPos": { "h": 8, "w": 24, "x": 0, "y": 17 },
       "id": 9,
       "datasource": { "type": "postgres", "uid": "energy_v12_fixed" },
@@ -158,6 +165,7 @@
     }
   ],
   "schemaVersion": 38,
+  "version": 2,
   "style": "dark",
   "tags": ["energy", "advanced-analysis"],
   "templating": {

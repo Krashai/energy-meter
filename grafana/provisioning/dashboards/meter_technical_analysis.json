@@ -18,49 +18,71 @@
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 2,
+  "id": 3,
   "links": [],
-  "liveNow": false,
   "panels": [
     {
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
       "gridPos": {
-        "x": 0,
-        "y": 0,
+        "h": 2,
         "w": 24,
-        "h": 2
+        "x": 0,
+        "y": 0
       },
       "id": 50,
       "options": {
+        "code": {
+          "language": "plaintext",
+          "showLineNumbers": false,
+          "showMiniMap": false
+        },
         "content": "<div style=\"display: flex; align-items: center; justify-content: space-between; background: #0b0c0e; padding: 12px 20px; border: 1px solid #1f2226; border-top: 2px solid #32d4ff; border-radius: 4px; font-family: monospace; box-shadow: 0 4px 15px rgba(0,0,0,0.5);\">\n  <div style=\"display: flex; align-items: center;\">\n    <span style=\"color: #32d4ff; font-weight: bold; font-size: 18px; letter-spacing: 1px; margin-right: 15px;\">ENGINEERING TERMINAL v1.5</span>\n    <div style=\"background: rgba(50, 212, 255, 0.1); padding: 4px 10px; border-radius: 3px; border: 1px solid rgba(50, 212, 255, 0.3); color: #32d4ff; font-size: 12px; display: flex; align-items: center;\">\n      <span style=\"height: 8px; width: 8px; background: #32d4ff; border-radius: 50%; display: inline-block; margin-right: 8px; box-shadow: 0 0 8px #32d4ff; animation: pulse 2s infinite;\"></span>\n      SYSTEM LIVE\n    </div>\n  </div>\n  <div style=\"display: flex; gap: 8px;\">\n    <button onclick=\"document.getElementById('sec-kpi').scrollIntoView({behavior: 'smooth'})\" style=\"background: transparent; border: 1px solid #32d4ff; color: #32d4ff; padding: 5px 10px; border-radius: 3px; cursor: pointer; font-size: 12px;\">KPI</button>\n    <button onclick=\"document.getElementById('sec-energy').scrollIntoView({behavior: 'smooth'})\" style=\"background: transparent; border: 1px solid #32d4ff; color: #32d4ff; padding: 5px 10px; border-radius: 3px; cursor: pointer; font-size: 12px;\">ENERGIA</button>\n    <button onclick=\"document.getElementById('sec-specs').scrollIntoView({behavior: 'smooth'})\" style=\"background: transparent; border: 1px solid #32d4ff; color: #32d4ff; padding: 5px 10px; border-radius: 3px; cursor: pointer; font-size: 12px;\">PARAMETRY</button>\n    <button onclick=\"document.getElementById('sec-power').scrollIntoView({behavior: 'smooth'})\" style=\"background: transparent; border: 1px solid #32d4ff; color: #32d4ff; padding: 5px 10px; border-radius: 3px; cursor: pointer; font-size: 12px;\">BILANS</button>\n    <button onclick=\"document.getElementById('sec-advanced').scrollIntoView({behavior: 'smooth'})\" style=\"background: #32d4ff; border: 1px solid #32d4ff; color: #0b0c0e; padding: 5px 10px; border-radius: 3px; cursor: pointer; font-size: 12px; font-weight: bold;\">DIAGNOSTYKA</button>\n  </div>\n</div>\n<style>@keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } } button:hover { background: rgba(50, 212, 255, 0.1) !important; }</style>",
         "mode": "html"
       },
+      "pluginVersion": "12.3.3",
+      "title": "",
       "transparent": true,
       "type": "text"
     },
     {
       "collapsed": false,
       "gridPos": {
-        "x": 0,
-        "y": 2,
+        "h": 1,
         "w": 24,
-        "h": 1
+        "x": 0,
+        "y": 2
       },
       "id": 1,
-      "title": "Bie\u017c\u0105ce Parametry Operacyjne (KPI)",
-      "type": "row",
-      "transparent": true
+      "panels": [],
+      "title": "1. KLUCZOWE WSKAŹNIKI OPERACYJNE (KPI)",
+      "type": "row"
     },
     {
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
       "gridPos": {
-        "x": 0,
-        "y": 2,
+        "h": 1,
         "w": 24,
-        "h": 1
+        "x": 0,
+        "y": 3
       },
       "id": 201,
       "options": {
+        "code": {
+          "language": "plaintext",
+          "showLineNumbers": false,
+          "showMiniMap": false
+        },
         "content": "<div id=\"sec-kpi\"></div>",
         "mode": "html"
       },
+      "pluginVersion": "12.3.3",
+      "title": "",
       "transparent": true,
       "type": "text"
     },
@@ -69,18 +91,19 @@
         "type": "postgres",
         "uid": "energy_v12_fixed"
       },
-      "description": "### Moc Czynna Ca\u0142kowita\nBie\u017c\u0105ce obci\u0105\u017cenie zak\u0142adu wyra\u017cone w kilowatach (kW).\n\n*   **Znaczenie:** Moc zamieniana bezpo\u015brednio na prac\u0119 i ciep\u0142o.\n*   **Wa\u017cne:** Op\u0142aty za moc umown\u0105 bazuj\u0105 na \u015bredniej 15-minutowej. Warto\u015bci chwilowe (widoczne tutaj) pomagaj\u0105 wykry\u0107 nag\u0142e piki rozruchowe.",
+      "description": "### Moc Czynna Całkowita (P)\nBieżące obciążenie zakładu (kW).\n\n* **Kaizen:** Nagłe piki mocy przy starcie wytłaczarek mogą powodować spadki napięcia u sąsiednich odbiorników. Rozważ sekwencyjne uruchamianie grzałek.",
       "fieldConfig": {
         "defaults": {
           "color": {
             "mode": "thresholds"
           },
+          "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
                 "color": "green",
-                "value": null
+                "value": 0
               },
               {
                 "color": "red",
@@ -89,91 +112,210 @@
             ]
           },
           "unit": "kw"
-        }
+        },
+        "overrides": []
       },
       "gridPos": {
+        "h": 3,
+        "w": 3,
         "x": 0,
-        "y": 3,
-        "w": 6,
-        "h": 4
+        "y": 4
       },
       "id": 2,
       "options": {
         "colorMode": "value",
         "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
-          ]
-        }
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
       },
+      "pluginVersion": "12.3.3",
       "targets": [
         {
           "datasource": {
             "type": "postgres",
             "uid": "energy_v12_fixed"
           },
-          "rawSql": "SELECT time, active_power_kw FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY time DESC LIMIT 1",
           "format": "table",
+          "rawSql": "SELECT time, active_power_kw FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY time DESC LIMIT 1",
           "refId": "A"
         }
       ],
       "title": "Moc",
-      "type": "stat",
-      "transparent": true
+      "transparent": true,
+      "type": "stat"
     },
     {
       "datasource": {
         "type": "postgres",
         "uid": "energy_v12_fixed"
       },
-      "description": "### \u015arednie Napi\u0119cie Fazowe\n\u015arednia warto\u015b\u0107 napi\u0119cia ze wszystkich faz (L-N).\n\n*   **Norma:** 230V \u00b110% (zakres **207V - 253V**).\n*   **Ryzyko:** Zbyt wysokie napi\u0119cie przyspiesza degradacj\u0119 kondensator\u00f3w i elektroniki. Zbyt niskie napi\u0119cie zwi\u0119ksza pr\u0105d pracy silnik\u00f3w, co prowadzi do ich przegrzewania.",
+      "description": "### Średnie Napięcie Fazowe (V)\n\n* **Kaizen:** Napięcie powyżej 245V skraca życie grzałek o ok. 20% z powodu nadmiernej emisji ciepła i degradacji izolacji.",
       "fieldConfig": {
         "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
           "unit": "volt"
-        }
+        },
+        "overrides": []
       },
       "gridPos": {
-        "x": 6,
-        "y": 3,
-        "w": 6,
-        "h": 4
+        "h": 3,
+        "w": 3,
+        "x": 3,
+        "y": 4
       },
       "id": 3,
       "options": {
         "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
-          ]
-        }
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
       },
+      "pluginVersion": "12.3.3",
       "targets": [
         {
           "datasource": {
             "type": "postgres",
             "uid": "energy_v12_fixed"
           },
-          "rawSql": "SELECT time, voltage_avg_ln FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY time DESC LIMIT 1",
           "format": "table",
+          "rawSql": "SELECT time, voltage_avg_ln FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY time DESC LIMIT 1",
           "refId": "A"
         }
       ],
       "title": "V Avg",
-      "type": "stat",
-      "transparent": true
+      "transparent": true,
+      "type": "stat"
     },
     {
       "datasource": {
         "type": "postgres",
         "uid": "energy_v12_fixed"
       },
-      "description": "### Obci\u0105\u017cenie Pr\u0105dowe Faz (A)\nWizualizacja ko\u0142owa nat\u0119\u017cenia pr\u0105du na fazach L1, L2, L3.\n\n*   **Balans:** Im r\u00f3wniejsze d\u0142ugo\u015bci pask\u00f3w, tym lepiej zbalansowane obci\u0105\u017cenie.\n*   **Wa\u017cne:** Nier\u00f3wny pob\u00f3r pr\u0105du powoduje przegrzewanie si\u0119 instalacji i strat\u0119 energii w przewodzie neutralnym.",
+      "description": "### Częstotliwość Sieci (Hz)\nStandardowa wartość to **50.00 Hz**.\n\n*   Odchylenia świadczą o poważnych problemach w systemie elektroenergetycznym.\n*   Większość silników i urządzeń sterujących wymaga stabilnej częstotliwości do poprawnej pracy.",
       "fieldConfig": {
         "defaults": {
-          "unit": "amp",
-          "max": 100,
-          "min": 0
+          "mappings": [],
+          "thresholds": {
+            "mode": "percentage",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "orange",
+                "value": 70
+              },
+              {
+                "color": "red",
+                "value": 85
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 13,
+        "y": 4
+      },
+      "id": 52,
+      "options": {
+        "minVizHeight": 75,
+        "minVizWidth": 75,
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "sizing": "auto"
+      },
+      "pluginVersion": "12.3.3",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "energy_v12_fixed"
+          },
+          "format": "table",
+          "rawSql": "SELECT time, frequency_hz FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY time DESC LIMIT 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Częstotliwość",
+      "transparent": true,
+      "type": "gauge"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "energy_v12_fixed"
+      },
+      "description": "### Obciążenie Prądowe Faz (A)\nWizualizacja kołowa natężenia prądu na fazach L1, L2, L3.\n\n*   **Balans:** Im równiejsze długości pasków, tym lepiej zbalansowane obciążenie.\n*   **Ważne:** Nierówny pobór prądu powoduje przegrzewanie się instalacji i stratę energii w przewodzie neutralnym.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "continuous-GrYlRd"
+          },
+          "mappings": [],
+          "max": -1,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "amp"
         },
         "overrides": [
           {
@@ -224,14 +366,24 @@
         ]
       },
       "gridPos": {
+        "h": 6,
+        "w": 7,
         "x": 16,
-        "y": 8,
-        "w": 8,
-        "h": 4
+        "y": 4
       },
       "id": 51,
       "options": {
-        "displayMode": "gradient",
+        "displayMode": "basic",
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "maxVizHeight": 300,
+        "minVizHeight": 16,
+        "minVizWidth": 8,
+        "namePlacement": "auto",
         "orientation": "horizontal",
         "reduceOptions": {
           "calcs": [
@@ -240,103 +392,46 @@
           "fields": "",
           "values": false
         },
-        "showUnfilled": true
+        "showUnfilled": true,
+        "sizing": "auto",
+        "valueMode": "color"
       },
+      "pluginVersion": "12.3.3",
       "targets": [
         {
           "datasource": {
             "type": "postgres",
             "uid": "energy_v12_fixed"
           },
+          "format": "table",
           "rawSql": "SELECT time, current_l1 as \"L1\", current_l2 as \"L2\", current_l3 as \"L3\" FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY time DESC LIMIT 1",
-          "format": "table",
           "refId": "A"
         }
       ],
-      "title": "Balans Pr\u0105dowy Faz",
-      "type": "bargauge",
-      "transparent": true
+      "title": "Balans Prądowy Faz",
+      "transparent": true,
+      "type": "bargauge"
     },
     {
       "datasource": {
         "type": "postgres",
         "uid": "energy_v12_fixed"
       },
-      "description": "### Cz\u0119stotliwo\u015b\u0107 Sieci (Hz)\nStandardowa warto\u015b\u0107 to **50.00 Hz**.\n\n*   Odchylenia \u015bwiadcz\u0105 o powa\u017cnych problemach w systemie elektroenergetycznym.\n*   Wi\u0119kszo\u015b\u0107 silnik\u00f3w i urz\u0105dze\u0144 steruj\u0105cych wymaga stabilnej cz\u0119stotliwo\u015bci do poprawnej pracy.",
+      "description": "### 🌪️ THD Napięcia (Total Harmonic Distortion)\nPoziom zniekształcenia fali napięcia przez wyższe harmoniczne.\n\n* **Norma (EN 50160):** THD napięcia nie powinno przekraczać **8%**.\n* **Wpływ:** Wysokie zniekształcenia powodują przegrzewanie się elektroniki sterującej i skrócenie życia zasilaczy.\n* **Wytłaczanie:** Głównym źródłem szumu w sieci są falowniki bez filtrów wejściowych.",
       "fieldConfig": {
         "defaults": {
           "color": {
             "mode": "thresholds"
           },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "green",
-                "value": 49.8
-              },
-              {
-                "color": "red",
-                "value": 50.2
-              }
-            ]
-          },
-          "unit": "hertz",
-          "max": 50.5,
-          "min": 49.5
-        }
-      },
-      "gridPos": {
-        "x": 16,
-        "y": 12,
-        "w": 8,
-        "h": 4
-      },
-      "id": 52,
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
-        },
-        "showThresholdMarkers": true
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "postgres",
-            "uid": "energy_v12_fixed"
-          },
-          "rawSql": "SELECT time, frequency_hz FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY time DESC LIMIT 1",
-          "format": "table",
-          "refId": "A"
-        }
-      ],
-      "title": "Cz\u0119stotliwo\u015b\u0107",
-      "type": "gauge",
-      "transparent": true
-    },
-    {
-      "datasource": {
-        "type": "postgres",
-        "uid": "energy_v12_fixed"
-      },
-      "description": "### Max THD Napi\u0119cia\nNajwy\u017cszy poziom zniekszta\u0142ce\u0144 harmonicznych napi\u0119cia.\n\n*   **Norma:** Zalecane poni\u017cej **5%**.\n*   **Objawy:** Wysokie THD V powoduje b\u0142\u0119dy w komunikacji PLC i przegrzewanie si\u0119 transformator\u00f3w.",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
+          "mappings": [],
+          "max": 100,
+          "min": 0,
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
                 "color": "green",
-                "value": null
+                "value": 0
               },
               {
                 "color": "yellow",
@@ -349,104 +444,153 @@
             ]
           },
           "unit": "percent"
-        }
+        },
+        "overrides": []
       },
       "gridPos": {
-        "x": 12,
-        "y": 3,
-        "w": 6,
-        "h": 4
+        "h": 3,
+        "w": 3,
+        "x": 0,
+        "y": 7
       },
       "id": 4,
       "options": {
         "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
-          ]
-        }
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
       },
+      "pluginVersion": "12.3.3",
       "targets": [
         {
           "datasource": {
             "type": "postgres",
             "uid": "energy_v12_fixed"
           },
-          "rawSql": "SELECT time, GREATEST(thd_voltage_l1, thd_voltage_l2, thd_voltage_l3) as thd_max FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY time DESC LIMIT 1",
           "format": "table",
+          "rawSql": "SELECT time, GREATEST(thd_voltage_l1, thd_voltage_l2, thd_voltage_l3) as thd_max FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY time DESC LIMIT 1",
           "refId": "A"
         }
       ],
       "title": "THD V",
-      "type": "stat",
-      "transparent": true
+      "transparent": true,
+      "type": "stat"
     },
     {
       "datasource": {
         "type": "postgres",
         "uid": "energy_v12_fixed"
       },
-      "description": "### Wsp\u00f3\u0142czynnik Mocy (cos \u03c6)\nOkre\u015bla stosunek mocy czynnej do pozornej.\n\n*   **Cel:** D\u0105\u017cenie do **1.0**.\n*   **Kary:** Warto\u015bci poni\u017cej **0.9** generuj\u0105 dodatkowe koszty za moc biern\u0105 na fakturze.",
+      "description": "### 📐 Współczynnik Mocy (cos φ)\nOkreśla stosunek mocy czynnej do pozornej.\n\n* **Cel:** Dążenie do **1.0**.\n* **Kary:** Wartości poniżej **0.9** generują dodatkowe koszty za moc bierną na fakturze.\n* **Wytłaczanie:** Silniki główne pracujące na niskich obrotach (rozruch/stabilizacja procesu) drastycznie obniżają ten parametr.",
       "fieldConfig": {
         "defaults": {
+          "mappings": [],
+          "max": 1,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
           "unit": "percentunit"
-        }
+        },
+        "overrides": []
       },
       "gridPos": {
-        "x": 18,
-        "y": 3,
-        "w": 6,
-        "h": 4
+        "h": 3,
+        "w": 3,
+        "x": 3,
+        "y": 7
       },
       "id": 5,
       "options": {
         "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
-          ]
-        }
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
       },
+      "pluginVersion": "12.3.3",
       "targets": [
         {
           "datasource": {
             "type": "postgres",
             "uid": "energy_v12_fixed"
           },
-          "rawSql": "SELECT time, power_factor_total FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY time DESC LIMIT 1",
           "format": "table",
+          "rawSql": "SELECT time, power_factor_total FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY time DESC LIMIT 1",
           "refId": "A"
         }
       ],
       "title": "PF Sum",
-      "type": "stat",
-      "transparent": true
+      "transparent": true,
+      "type": "stat"
     },
     {
       "collapsed": false,
       "gridPos": {
-        "x": 0,
-        "y": 7,
+        "h": 1,
         "w": 24,
-        "h": 1
+        "x": 0,
+        "y": 10
       },
       "id": 6,
-      "title": "Korelacja Mocy i Zu\u017cycia Energii",
-      "type": "row",
-      "transparent": true
+      "panels": [],
+      "title": "Korelacja Mocy i Zużycia Energii",
+      "type": "row"
     },
     {
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
       "gridPos": {
-        "x": 0,
-        "y": 7,
+        "h": 1,
         "w": 24,
-        "h": 1
+        "x": 0,
+        "y": 11
       },
       "id": 202,
       "options": {
+        "code": {
+          "language": "plaintext",
+          "showLineNumbers": false,
+          "showMiniMap": false
+        },
         "content": "<div id=\"sec-energy\"></div>",
         "mode": "html"
       },
+      "pluginVersion": "12.3.3",
+      "title": "",
       "transparent": true,
       "type": "text"
     },
@@ -455,13 +599,59 @@
         "type": "postgres",
         "uid": "energy_v12_fixed"
       },
-      "description": "### Zu\u017cycie Energii (kWh) vs Moc \u015arednia (kW)\n*   **S\u0142upki (kWh):** Realna energia pobrana w danym kwadransie.\n*   **Linia (kW):** \u015arednie obci\u0105\u017cenie. Przekroczenie mocy umownej sprawdzane jest na podstawie tej linii.",
+      "description": "### Zużycie Energii (kWh) vs Moc Średnia (kW)\n*   **Słupki (kWh):** Realna energia pobrana w danym kwadransie.\n*   **Linia (kW):** Średnie obciążenie. Przekroczenie mocy umownej sprawdzane jest na podstawie tej linii.",
       "fieldConfig": {
         "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
           "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
             "fillOpacity": 10,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
             "lineWidth": 2,
-            "spanNulls": true
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
           }
         },
         "overrides": [
@@ -521,7 +711,7 @@
                   "steps": [
                     {
                       "color": "green",
-                      "value": null
+                      "value": 0
                     },
                     {
                       "color": "orange",
@@ -539,26 +729,34 @@
         ]
       },
       "gridPos": {
-        "x": 0,
-        "y": 8,
+        "h": 8,
         "w": 16,
-        "h": 8
+        "x": 0,
+        "y": 12
       },
       "id": 7,
       "options": {
         "legend": {
+          "calcs": [],
           "displayMode": "table",
-          "placement": "bottom"
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "none"
         }
       },
+      "pluginVersion": "12.3.3",
       "targets": [
         {
           "datasource": {
             "type": "postgres",
             "uid": "energy_v12_fixed"
           },
-          "rawSql": "SELECT time_bucket('15 minutes', time) AS \"time\", MAX(active_energy_import_kwh) - MIN(active_energy_import_kwh) AS \"Energia (kWh)\" FROM measurements WHERE meter_id = ${meter} AND $__timeFilter(time) GROUP BY 1 ORDER BY 1",
           "format": "time_series",
+          "rawSql": "SELECT time_bucket('15 minutes', time) AS \"time\", MAX(active_energy_import_kwh) - MIN(active_energy_import_kwh) AS \"Energia (kWh)\" FROM measurements WHERE meter_id = ${meter} AND $__timeFilter(time) GROUP BY 1 ORDER BY 1",
           "refId": "A"
         },
         {
@@ -566,40 +764,51 @@
             "type": "postgres",
             "uid": "energy_v12_fixed"
           },
-          "rawSql": "SELECT time AS \"time\", active_power_kw AS \"Moc (kW)\" FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY 1",
           "format": "time_series",
+          "rawSql": "SELECT time AS \"time\", active_power_kw AS \"Moc (kW)\" FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY 1",
           "refId": "B"
         }
       ],
-      "title": "Zu\u017cycie Energii vs Profil Mocy",
-      "type": "timeseries",
-      "transparent": true
+      "title": "Zużycie Energii vs Profil Mocy",
+      "transparent": true,
+      "type": "timeseries"
     },
     {
       "collapsed": false,
       "gridPos": {
-        "x": 0,
-        "y": 16,
+        "h": 1,
         "w": 24,
-        "h": 1
+        "x": 0,
+        "y": 20
       },
       "id": 8,
-      "title": "Szczeg\u00f3\u0142owe Napi\u0119cia i Pr\u0105dy",
-      "type": "row",
-      "transparent": true
+      "panels": [],
+      "title": "Szczegółowe Napięcia i Prądy",
+      "type": "row"
     },
     {
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
       "gridPos": {
-        "x": 0,
-        "y": 16,
+        "h": 1,
         "w": 24,
-        "h": 1
+        "x": 0,
+        "y": 21
       },
       "id": 203,
       "options": {
+        "code": {
+          "language": "plaintext",
+          "showLineNumbers": false,
+          "showMiniMap": false
+        },
         "content": "<div id=\"sec-specs\"></div>",
         "mode": "html"
       },
+      "pluginVersion": "12.3.3",
+      "title": "",
       "transparent": true,
       "type": "text"
     },
@@ -608,22 +817,53 @@
         "type": "postgres",
         "uid": "energy_v12_fixed"
       },
-      "description": "### Rozk\u0142ad Napi\u0119\u0107 na Fazach\n*   **Asymetria:** Du\u017ce rozbie\u017cno\u015bci mog\u0105 \u015bwiadczy\u0107 o problemach z przewodem neutralnym lub niesymetrycznym obci\u0105\u017ceniu sieci.",
+      "description": "### 📈 Rozkład Napięć na Fazach (L-N)\nSzczegółowy monitoring stabilności zasilania każdej z trzech faz.\n\n* **Norma:** 230V ±10%. \n* **Wytłaczanie:** Duże rozbieżności (np. L1=240V, L2=220V) sugerują niesymetryczne obciążenie grzałkami lub problem z przewodem neutralnym (N).\n* **Kaizen:** Jeśli napięcie systematycznie spada poniżej 215V przy pełnym ruchu linii, sprawdź przekroje kabli zasilających – mogą być niedowymiarowane.",
       "fieldConfig": {
         "defaults": {
-          "unit": "volt",
+          "color": {
+            "mode": "palette-classic"
+          },
           "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
             "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
             "thresholdsStyle": {
               "mode": "area"
             }
           },
+          "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
                 "color": "red",
-                "value": null
+                "value": 0
               },
               {
                 "color": "yellow",
@@ -642,7 +882,8 @@
                 "value": 253
               }
             ]
-          }
+          },
+          "unit": "volt"
         },
         "overrides": [
           {
@@ -693,432 +934,751 @@
         ]
       },
       "gridPos": {
-        "x": 0,
-        "y": 17,
+        "h": 8,
         "w": 12,
-        "h": 8
+        "x": 0,
+        "y": 22
       },
       "id": 9,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "right",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.3.3",
       "targets": [
         {
           "datasource": {
             "type": "postgres",
             "uid": "energy_v12_fixed"
           },
+          "format": "time_series",
           "rawSql": "SELECT time AS \"time\", voltage_l1_n as \"L1-N\", voltage_l2_n as \"L2-N\", voltage_l3_n as \"L3-N\" FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY 1",
-          "format": "time_series",
           "refId": "A"
         }
       ],
-      "title": "Napi\u0119cia Fazowe (L-N)",
-      "type": "timeseries",
-      "transparent": true
-    },
-    {
-      "datasource": {
-        "type": "postgres",
-        "uid": "energy_v12_fixed"
-      },
-      "description": "### Obci\u0105\u017cenie Pr\u0105dowe Faz\n*   **Analiza:** Sprawd\u017a, czy fazy s\u0105 obci\u0105\u017cone r\u00f3wnomiernie.\n*   **Ryzyko:** Przeci\u0105\u017cenie jednej fazy mo\u017ce wyzwoli\u0107 bezpieczniki mimo poprawnej mocy sumarycznej.",
-      "fieldConfig": {
-        "defaults": {
-          "unit": "amp",
-          "custom": {
-            "spanNulls": true
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "L1"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#f2cc0c",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "L2"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#73bf69",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "L3"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#8e5dbf",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 17,
-        "w": 12,
-        "h": 8
-      },
-      "id": 10,
-      "targets": [
-        {
-          "datasource": {
-            "type": "postgres",
-            "uid": "energy_v12_fixed"
-          },
-          "rawSql": "SELECT time AS \"time\", current_l1 as \"L1\", current_l2 as \"L2\", current_l3 as \"L3\" FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY 1",
-          "format": "time_series",
-          "refId": "A"
-        }
-      ],
-      "title": "Pr\u0105dy Fazowe",
-      "type": "timeseries",
-      "transparent": true
-    },
-    {
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 25,
-        "w": 24,
-        "h": 1
-      },
-      "id": 100,
-      "title": "Bilans Mocy Pe\u0142ny (P, Q, S)",
-      "type": "row",
-      "transparent": true
-    },
-    {
-      "gridPos": {
-        "x": 0,
-        "y": 25,
-        "w": 24,
-        "h": 1
-      },
-      "id": 204,
-      "options": {
-        "content": "<div id=\"sec-power\"></div>",
-        "mode": "html"
-      },
+      "title": "Napięcia Fazowe (L-N)",
       "transparent": true,
-      "type": "text"
+      "type": "timeseries"
     },
     {
       "datasource": {
         "type": "postgres",
         "uid": "energy_v12_fixed"
       },
-      "description": "### Moc Czynna (P)\nMoc zamieniana na prac\u0119 u\u017cyteczn\u0105. G\u0142\u00f3wny sk\u0142adnik kosztowy.",
-      "fieldConfig": {
-        "defaults": {
-          "unit": "kw",
-          "custom": {
-            "spanNulls": true
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "L1"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#f2cc0c",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "L2"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#73bf69",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "L3"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#8e5dbf",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 26,
-        "w": 8,
-        "h": 8
-      },
-      "id": 101,
-      "targets": [
-        {
-          "datasource": {
-            "type": "postgres",
-            "uid": "energy_v12_fixed"
-          },
-          "rawSql": "SELECT time AS \"time\", active_power_l1_kw as \"L1\", active_power_l2_kw as \"L2\", active_power_l3_kw as \"L3\" FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY 1",
-          "format": "time_series",
-          "refId": "A"
-        }
-      ],
-      "title": "Moc Czynna (P)",
-      "type": "timeseries",
-      "transparent": true
-    },
-    {
-      "datasource": {
-        "type": "postgres",
-        "uid": "energy_v12_fixed"
-      },
-      "description": "### Moc Bierna (Q)\nMoc nie zamieniana na prac\u0119. Wysokie warto\u015bci Q wymagaj\u0105 kompensacji, aby unikn\u0105\u0107 kar.",
-      "fieldConfig": {
-        "defaults": {
-          "unit": "kvar",
-          "custom": {
-            "spanNulls": true
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "L1"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#f2cc0c",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "L2"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#73bf69",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "L3"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#8e5dbf",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "gridPos": {
-        "x": 8,
-        "y": 26,
-        "w": 8,
-        "h": 8
-      },
-      "id": 102,
-      "targets": [
-        {
-          "datasource": {
-            "type": "postgres",
-            "uid": "energy_v12_fixed"
-          },
-          "rawSql": "SELECT time AS \"time\", reactive_power_l1_kvar as \"L1\", reactive_power_l2_kvar as \"L2\", reactive_power_l3_kvar as \"L3\" FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY 1",
-          "format": "time_series",
-          "refId": "A"
-        }
-      ],
-      "title": "Moc Bierna (Q)",
-      "type": "timeseries",
-      "transparent": true
-    },
-    {
-      "datasource": {
-        "type": "postgres",
-        "uid": "energy_v12_fixed"
-      },
-      "description": "### Moc Pozorna (S)\nCa\u0142kowita moc p\u0142yn\u0105ca przez kable. Wed\u0142ug niej dobiera si\u0119 zabezpieczenia i przekroje kabli.",
-      "fieldConfig": {
-        "defaults": {
-          "unit": "kva",
-          "custom": {
-            "spanNulls": true
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "L1"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#f2cc0c",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "L2"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#73bf69",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "L3"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#8e5dbf",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "gridPos": {
-        "x": 16,
-        "y": 26,
-        "w": 8,
-        "h": 8
-      },
-      "id": 103,
-      "targets": [
-        {
-          "datasource": {
-            "type": "postgres",
-            "uid": "energy_v12_fixed"
-          },
-          "rawSql": "SELECT time AS \"time\", apparent_power_l1_kva as \"L1\", apparent_power_l2_kva as \"L2\", apparent_power_l3_kva as \"L3\" FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY 1",
-          "format": "time_series",
-          "refId": "A"
-        }
-      ],
-      "title": "Moc Pozorna (S)",
-      "type": "timeseries",
-      "transparent": true
-    },
-    {
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 34,
-        "w": 24,
-        "h": 1
-      },
-      "id": 11,
-      "title": "Analiza Jako\u015bci Energii (Harmoniczne)",
-      "type": "row",
-      "transparent": true
-    },
-    {
-      "gridPos": {
-        "x": 0,
-        "y": 34,
-        "w": 24,
-        "h": 1
-      },
-      "id": 205,
-      "options": {
-        "content": "<div id=\"sec-quality\"></div>",
-        "mode": "html"
-      },
-      "transparent": true,
-      "type": "text"
-    },
-    {
-      "datasource": {
-        "type": "postgres",
-        "uid": "energy_v12_fixed"
-      },
-      "description": "### THD Napi\u0119cia (%)\n*   **Norma:** IEEE 519 zaleca poni\u017cej **5%**.\n*   **Wp\u0142yw:** Wysokie harmoniczne mog\u0105 uszkadza\u0107 zasilacze i elektronik\u0119.",
+      "description": "### 🏎️ Obciążenie Prądowe Faz (A)\nMonitoring natężenia prądu płynącego w każdym przewodzie fazowym.\n\n* **Analiza:** Sprawdź, czy fazy są obciążone równomiernie.\n* **Ryzyko:** Przeciążenie jednej fazy (nawet przy poprawnej mocy całkowitej) może spowodować zadziałanie bezpieczników i nagły przestój linii.\n* **Kaizen:** Jeśli prąd na jednej fazie stale dominuje, przepnij część grzałek jednofazowych na fazę najmniej obciążoną.",
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "thresholds"
+            "mode": "palette-classic"
           },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
                 "color": "green",
-                "value": null
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "amp"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "L1"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#f2cc0c",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "L2"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#73bf69",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "L3"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#8e5dbf",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 22
+      },
+      "id": 10,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "right",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.3.3",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "energy_v12_fixed"
+          },
+          "format": "time_series",
+          "rawSql": "SELECT time AS \"time\", current_l1 as \"L1\", current_l2 as \"L2\", current_l3 as \"L3\" FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Prądy Fazowe",
+      "transparent": true,
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 30
+      },
+      "id": 100,
+      "panels": [],
+      "title": "Bilans Mocy Pełny (P, Q, S)",
+      "type": "row"
+    },
+    {
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 31
+      },
+      "id": 204,
+      "options": {
+        "code": {
+          "language": "plaintext",
+          "showLineNumbers": false,
+          "showMiniMap": false
+        },
+        "content": "<div id=\"sec-power\"></div>",
+        "mode": "html"
+      },
+      "pluginVersion": "12.3.3",
+      "title": "",
+      "transparent": true,
+      "type": "text"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "energy_v12_fixed"
+      },
+      "description": "### Moc Czynna (P)\nMoc zamieniana na pracę użyteczną. Główny składnik kosztowy.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "kw"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "L1"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#f2cc0c",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "L2"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#73bf69",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "L3"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#8e5dbf",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 32
+      },
+      "id": 101,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.3.3",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "energy_v12_fixed"
+          },
+          "format": "time_series",
+          "rawSql": "SELECT time AS \"time\", active_power_l1_kw as \"L1\", active_power_l2_kw as \"L2\", active_power_l3_kw as \"L3\" FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Moc Czynna (P)",
+      "transparent": true,
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "energy_v12_fixed"
+      },
+      "description": "### Moc Bierna (Q)\nMoc nie zamieniana na pracę. Wysokie wartości Q wymagają kompensacji, aby uniknąć kar.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "kvar"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "L1"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#f2cc0c",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "L2"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#73bf69",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "L3"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#8e5dbf",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 32
+      },
+      "id": 102,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.3.3",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "energy_v12_fixed"
+          },
+          "format": "time_series",
+          "rawSql": "SELECT time AS \"time\", reactive_power_l1_kvar as \"L1\", reactive_power_l2_kvar as \"L2\", reactive_power_l3_kvar as \"L3\" FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Moc Bierna (Q)",
+      "transparent": true,
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "energy_v12_fixed"
+      },
+      "description": "### Moc Pozorna (S)\nCałkowita moc płynąca przez kable. Według niej dobiera się zabezpieczenia i przekroje kabli.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "kva"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "L1"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#f2cc0c",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "L2"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#73bf69",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "L3"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#8e5dbf",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 32
+      },
+      "id": 103,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.3.3",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "energy_v12_fixed"
+          },
+          "format": "time_series",
+          "rawSql": "SELECT time AS \"time\", apparent_power_l1_kva as \"L1\", apparent_power_l2_kva as \"L2\", apparent_power_l3_kva as \"L3\" FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Moc Pozorna (S)",
+      "transparent": true,
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 40
+      },
+      "id": 11,
+      "panels": [],
+      "title": "Analiza Jakości Energii (Harmoniczne)",
+      "type": "row"
+    },
+    {
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 41
+      },
+      "id": 205,
+      "options": {
+        "code": {
+          "language": "plaintext",
+          "showLineNumbers": false,
+          "showMiniMap": false
+        },
+        "content": "<div id=\"sec-quality\"></div>",
+        "mode": "html"
+      },
+      "pluginVersion": "12.3.3",
+      "title": "",
+      "transparent": true,
+      "type": "text"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "energy_v12_fixed"
+      },
+      "description": "### THD Napięcia (%)\n*   **Norma:** IEEE 519 zaleca poniżej **5%**.\n*   **Wpływ:** Wysokie harmoniczne mogą uszkadzać zasilacze i elektronikę.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "area"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
               },
               {
                 "color": "yellow",
@@ -1130,13 +1690,7 @@
               }
             ]
           },
-          "unit": "percent",
-          "custom": {
-            "thresholdsStyle": {
-              "mode": "area"
-            },
-            "spanNulls": true
-          }
+          "unit": "percent"
         },
         "overrides": [
           {
@@ -1187,48 +1741,93 @@
         ]
       },
       "gridPos": {
-        "x": 0,
-        "y": 35,
+        "h": 8,
         "w": 12,
-        "h": 8
+        "x": 0,
+        "y": 42
       },
       "id": 12,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.3.3",
       "targets": [
         {
           "datasource": {
             "type": "postgres",
             "uid": "energy_v12_fixed"
           },
-          "rawSql": "SELECT time AS \"time\", thd_voltage_l1 as \"L1\", thd_voltage_l2 as \"L2\", thd_voltage_l3 as \"L3\" FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY 1",
           "format": "time_series",
+          "rawSql": "SELECT time AS \"time\", thd_voltage_l1 as \"L1\", thd_voltage_l2 as \"L2\", thd_voltage_l3 as \"L3\" FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY 1",
           "refId": "A"
         }
       ],
-      "title": "THD Napi\u0119cia (%)",
-      "type": "timeseries",
-      "transparent": true
+      "title": "THD Napięcia (%)",
+      "transparent": true,
+      "type": "timeseries"
     },
     {
       "datasource": {
         "type": "postgres",
         "uid": "energy_v12_fixed"
       },
-      "description": "### THD Pr\u0105du (%)\n*   **Interpretacja:** Pokazuje, jak bardzo odbiorniki \"brudz\u0105\" pr\u0105d.\n*   **Ryzyko:** Powoduje nagrzewanie transformator\u00f3w i przewodu N.",
+      "description": "### ⚡ THD Prądu (Current Harmonics)\nMiara 'czystości' prądu pobieranego przez urządzenia nieliniowe.\n\n* **Interpretacja:** Pokazuje, jak bardzo falowniki wytłaczarek 'brudzą' sieć.\n* **Ryzyko:** Wysokie harmoniczne prądu powodują nagrzewanie transformatorów i przewodu neutralnego, co może wyzwalać zabezpieczenia przy pozornie poprawnym obciążeniu kW.\n* **Wytłaczanie:** Gwałtowne zmiany THD-I często korelują ze zmianą obciążenia (momentu) silnika wytłaczarki.",
       "fieldConfig": {
         "defaults": {
-          "unit": "percent",
+          "color": {
+            "mode": "palette-classic"
+          },
           "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
             "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
             "thresholdsStyle": {
               "mode": "area"
             }
           },
+          "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
                 "color": "green",
-                "value": null
+                "value": 0
               },
               {
                 "color": "yellow",
@@ -1239,7 +1838,8 @@
                 "value": 8
               }
             ]
-          }
+          },
+          "unit": "percent"
         },
         "overrides": [
           {
@@ -1290,80 +1890,132 @@
         ]
       },
       "gridPos": {
-        "x": 12,
-        "y": 35,
+        "h": 8,
         "w": 12,
-        "h": 8
+        "x": 12,
+        "y": 42
       },
       "id": 110,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.3.3",
       "targets": [
         {
           "datasource": {
             "type": "postgres",
             "uid": "energy_v12_fixed"
           },
-          "rawSql": "SELECT time AS \"time\", thd_current_l1 as \"L1\", thd_current_l2 as \"L2\", thd_current_l3 as \"L3\" FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY 1",
           "format": "time_series",
+          "rawSql": "SELECT time AS \"time\", thd_current_l1 as \"L1\", thd_current_l2 as \"L2\", thd_current_l3 as \"L3\" FROM power_readings WHERE meter_id = ${meter} AND $__timeFilter(time) ORDER BY 1",
           "refId": "A"
         }
       ],
-      "title": "THD Pr\u0105du (%)",
-      "type": "timeseries",
-      "transparent": true
+      "title": "THD Prądu (%)",
+      "transparent": true,
+      "type": "timeseries"
     },
     {
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
       "gridPos": {
-        "x": 0,
-        "y": 43,
+        "h": 1,
         "w": 24,
-        "h": 1
+        "x": 0,
+        "y": 50
       },
       "id": 206,
       "options": {
+        "code": {
+          "language": "plaintext",
+          "showLineNumbers": false,
+          "showMiniMap": false
+        },
         "content": "<div id=\"sec-advanced\"></div>",
         "mode": "html"
       },
+      "pluginVersion": "12.3.3",
+      "title": "",
       "transparent": true,
       "type": "text"
     },
     {
       "collapsed": false,
       "gridPos": {
-        "x": 0,
-        "y": 43,
+        "h": 1,
         "w": 24,
-        "h": 1
+        "x": 0,
+        "y": 51
       },
       "id": 300,
-      "title": "DIAGNOSTYKA ZAAWANSOWANA (Asymetria i Jako\u015b\u0107)",
-      "type": "row",
-      "transparent": true
+      "panels": [],
+      "title": "DIAGNOSTYKA ZAAWANSOWANA (Asymetria i Jakość)",
+      "type": "row"
     },
     {
       "datasource": {
         "type": "postgres",
         "uid": "energy_v12_fixed"
       },
-      "description": "### Trend Asymetrii\nAnaliza stabilno\u015bci obci\u0105\u017cenia. \n*   **Norma:** Poni\u017cej 2% (Zielone).\n*   **Ostrze\u017cenie:** 2-5% (\u017b\u00f3\u0142te) - sprawd\u017a styki i symetri\u0119 odbiornik\u00f3w.\n*   **Krytyczne:** Powy\u017cej 5% (Czerwone) - ryzyko uszkodzenia silnik\u00f3w.",
+      "description": "### Trend Asymetrii\nAnaliza stabilności obciążenia. \n*   **Norma:** Poniżej 2% (Zielone).\n*   **Ostrzeżenie:** 2-5% (Żółte) - sprawdź styki i symetrię odbiorników.\n*   **Krytyczne:** Powyżej 5% (Czerwone) - ryzyko uszkodzenia silników.",
       "fieldConfig": {
         "defaults": {
           "color": {
             "mode": "palette-classic"
           },
           "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
             "drawStyle": "line",
             "fillOpacity": 10,
             "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
             "thresholdsStyle": {
               "mode": "area"
             }
           },
+          "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
                 "color": "green",
-                "value": null
+                "value": 0
               },
               {
                 "color": "yellow",
@@ -1376,15 +2028,30 @@
             ]
           },
           "unit": "percent"
-        }
+        },
+        "overrides": []
       },
       "gridPos": {
-        "x": 0,
-        "y": 44,
+        "h": 8,
         "w": 12,
-        "h": 8
+        "x": 0,
+        "y": 52
       },
       "id": 301,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.3.3",
       "targets": [
         {
           "datasource": {
@@ -1396,23 +2063,68 @@
           "refId": "A"
         }
       ],
-      "title": "Trend Asymetrii Napi\u0119\u0107 i Pr\u0105d\u00f3w",
-      "type": "timeseries",
-      "transparent": true
+      "title": "Trend Asymetrii Napięć i Prądów",
+      "transparent": true,
+      "type": "timeseries"
     },
     {
       "datasource": {
         "type": "postgres",
         "uid": "energy_v12_fixed"
       },
-      "description": "### Korelacja Jako\u015bci (THD) z Obci\u0105\u017ceniem\nPokazuje jak zmiany mocy wp\u0142ywaj\u0105 na poziom zniekszta\u0142ce\u0144.\n*   **T\u0142o (Niebieskie):** Obci\u0105\u017cenie maszyny (kW).\n*   **Linia:** \u015arednie THD pr\u0105du (%).\n*   **Progi:** Kolor linii THD zmienia si\u0119 automatycznie (Norma < 3%, Krytyczne > 5%).",
+      "description": "### Korelacja Jakości (THD) z Obciążeniem\nPokazuje jak zmiany mocy wpływają na poziom zniekształceń.\n*   **Tło (Niebieskie):** Obciążenie maszyny (kW).\n*   **Linia:** Średnie THD prądu (%).\n*   **Progi:** Kolor linii THD zmienia się automatycznie (Norma < 3%, Krytyczne > 5%).",
       "fieldConfig": {
         "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
           "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
             "drawStyle": "line",
             "fillOpacity": 10,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
             "lineWidth": 2,
-            "spanNulls": true
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
           }
         },
         "overrides": [
@@ -1476,7 +2188,7 @@
                   "steps": [
                     {
                       "color": "green",
-                      "value": null
+                      "value": 0
                     },
                     {
                       "color": "orange",
@@ -1494,23 +2206,28 @@
         ]
       },
       "gridPos": {
-        "x": 12,
-        "y": 44,
+        "h": 8,
         "w": 12,
-        "h": 8
+        "x": 12,
+        "y": 52
       },
       "id": 302,
       "options": {
         "legend": {
-          "show": true,
+          "calcs": [],
           "displayMode": "list",
-          "placement": "bottom"
+          "placement": "bottom",
+          "show": true,
+          "showLegend": true
         },
         "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
           "show": true,
-          "mode": "multi"
+          "sort": "none"
         }
       },
+      "pluginVersion": "12.3.3",
       "targets": [
         {
           "datasource": {
@@ -1522,13 +2239,14 @@
           "refId": "A"
         }
       ],
-      "title": "Analiza: Jako\u015b\u0107 vs Obci\u0105\u017cenie",
-      "type": "timeseries",
-      "transparent": true
+      "title": "Analiza: Jakość vs Obciążenie",
+      "transparent": true,
+      "type": "timeseries"
     }
   ],
+  "preload": false,
   "refresh": "30s",
-  "schemaVersion": 39,
+  "schemaVersion": 42,
   "tags": [
     "industrial",
     "energy",
@@ -1544,6 +2262,7 @@
         "definition": "SELECT name AS __text, id AS __value FROM meters_config WHERE is_active = TRUE ORDER BY name",
         "label": "Licznik",
         "name": "meter",
+        "options": [],
         "query": "SELECT name AS __text, id AS __value FROM meters_config WHERE is_active = TRUE ORDER BY name",
         "refresh": 1,
         "type": "query"
@@ -1554,8 +2273,9 @@
     "from": "now-1h",
     "to": "now"
   },
+  "timepicker": {},
   "timezone": "browser",
   "title": "Analiza Techniczna Licznika (V1.5)",
   "uid": "meter-tech-analysis",
-  "version": 170
+  "version": 43
 }
