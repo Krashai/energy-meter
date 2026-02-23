@@ -247,6 +247,15 @@ System automatycznie monitoruje własną pracę oraz stabilność połączeń. W
 
 ## Changelog
 
+### [1.7.0] - 2026-02-23
+#### Dodano
+- **Asymetryczny Layout Diagnostyczny**: Całkowita reorganizacja dashboardu Grafana na układ "Asymmetric Engine", grupujący powiązane korelacje (Moc/Balans, U/I, P/Q/S) dla lepszej czytelności inżynierskiej.
+- **Sekcja Diagnostyki Zaawansowanej**: Nowe panele do analizy historycznej asymetrii napięć/prądów oraz korelacji THD względem obciążenia (Mocy).
+- **Industrial High-Tech Styling**: Wdrożono nowy, przezroczysty design paneli ("Glassmorphism") oraz profesjonalny nagłówek "Engineering Terminal" z animowaną sygnalizacją stanu Live.
+- **Pasy Tolerancji (Threshold Areas)**: Wszystkie wykresy trendów zyskały dynamiczne tła kolorystyczne (Zielony/Żółty/Czerwony) zgodne z normami energetycznymi i limitami mocy.
+- **Ujednolicona Kolorystyka Faz**: Wprowadzono stałe standardy kolorystyczne (L1-Żółty, L2-Zielony, L3-Fioletowy) we wszystkich wizualizacjach systemu.
+- **Generator Danych Diagnostycznych**: Zaktualizowano procedury generowania danych testowych o zaawansowane parametry (P, Q, S, THD, Asymetria) oraz scenariusze awaryjne (np. błędy inwertera).
+
 ### [1.6.0] - 2026-02-20
 #### Dodano
 - **Zaawansowany Dashboard Inżynierski**: Nowy ekran analityczny w Grafanie zoptymalizowany pod kątem diagnostyki technicznej (V, I, P, Q, S, PF, THD, F).
