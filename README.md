@@ -251,6 +251,7 @@ System automatycznie monitoruje własną pracę oraz stabilność połączeń. W
 #### Fixed
 - **PAC3200 Modbus Mapping**: Corrected all register addresses for instantaneous measurements and energy counters to match official Siemens documentation (fixing critical offsets for Power, THD, and Asymmetry).
 - **Power Quality Data**: Fixed mapping for THD (Total Harmonic Distortion) and Asymmetry values which were previously reading from incorrect memory areas.
+- **Circular Imports**: Fixed `ImportError` on Linux/ARM systems by removing problematic imports from `__init__.py` files in `modbus` and `loops` packages.
 #### Changed
 - **Modbus Polling Optimization**: Refactored communication to perform a single bulk read of 74 registers (range 1-74) instead of multiple fragmented requests, significantly reducing network overhead and improving cycle stability.
 #### Added
