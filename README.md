@@ -247,6 +247,16 @@ System automatycznie monitoruje własną pracę oraz stabilność połączeń. W
 
 ## Changelog
 
+### [1.8.0] - 2026-02-26
+#### Fixed
+- **PAC3200 Modbus Mapping**: Corrected all register addresses for instantaneous measurements and energy counters to match official Siemens documentation (fixing critical offsets for Power, THD, and Asymmetry).
+- **Power Quality Data**: Fixed mapping for THD (Total Harmonic Distortion) and Asymmetry values which were previously reading from incorrect memory areas.
+#### Changed
+- **Modbus Polling Optimization**: Refactored communication to perform a single bulk read of 74 registers (range 1-74) instead of multiple fragmented requests, significantly reducing network overhead and improving cycle stability.
+#### Added
+- **Verification Tool**: Added `scripts/verify_meter_data.py` for automated on-site validation of PAC3200 readings.
+- **Unit Testing**: Updated test suites to verify the new single-block decoding logic.
+
 ### [1.7.0] - 2026-02-23
 #### Dodano
 - **Asymetryczny Layout Diagnostyczny**: Całkowita reorganizacja dashboardu Grafana na układ "Asymmetric Engine", grupujący powiązane korelacje (Moc/Balans, U/I, P/Q/S) dla lepszej czytelności inżynierskiej.
