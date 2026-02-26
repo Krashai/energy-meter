@@ -46,7 +46,7 @@ class PAC3200Registers:
     """
 
     # =========================================================================
-    # INSTANTANEOUS VALUES (for Power Guard - fast reading)
+    # INSTANTANEOUS VALUES (BLOK 1 - for Power Guard and Quality Analysis)
     # =========================================================================
 
     # Voltage (Line to Neutral)
@@ -64,59 +64,60 @@ class PAC3200Registers:
     CURRENT_L2 = RegisterDef(15, 2, RegisterType.FLOAT32, "A", "Current L2")
     CURRENT_L3 = RegisterDef(17, 2, RegisterType.FLOAT32, "A", "Current L3")
 
-    # Apparent Power
+    # Apparent Power (Phase)
     APPARENT_POWER_L1 = RegisterDef(19, 2, RegisterType.FLOAT32, "VA", "Apparent Power L1")
     APPARENT_POWER_L2 = RegisterDef(21, 2, RegisterType.FLOAT32, "VA", "Apparent Power L2")
     APPARENT_POWER_L3 = RegisterDef(23, 2, RegisterType.FLOAT32, "VA", "Apparent Power L3")
-    APPARENT_POWER_TOTAL = RegisterDef(25, 2, RegisterType.FLOAT32, "VA", "Total Apparent Power")
 
-    # Active Power (CRITICAL for Power Guard)
-    ACTIVE_POWER_L1 = RegisterDef(27, 2, RegisterType.FLOAT32, "W", "Active Power L1")
-    ACTIVE_POWER_L2 = RegisterDef(29, 2, RegisterType.FLOAT32, "W", "Active Power L2")
-    ACTIVE_POWER_L3 = RegisterDef(31, 2, RegisterType.FLOAT32, "W", "Active Power L3")
-    ACTIVE_POWER_TOTAL = RegisterDef(33, 2, RegisterType.FLOAT32, "W", "Total Active Power")
+    # Active Power (Phase)
+    ACTIVE_POWER_L1 = RegisterDef(25, 2, RegisterType.FLOAT32, "W", "Active Power L1")
+    ACTIVE_POWER_L2 = RegisterDef(27, 2, RegisterType.FLOAT32, "W", "Active Power L2")
+    ACTIVE_POWER_L3 = RegisterDef(29, 2, RegisterType.FLOAT32, "W", "Active Power L3")
 
-    # Reactive Power
-    REACTIVE_POWER_L1 = RegisterDef(35, 2, RegisterType.FLOAT32, "var", "Reactive Power L1")
-    REACTIVE_POWER_L2 = RegisterDef(37, 2, RegisterType.FLOAT32, "var", "Reactive Power L2")
-    REACTIVE_POWER_L3 = RegisterDef(39, 2, RegisterType.FLOAT32, "var", "Reactive Power L3")
-    REACTIVE_POWER_TOTAL = RegisterDef(41, 2, RegisterType.FLOAT32, "var", "Total Reactive Power")
+    # Reactive Power (Phase)
+    REACTIVE_POWER_L1 = RegisterDef(31, 2, RegisterType.FLOAT32, "var", "Reactive Power L1")
+    REACTIVE_POWER_L2 = RegisterDef(33, 2, RegisterType.FLOAT32, "var", "Reactive Power L2")
+    REACTIVE_POWER_L3 = RegisterDef(35, 2, RegisterType.FLOAT32, "var", "Reactive Power L3")
 
-    # Power Factor
-    POWER_FACTOR_L1 = RegisterDef(43, 2, RegisterType.FLOAT32, "", "Power Factor L1")
-    POWER_FACTOR_L2 = RegisterDef(45, 2, RegisterType.FLOAT32, "", "Power Factor L2")
-    POWER_FACTOR_L3 = RegisterDef(47, 2, RegisterType.FLOAT32, "", "Power Factor L3")
-    POWER_FACTOR_TOTAL = RegisterDef(49, 2, RegisterType.FLOAT32, "", "Total Power Factor")
+    # Power Factor (Phase)
+    POWER_FACTOR_L1 = RegisterDef(37, 2, RegisterType.FLOAT32, "", "Power Factor L1")
+    POWER_FACTOR_L2 = RegisterDef(39, 2, RegisterType.FLOAT32, "", "Power Factor L2")
+    POWER_FACTOR_L3 = RegisterDef(41, 2, RegisterType.FLOAT32, "", "Power Factor L3")
+
+    # THD Voltage (THDu)
+    THD_VOLTAGE_L1_N = RegisterDef(43, 2, RegisterType.FLOAT32, "%", "THD Voltage L1-N")
+    THD_VOLTAGE_L2_N = RegisterDef(45, 2, RegisterType.FLOAT32, "%", "THD Voltage L2-N")
+    THD_VOLTAGE_L3_N = RegisterDef(47, 2, RegisterType.FLOAT32, "%", "THD Voltage L3-N")
+
+    # THD Current (THDi)
+    THD_CURRENT_L1 = RegisterDef(49, 2, RegisterType.FLOAT32, "%", "THD Current L1")
+    THD_CURRENT_L2 = RegisterDef(51, 2, RegisterType.FLOAT32, "%", "THD Current L2")
+    THD_CURRENT_L3 = RegisterDef(53, 2, RegisterType.FLOAT32, "%", "THD Current L3")
 
     # Frequency
-    FREQUENCY = RegisterDef(51, 2, RegisterType.FLOAT32, "Hz", "Frequency")
+    FREQUENCY = RegisterDef(55, 2, RegisterType.FLOAT32, "Hz", "Frequency")
 
     # Average values
-    VOLTAGE_AVG_LL = RegisterDef(53, 2, RegisterType.FLOAT32, "V", "Average Voltage L-L")
-    VOLTAGE_AVG_LN = RegisterDef(55, 2, RegisterType.FLOAT32, "V", "Average Voltage L-N")
-    CURRENT_AVG = RegisterDef(57, 2, RegisterType.FLOAT32, "A", "Average Current")
+    VOLTAGE_AVG_LL = RegisterDef(57, 2, RegisterType.FLOAT32, "V", "Average Voltage L-L")
+    VOLTAGE_AVG_LN = RegisterDef(59, 2, RegisterType.FLOAT32, "V", "Average Voltage L-N")
+    CURRENT_AVG = RegisterDef(61, 2, RegisterType.FLOAT32, "A", "Average Current")
+
+    # Total Values (CRITICAL for Power Guard)
+    APPARENT_POWER_TOTAL = RegisterDef(63, 2, RegisterType.FLOAT32, "VA", "Total Apparent Power")
+    ACTIVE_POWER_TOTAL = RegisterDef(65, 2, RegisterType.FLOAT32, "W", "Total Active Power")
+    REACTIVE_POWER_TOTAL = RegisterDef(67, 2, RegisterType.FLOAT32, "var", "Total Reactive Power")
+    POWER_FACTOR_TOTAL = RegisterDef(69, 2, RegisterType.FLOAT32, "", "Total Power Factor")
 
     # Asymmetry
-    VOLTAGE_ASYMMETRY = RegisterDef(61, 2, RegisterType.FLOAT32, "%", "Voltage Asymmetry")
-    CURRENT_ASYMMETRY = RegisterDef(63, 2, RegisterType.FLOAT32, "%", "Current Asymmetry")
-
-    # THD (Total Harmonic Distortion)
-    THD_VOLTAGE_L1_N = RegisterDef(143, 2, RegisterType.FLOAT32, "%", "THD Voltage L1-N")
-    THD_VOLTAGE_L2_N = RegisterDef(145, 2, RegisterType.FLOAT32, "%", "THD Voltage L2-N")
-    THD_VOLTAGE_L3_N = RegisterDef(147, 2, RegisterType.FLOAT32, "%", "THD Voltage L3-N")
-    THD_CURRENT_L1 = RegisterDef(149, 2, RegisterType.FLOAT32, "%", "THD Current L1")
-    THD_CURRENT_L2 = RegisterDef(151, 2, RegisterType.FLOAT32, "%", "THD Current L2")
-    THD_CURRENT_L3 = RegisterDef(153, 2, RegisterType.FLOAT32, "%", "THD Current L3")
+    VOLTAGE_ASYMMETRY = RegisterDef(71, 2, RegisterType.FLOAT32, "%", "Voltage Asymmetry")
+    CURRENT_ASYMMETRY = RegisterDef(73, 2, RegisterType.FLOAT32, "%", "Current Asymmetry")
 
     # =========================================================================
-    # ENERGY COUNTERS (for Archiving - billing data)
+    # ENERGY COUNTERS (BLOK 5 - for Archiving)
     # =========================================================================
 
     # Active Energy Import (consumed from grid)
     ACTIVE_ENERGY_IMPORT = RegisterDef(801, 4, RegisterType.FLOAT64, "Wh", "Active Energy Import")
-
-    # Active Energy Export (fed to grid)
-    ACTIVE_ENERGY_EXPORT = RegisterDef(809, 4, RegisterType.FLOAT64, "Wh", "Active Energy Export")
 
     # Reactive Energy Inductive (lagging)
     REACTIVE_ENERGY_INDUCTIVE = RegisterDef(
@@ -126,14 +127,6 @@ class PAC3200Registers:
     # Reactive Energy Capacitive (leading)
     REACTIVE_ENERGY_CAPACITIVE = RegisterDef(
         825, 4, RegisterType.FLOAT64, "varh", "Reactive Energy Capacitive"
-    )
-
-    # Apparent Energy
-    APPARENT_ENERGY_IMPORT = RegisterDef(
-        833, 4, RegisterType.FLOAT64, "VAh", "Apparent Energy Import"
-    )
-    APPARENT_ENERGY_EXPORT = RegisterDef(
-        841, 4, RegisterType.FLOAT64, "VAh", "Apparent Energy Export"
     )
 
     # =========================================================================
@@ -146,20 +139,12 @@ class PAC3200Registers:
         return [cls.ACTIVE_POWER_TOTAL]
 
     @classmethod
-    def get_bulk_instant_block1(cls) -> tuple[int, int]:
+    def get_bulk_instant_block(cls) -> tuple[int, int]:
         """
-        Block 1: Basic measurements (Voltage, Current, Power, PF, Frequency, Avg, Asymmetry).
-        Address 1 to 64.
+        Block 1: All basic measurements (Voltage, Current, Power, PF, Frequency, Avg, Asymmetry, THD).
+        Address 1 to 73. Total count is 74 registers.
         """
-        return (1, 64)
-
-    @classmethod
-    def get_bulk_instant_block2(cls) -> tuple[int, int]:
-        """
-        Block 2: THD values.
-        Address 143 to 154.
-        """
-        return (143, 12)
+        return (1, 74)
 
     @classmethod
     def get_archiver_registers(cls) -> list[RegisterDef]:
@@ -180,7 +165,9 @@ class PAC3200Registers:
             cls.ACTIVE_POWER_L1, cls.ACTIVE_POWER_L2, cls.ACTIVE_POWER_L3, cls.ACTIVE_POWER_TOTAL,
             cls.REACTIVE_POWER_L1, cls.REACTIVE_POWER_L2, cls.REACTIVE_POWER_L3, cls.REACTIVE_POWER_TOTAL,
             cls.POWER_FACTOR_L1, cls.POWER_FACTOR_L2, cls.POWER_FACTOR_L3, cls.POWER_FACTOR_TOTAL,
-            cls.FREQUENCY,
+            cls.FREQUENCY, cls.VOLTAGE_ASYMMETRY, cls.CURRENT_ASYMMETRY,
+            cls.THD_VOLTAGE_L1_N, cls.THD_VOLTAGE_L2_N, cls.THD_VOLTAGE_L3_N,
+            cls.THD_CURRENT_L1, cls.THD_CURRENT_L2, cls.THD_CURRENT_L3,
         ]
 
 

@@ -38,8 +38,8 @@ async def test_read_power_reading_full_decoding(mock_meter: MeterConfig) -> None
     """
     client = ModbusClient(mock_meter)
 
-    # --- Mock Block 1 (Addresses 1-64, 64 registers / 32 floats) ---
-    block1_regs = [0] * 64
+    # --- Mock Block (Addresses 1-74, 74 registers / 37 floats) ---
+    block_regs = [0] * 74
 
     def set_val(regs: list[int], block_start: int, target_addr: int, val: float) -> None:
         idx = target_addr - block_start
@@ -47,26 +47,21 @@ async def test_read_power_reading_full_decoding(mock_meter: MeterConfig) -> None
         regs[idx] = encoded[0]
         regs[idx + 1] = encoded[1]
 
-    addr1, _ = PAC3200Registers.get_bulk_instant_block1()
+    addr, count = PAC3200Registers.get_bulk_instant_block()
 
-    # Fill some test values in Block 1
-    set_val(block1_regs, addr1, PAC3200Registers.VOLTAGE_L1_N.address, 230.5)
-    set_val(block1_regs, addr1, PAC3200Registers.CURRENT_L1.address, 10.2)
-    set_val(block1_regs, addr1, PAC3200Registers.ACTIVE_POWER_TOTAL.address, 5000.0)  # 5kW
-    set_val(block1_regs, addr1, PAC3200Registers.POWER_FACTOR_TOTAL.address, 0.95)
-    set_val(block1_regs, addr1, PAC3200Registers.FREQUENCY.address, 50.02)
-    set_val(block1_regs, addr1, PAC3200Registers.VOLTAGE_ASYMMETRY.address, 0.4)
-
-    # --- Mock Block 2 (Addresses 143-154, 12 registers / 6 floats) ---
-    block2_regs = [0] * 12
-    addr2, _ = PAC3200Registers.get_bulk_instant_block2()
-
-    set_val(block2_regs, addr2, PAC3200Registers.THD_VOLTAGE_L1_N.address, 1.5)
-    set_val(block2_regs, addr2, PAC3200Registers.THD_CURRENT_L1.address, 3.2)
+    # Fill some test values in the block
+    set_val(block_regs, addr, PAC3200Registers.VOLTAGE_L1_N.address, 230.5)
+    set_val(block_regs, addr, PAC3200Registers.CURRENT_L1.address, 10.2)
+    set_val(block_regs, addr, PAC3200Registers.ACTIVE_POWER_TOTAL.address, 5000.0)  # 5kW
+    set_val(block_regs, addr, PAC3200Registers.POWER_FACTOR_TOTAL.address, 0.95)
+    set_val(block_regs, addr, PAC3200Registers.FREQUENCY.address, 50.02)
+    set_val(block_regs, addr, PAC3200Registers.VOLTAGE_ASYMMETRY.address, 0.4)
+    set_val(block_regs, addr, PAC3200Registers.THD_VOLTAGE_L1_N.address, 1.5)
+    set_val(block_regs, addr, PAC3200Registers.THD_CURRENT_L1.address, 3.2)
 
     # Mock the _read_registers_with_retry method
     client._read_registers_with_retry = AsyncMock()  # type: ignore
-    client._read_registers_with_retry.side_effect = [block1_regs, block2_regs]
+    client._read_registers_with_retry.return_value = block_regs
 
     # Execute decoding
     reading = await client.read_power_reading_full()
@@ -83,10 +78,8 @@ async def test_read_power_reading_full_decoding(mock_meter: MeterConfig) -> None
     assert reading.thd_voltage_l1 == pytest.approx(1.5)
     assert reading.thd_current_l1 == pytest.approx(3.2)
 
-    # Verify mock calls
-    assert client._read_registers_with_retry.call_count == 2
-    client._read_registers_with_retry.assert_any_call(1, 64)
-    client._read_registers_with_retry.assert_any_call(143, 12)
+    # Verify mock call
+    client._read_registers_with_retry.assert_called_once_with(1, 74)
 
 
 @pytest.mark.asyncio

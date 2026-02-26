@@ -255,26 +255,28 @@ class ModbusClient:
 
     async def read_power_reading_full(self) -> PowerReading:
         """
-        Read full electrical profile using bulk register reads.
+        Read full electrical profile using a single bulk register read.
 
-        Optimized to perform 2 large reads instead of 40+ small ones.
+        Optimized to perform 1 large read (Block 1: 1-74) instead of multiple small ones.
+        Covers: Voltages, Currents, Powers, PF, THD, Frequency, Avg, and Asymmetry.
         """
         from datetime import datetime, timezone
 
-        # Block 1: Addresses 1-64 (Basic measurements + Asymmetry)
-        addr1, count1 = PAC3200Registers.get_bulk_instant_block1()
-        regs1 = await self._read_registers_with_retry(addr1, count1)
+        # Block 1: Addresses 1-74 (Basic measurements + THD + Asymmetry)
+        addr, count = PAC3200Registers.get_bulk_instant_block()
+        regs = await self._read_registers_with_retry(addr, count)
 
-        # Block 2: Addresses 143-154 (THD values)
-        addr2, count2 = PAC3200Registers.get_bulk_instant_block2()
-        regs2 = await self._read_registers_with_retry(addr2, count2)
-
-        def get_val(regs, block_start, target_addr):
-            idx = target_addr - block_start
+        def get_val(target_addr):
+            # Index in 'regs' list (which starts at 'addr')
+            # target_addr is the 1-based register address from RegisterDef
+            idx = target_addr - addr
+            if idx < 0 or idx + 1 >= len(regs):
+                logger.error(f"register_index_out_of_bounds: addr={target_addr}, block_start={addr}, regs_len={len(regs)}")
+                return 0.0
             return self._decode_float32_be(regs[idx:idx+2])
 
         # Map registers to model (Block 1)
-        active_power_total_w = get_val(regs1, addr1, PAC3200Registers.ACTIVE_POWER_TOTAL.address)
+        active_power_total_w = get_val(PAC3200Registers.ACTIVE_POWER_TOTAL.address)
 
         return PowerReading(
             meter_id=self.meter.id,
@@ -282,52 +284,51 @@ class ModbusClient:
             timestamp=datetime.now(timezone.utc),
             active_power_kw=active_power_total_w / 1000.0,
 
-            voltage_l1_n=get_val(regs1, addr1, PAC3200Registers.VOLTAGE_L1_N.address),
-            voltage_l2_n=get_val(regs1, addr1, PAC3200Registers.VOLTAGE_L2_N.address),
-            voltage_l3_n=get_val(regs1, addr1, PAC3200Registers.VOLTAGE_L3_N.address),
-            voltage_l1_l2=get_val(regs1, addr1, PAC3200Registers.VOLTAGE_L1_L2.address),
-            voltage_l2_l3=get_val(regs1, addr1, PAC3200Registers.VOLTAGE_L2_L3.address),
-            voltage_l3_l1=get_val(regs1, addr1, PAC3200Registers.VOLTAGE_L3_L1.address),
+            voltage_l1_n=get_val(PAC3200Registers.VOLTAGE_L1_N.address),
+            voltage_l2_n=get_val(PAC3200Registers.VOLTAGE_L2_N.address),
+            voltage_l3_n=get_val(PAC3200Registers.VOLTAGE_L3_N.address),
+            voltage_l1_l2=get_val(PAC3200Registers.VOLTAGE_L1_L2.address),
+            voltage_l2_l3=get_val(PAC3200Registers.VOLTAGE_L2_L3.address),
+            voltage_l3_l1=get_val(PAC3200Registers.VOLTAGE_L3_L1.address),
 
-            current_l1=get_val(regs1, addr1, PAC3200Registers.CURRENT_L1.address),
-            current_l2=get_val(regs1, addr1, PAC3200Registers.CURRENT_L2.address),
-            current_l3=get_val(regs1, addr1, PAC3200Registers.CURRENT_L3.address),
+            current_l1=get_val(PAC3200Registers.CURRENT_L1.address),
+            current_l2=get_val(PAC3200Registers.CURRENT_L2.address),
+            current_l3=get_val(PAC3200Registers.CURRENT_L3.address),
 
-            active_power_l1_kw=get_val(regs1, addr1, PAC3200Registers.ACTIVE_POWER_L1.address) / 1000.0,
-            active_power_l2_kw=get_val(regs1, addr1, PAC3200Registers.ACTIVE_POWER_L2.address) / 1000.0,
-            active_power_l3_kw=get_val(regs1, addr1, PAC3200Registers.ACTIVE_POWER_L3.address) / 1000.0,
+            active_power_l1_kw=get_val(PAC3200Registers.ACTIVE_POWER_L1.address) / 1000.0,
+            active_power_l2_kw=get_val(PAC3200Registers.ACTIVE_POWER_L2.address) / 1000.0,
+            active_power_l3_kw=get_val(PAC3200Registers.ACTIVE_POWER_L3.address) / 1000.0,
 
-            reactive_power_l1_kvar=get_val(regs1, addr1, PAC3200Registers.REACTIVE_POWER_L1.address) / 1000.0,
-            reactive_power_l2_kvar=get_val(regs1, addr1, PAC3200Registers.REACTIVE_POWER_L2.address) / 1000.0,
-            reactive_power_l3_kvar=get_val(regs1, addr1, PAC3200Registers.REACTIVE_POWER_L3.address) / 1000.0,
-            reactive_power_total_kvar=get_val(regs1, addr1, PAC3200Registers.REACTIVE_POWER_TOTAL.address) / 1000.0,
+            reactive_power_l1_kvar=get_val(PAC3200Registers.REACTIVE_POWER_L1.address) / 1000.0,
+            reactive_power_l2_kvar=get_val(PAC3200Registers.REACTIVE_POWER_L2.address) / 1000.0,
+            reactive_power_l3_kvar=get_val(PAC3200Registers.REACTIVE_POWER_L3.address) / 1000.0,
+            reactive_power_total_kvar=get_val(PAC3200Registers.REACTIVE_POWER_TOTAL.address) / 1000.0,
 
-            apparent_power_l1_kva=get_val(regs1, addr1, PAC3200Registers.APPARENT_POWER_L1.address) / 1000.0,
-            apparent_power_l2_kva=get_val(regs1, addr1, PAC3200Registers.APPARENT_POWER_L2.address) / 1000.0,
-            apparent_power_l3_kva=get_val(regs1, addr1, PAC3200Registers.APPARENT_POWER_L3.address) / 1000.0,
-            apparent_power_total_kva=get_val(regs1, addr1, PAC3200Registers.APPARENT_POWER_TOTAL.address) / 1000.0,
+            apparent_power_l1_kva=get_val(PAC3200Registers.APPARENT_POWER_L1.address) / 1000.0,
+            apparent_power_l2_kva=get_val(PAC3200Registers.APPARENT_POWER_L2.address) / 1000.0,
+            apparent_power_l3_kva=get_val(PAC3200Registers.APPARENT_POWER_L3.address) / 1000.0,
+            apparent_power_total_kva=get_val(PAC3200Registers.APPARENT_POWER_TOTAL.address) / 1000.0,
 
-            power_factor_l1=get_val(regs1, addr1, PAC3200Registers.POWER_FACTOR_L1.address),
-            power_factor_l2=get_val(regs1, addr1, PAC3200Registers.POWER_FACTOR_L2.address),
-            power_factor_l3=get_val(regs1, addr1, PAC3200Registers.POWER_FACTOR_L3.address),
-            power_factor_total=get_val(regs1, addr1, PAC3200Registers.POWER_FACTOR_TOTAL.address),
+            power_factor_l1=get_val(PAC3200Registers.POWER_FACTOR_L1.address),
+            power_factor_l2=get_val(PAC3200Registers.POWER_FACTOR_L2.address),
+            power_factor_l3=get_val(PAC3200Registers.POWER_FACTOR_L3.address),
+            power_factor_total=get_val(PAC3200Registers.POWER_FACTOR_TOTAL.address),
 
-            frequency_hz=get_val(regs1, addr1, PAC3200Registers.FREQUENCY.address),
+            frequency_hz=get_val(PAC3200Registers.FREQUENCY.address),
 
-            voltage_avg_ll=get_val(regs1, addr1, PAC3200Registers.VOLTAGE_AVG_LL.address),
-            voltage_avg_ln=get_val(regs1, addr1, PAC3200Registers.VOLTAGE_AVG_LN.address),
-            current_avg=get_val(regs1, addr1, PAC3200Registers.CURRENT_AVG.address),
+            voltage_avg_ll=get_val(PAC3200Registers.VOLTAGE_AVG_LL.address),
+            voltage_avg_ln=get_val(PAC3200Registers.VOLTAGE_AVG_LN.address),
+            current_avg=get_val(PAC3200Registers.CURRENT_AVG.address),
 
-            voltage_asymmetry=get_val(regs1, addr1, PAC3200Registers.VOLTAGE_ASYMMETRY.address),
-            current_asymmetry=get_val(regs1, addr1, PAC3200Registers.CURRENT_ASYMMETRY.address),
+            voltage_asymmetry=get_val(PAC3200Registers.VOLTAGE_ASYMMETRY.address),
+            current_asymmetry=get_val(PAC3200Registers.CURRENT_ASYMMETRY.address),
 
-            # THD (Block 2)
-            thd_voltage_l1=get_val(regs2, addr2, PAC3200Registers.THD_VOLTAGE_L1_N.address),
-            thd_voltage_l2=get_val(regs2, addr2, PAC3200Registers.THD_VOLTAGE_L2_N.address),
-            thd_voltage_l3=get_val(regs2, addr2, PAC3200Registers.THD_VOLTAGE_L3_N.address),
-            thd_current_l1=get_val(regs2, addr2, PAC3200Registers.THD_CURRENT_L1.address),
-            thd_current_l2=get_val(regs2, addr2, PAC3200Registers.THD_CURRENT_L2.address),
-            thd_current_l3=get_val(regs2, addr2, PAC3200Registers.THD_CURRENT_L3.address),
+            thd_voltage_l1=get_val(PAC3200Registers.THD_VOLTAGE_L1_N.address),
+            thd_voltage_l2=get_val(PAC3200Registers.THD_VOLTAGE_L2_N.address),
+            thd_voltage_l3=get_val(PAC3200Registers.THD_VOLTAGE_L3_N.address),
+            thd_current_l1=get_val(PAC3200Registers.THD_CURRENT_L1.address),
+            thd_current_l2=get_val(PAC3200Registers.THD_CURRENT_L2.address),
+            thd_current_l3=get_val(PAC3200Registers.THD_CURRENT_L3.address),
         )
 
     async def read_power_reading(self) -> PowerReading:
