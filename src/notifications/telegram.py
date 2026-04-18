@@ -31,9 +31,12 @@ async def send_telegram_alert(alert: AlertEvent) -> bool:
     try:
         bot = Bot(token=settings.telegram.bot_token)
         
-        # Format message with emoji and structured layout
         emoji = "⚠️" if alert.alert_type.value == "WARNING" else "🚨"
-        
+        remaining = alert.time_remaining_seconds
+        remaining_str = (
+            f"{remaining // 60}m {remaining % 60}s" if remaining is not None else "N/A"
+        )
+
         message = f"""
 {emoji} *POWER GUARD {alert.alert_type.value}*
 
@@ -44,7 +47,7 @@ async def send_telegram_alert(alert: AlertEvent) -> bool:
 ├ Moc aktualna: *{alert.current_power_kw:.1f} kW*
 ├ Prognoza: *{alert.forecast_energy_kwh:.2f} kWh*
 ├ Limit: *{alert.contracted_limit_kw:.1f} kW*
-└ Do końca okna: *{alert.time_remaining_seconds // 60}m {alert.time_remaining_seconds % 60}s*
+└ Do końca okna: *{remaining_str}*
 
 ❗ _Wymagana reakcja!_
 """

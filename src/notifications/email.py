@@ -47,6 +47,11 @@ async def send_email_alert(
         message["To"] = ", ".join(to_addresses)
         message["Subject"] = f"[POWER GUARD {alert.alert_type.value}] {alert.meter_name}"
         
+        remaining = alert.time_remaining_seconds
+        remaining_str = (
+            f"{remaining // 60} min {remaining % 60} s" if remaining is not None else "N/A"
+        )
+
         # Plain text body
         body = f"""
 POWER GUARD ALERT - {alert.alert_type.value}
@@ -59,7 +64,7 @@ Moc aktualna: {alert.current_power_kw:.1f} kW
 Prognoza energii: {alert.forecast_energy_kwh:.2f} kWh
 Limit umowny: {alert.contracted_limit_kw:.1f} kW
 
-Czas do końca okna rozliczeniowego: {alert.time_remaining_seconds // 60} min {alert.time_remaining_seconds % 60} s
+Czas do końca okna rozliczeniowego: {remaining_str}
 
 {'!' * 50}
 WYMAGANA NATYCHMIASTOWA REAKCJA!
@@ -128,7 +133,7 @@ Wiadomość wygenerowana automatycznie przez Energy Monitor.
         
         <div class="meter-info">
             <span class="value-label">Czas do końca okna:</span>
-            <span class="value">{alert.time_remaining_seconds // 60} min {alert.time_remaining_seconds % 60} s</span>
+            <span class="value">{remaining_str}</span>
         </div>
         
         <hr>
