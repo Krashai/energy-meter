@@ -105,6 +105,19 @@ class MeterRepository:
             logger.info("meter_added", meter_id=row["id"], name=row["name"], ip=row["ip_address"])
             return MeterConfig.model_validate(dict(row))
 
+    # Columns allowed to be updated via update_meter. Any key outside this
+    # set is silently dropped — defense-in-depth against accidental exposure
+    # if the Pydantic schema ever widens or an attacker crafts extra fields.
+    _UPDATABLE_METER_COLUMNS = frozenset({
+        "name",
+        "ip_address",
+        "location",
+        "contracted_power_kw",
+        "modbus_unit_id",
+        "modbus_port",
+        "is_active",
+    })
+
     async def update_meter(self, meter_id: int, meter_data: 'MeterUpdate') -> MeterConfig | None:
         """Update an existing meter configuration."""
         # Get current data
@@ -112,8 +125,11 @@ class MeterRepository:
         if not current:
             return None
 
-        # Build update query dynamically for provided fields
-        update_data = meter_data.model_dump(exclude_unset=True)
+        # Build update query dynamically for provided fields, filtered by allowlist
+        raw_data = meter_data.model_dump(exclude_unset=True)
+        update_data = {
+            k: v for k, v in raw_data.items() if k in self._UPDATABLE_METER_COLUMNS
+        }
         if not update_data:
             return current
 
@@ -261,7 +277,8 @@ class MeasurementRepository:
     async def calculate_energy_in_window(self, meter_id: int, window_start: datetime) -> float:
         now = datetime.now(timezone.utc)
         readings = await self.get_power_readings_in_window(meter_id, window_start, now)
-        if not readings: return 0.0
+        if not readings:
+            return 0.0
         if len(readings) < 2:
             return readings[-1].active_power_kw * (now - window_start).total_seconds() / 3600
 
@@ -297,15 +314,25 @@ class AlertRepository:
                                        alert.forecast_energy_kwh, alert.contracted_limit_kw, alert.time_remaining_seconds,
                                        alert.alert_type.value, alert.notified_email, alert.notified_telegram)
 
-    async def update_notification_status(self, alert_id: int, email: bool = False, telegram: bool = False) -> None:
+    async def update_notification_status(
+        self,
+        alert_id: int,
+        notified_email: bool = False,
+        notified_telegram: bool = False,
+    ) -> None:
         query = "UPDATE power_guard_alerts SET notified_email = $2, notified_telegram = $3 WHERE id = $1"
         async with self.pool.acquire() as conn:
-            await conn.execute(query, alert_id, email, telegram)
+            await conn.execute(query, alert_id, notified_email, notified_telegram)
 
-    async def check_recent_alert_exists(self, meter_id: int, alert_type: AlertType, minutes: int = 5) -> bool:
+    async def check_recent_alert_exists(
+        self,
+        meter_id: int,
+        alert_type: AlertType,
+        within_minutes: int = 5,
+    ) -> bool:
         query = "SELECT EXISTS(SELECT 1 FROM power_guard_alerts WHERE meter_id = $1 AND alert_type = $2 AND time > NOW() - INTERVAL '1 minute' * $3)"
         async with self.pool.acquire() as conn:
-            return await conn.fetchval(query, meter_id, alert_type.value, minutes)
+            return await conn.fetchval(query, meter_id, alert_type.value, within_minutes)
 
 
 class SettingsRepository:
@@ -378,8 +405,16 @@ class ReportRepository:
     def __init__(self, pool: Pool):
         self.pool = pool
 
-    async def generate_report(self, meter_ids: list[int], date_from: datetime, date_to: datetime, granularity: str, rate: float) -> dict:
-        if not meter_ids: return None
+    async def generate_report(
+        self,
+        meter_ids: list[int],
+        date_from: datetime,
+        date_to: datetime,
+        granularity: str,
+        rate: float,
+    ) -> dict | None:
+        if not meter_ids:
+            return None
         intervals = {
             "15m": timedelta(minutes=15),
             "1h": timedelta(hours=1),

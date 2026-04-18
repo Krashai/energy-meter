@@ -4,7 +4,9 @@ Web API for Energy Monitor configuration.
 Provides RESTful endpoints for managing meter configurations.
 """
 
-from fastapi import FastAPI, Depends, HTTPException, Response, status
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Depends, HTTPException, Query, Response, status
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse, StreamingResponse
 from fastapi.security import OAuth2PasswordRequestForm
@@ -27,10 +29,20 @@ from src.web.deps import get_user_repo, get_current_user
 
 logger = get_logger(__name__)
 
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Application lifespan - startup/shutdown hooks."""
+    logger.info("api_startup")
+    yield
+    logger.info("api_shutdown")
+
+
 app = FastAPI(
     title="Energy Monitor API",
     description="API for configuring and managing energy meters.",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 # Mount static files
@@ -66,12 +78,6 @@ def get_group_repo(pool: Pool = Depends(get_pool)) -> GroupRepository:
 def get_event_repo(pool: Pool = Depends(get_pool)) -> EventRepository:
     """Dependency injection for EventRepository."""
     return EventRepository(pool)
-
-
-@app.on_event("startup")
-async def startup_event():
-    """Log API startup."""
-    logger.info("api_startup")
 
 
 # --- Authentication Endpoints ---
@@ -400,7 +406,7 @@ async def update_settings(
     tags=["System Logs"],
 )
 async def get_recent_events(
-    limit: int = 100,
+    limit: int = Query(default=100, ge=1, le=500),
     repo: EventRepository = Depends(get_event_repo)
 ):
     """Retrieve the most recent system log entries and device alerts."""

@@ -207,13 +207,21 @@ class AlertEvent(BaseModel):
     def format_message(self) -> str:
         """Format alert as human-readable message."""
         emoji = "⚠️" if self.alert_type == AlertType.WARNING else "🚨"
+        if self.time_remaining_seconds is not None:
+            time_line = (
+                f"Czas do końca okna: "
+                f"{self.time_remaining_seconds // 60} min "
+                f"{self.time_remaining_seconds % 60} s\n"
+            )
+        else:
+            time_line = ""
         return (
             f"{emoji} POWER GUARD {self.alert_type.value}\n\n"
             f"Licznik: {self.meter_name}\n"
             f"Moc aktualna: {self.current_power_kw:.1f} kW\n"
             f"Prognoza energii: {self.forecast_energy_kwh:.2f} kWh\n"
             f"Limit umowny: {self.contracted_limit_kw:.1f} kW\n"
-            f"Czas do końca okna: {self.time_remaining_seconds // 60} min {self.time_remaining_seconds % 60} s\n"
+            f"{time_line}"
             f"\nCzas: {self.time.strftime('%Y-%m-%d %H:%M:%S')}"
         )
 

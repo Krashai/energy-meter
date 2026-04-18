@@ -293,7 +293,7 @@ async def power_guard_loop(pool: Pool) -> None:
             )
 
         except Exception as e:
-            logger.error("power_guard_loop_error", error=str(e))
+            logger.error("power_guard_loop_error", error=str(e), exc_info=True)
 
         # Calculate sleep time to maintain consistent interval
         elapsed = asyncio.get_event_loop().time() - loop_start

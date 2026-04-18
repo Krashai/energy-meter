@@ -11,6 +11,7 @@ import asyncio
 import struct
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 
 from pymodbus.client import AsyncModbusTcpClient
 from pymodbus.exceptions import ModbusException
@@ -260,8 +261,6 @@ class ModbusClient:
         Optimized to perform 1 large read (Block 1: 1-74) instead of multiple small ones.
         Covers: Voltages, Currents, Powers, PF, THD, Frequency, Avg, and Asymmetry.
         """
-        from datetime import datetime, timezone
-
         # Block 1: Addresses 1-74 (Basic measurements + THD + Asymmetry)
         addr, count = PAC3200Registers.get_bulk_instant_block()
         regs = await self._read_registers_with_retry(addr, count)
@@ -338,8 +337,6 @@ class ModbusClient:
         Returns:
             PowerReading with current active power
         """
-        from datetime import datetime, timezone
-
         power_kw = await self.read_active_power_kw()
 
         return PowerReading(
@@ -356,8 +353,6 @@ class ModbusClient:
         Returns:
             EnergyReading with all energy counter values
         """
-        from datetime import datetime, timezone
-
         # Read all energy counters
         active_import_wh = await self.read_register(ENERGY_IMPORT_REGISTER)
         reactive_ind_varh = await self.read_register(ENERGY_REACTIVE_IND_REGISTER)

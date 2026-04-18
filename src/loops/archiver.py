@@ -185,29 +185,13 @@ async def process_meter_archive(
                 message=msg
             ))
             
-            # Send notification about critical communication loss
+            # Send notification about critical communication loss via the
+            # dispatcher's dedicated path (handles deduplication internally).
             if dispatcher:
-                from src.models import AlertEvent, AlertType
-                # Create a pseudo-alert event for the dispatcher
-                pseudo_alert = AlertEvent(
+                await dispatcher.send_comm_lost_notification(
                     meter_id=meter.id,
                     meter_name=meter.name,
-                    current_power_kw=0,
-                    forecast_energy_kwh=0,
-                    contracted_limit_kw=0,
-                    alert_type=AlertType.CRITICAL,
                 )
-                # Overwrite the message for the dispatcher to be more specific
-                # This requires a small trick since dispatcher uses format_message()
-                # but we can just use the telegram/email direct calls or simple dispatcher call
-                await dispatcher._send_telegram(AlertEvent(
-                    meter_id=meter.id,
-                    meter_name=meter.name,
-                    current_power_kw=0,
-                    forecast_energy_kwh=0,
-                    contracted_limit_kw=0,
-                    alert_type=AlertType.CRITICAL
-                )) # This is a simplification, ideally dispatcher should have a generic send method
         return False
     
     # Check if we are restoring communication
@@ -332,6 +316,6 @@ async def archiver_loop(pool: Pool) -> None:
             await asyncio.sleep(1)
             
         except Exception as e:
-            logger.error("archiver_loop_error", error=str(e))
+            logger.error("archiver_loop_error", error=str(e), exc_info=True)
             # Wait before retrying
             await asyncio.sleep(60)

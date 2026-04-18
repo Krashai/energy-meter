@@ -130,3 +130,31 @@ _Power Guard i Archiwizacja uruchomione._
         if settings.telegram.is_configured:
             from src.notifications.telegram import send_telegram_message
             await send_telegram_message(message)
+
+    async def send_comm_lost_notification(self, meter_id: int, meter_name: str) -> None:
+        """
+        Send a notification about a meter communication loss.
+
+        Deduplicated against the AlertRepository cooldown window so that a
+        long outage does not spam the channels on every archiver cycle.
+        """
+        # Reuse the CRITICAL-alert cooldown table as the dedup source.
+        if await self.alert_repo.check_recent_alert_exists(
+            meter_id=meter_id,
+            alert_type=AlertType.CRITICAL,
+            within_minutes=self._cooldown_minutes,
+        ):
+            logger.debug("comm_lost_notification_deduplicated", meter_id=meter_id)
+            return
+
+        message = (
+            f"🚨 *Utrata komunikacji*\n\n"
+            f"Licznik: *{meter_name}* (ID {meter_id})\n"
+            f"Czas: `{datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')} UTC`"
+        )
+        if settings.telegram.is_configured:
+            from src.notifications.telegram import send_telegram_message
+            try:
+                await send_telegram_message(message)
+            except Exception as e:
+                logger.error("comm_lost_telegram_error", meter_id=meter_id, error=str(e))
