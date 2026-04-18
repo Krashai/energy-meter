@@ -5,6 +5,7 @@ import { Routes, Route, Link, useNavigate, useLocation } from 'react-router-dom'
 import Dashboard from './pages/Dashboard';
 import ExportPage from './pages/ExportPage';
 import LogsPage from './pages/LogsPage';
+import TopologyPage from './pages/TopologyPage';
 
 // --- Types ---
 
@@ -16,6 +17,7 @@ interface Meter {
     contracted_power_kw: number;
     last_seen?: string;
     last_error?: string;
+    parent_meter_id?: number | null;
 }
 
 interface MeterGroup {
@@ -61,6 +63,7 @@ function App() {
     const [newMeterLimit, setNewMeterLimit] = useState('');
     const [newMeterUnitId, setNewMeterUnitId] = useState('1');
     const [newMeterPort, setNewMeterPort] = useState('502');
+    const [newMeterParentId, setNewMeterParentId] = useState<number | ''>('');
     const [isTesting, setIsTesting] = useState(false);
     const [testResult, setTestResult] = useState<{status: string, message: string} | null>(null);
     const [editingMeterId, setEditingMeterId] = useState<number | null>(null);
@@ -257,7 +260,8 @@ function App() {
                     contracted_power_kw: parseFloat(newMeterLimit),
                     modbus_unit_id: parseInt(newMeterUnitId) || 1,
                     modbus_port: parseInt(newMeterPort) || 502,
-                    is_active: true
+                    is_active: true,
+                    parent_meter_id: newMeterParentId !== '' ? newMeterParentId : null,
                 })
             });
             if (!response.ok) throw new Error("Nie udało się zapisać licznika");
@@ -275,13 +279,14 @@ function App() {
         setNewMeterLimit(meter.contracted_power_kw.toString());
         setNewMeterUnitId(meter.modbus_unit_id.toString());
         setNewMeterPort(meter.modbus_port.toString());
+        setNewMeterParentId(meter.parent_meter_id ?? '');
         setSettingsTab('meters');
     };
 
     const cancelEdit = () => {
         setEditingMeterId(null);
-        setNewMeterName(''); setNewMeterIP(''); setNewMeterLoc(''); setNewMeterLimit(''); 
-        setNewMeterUnitId('1'); setNewMeterPort('502'); setTestResult(null);
+        setNewMeterName(''); setNewMeterIP(''); setNewMeterLoc(''); setNewMeterLimit('');
+        setNewMeterUnitId('1'); setNewMeterPort('502'); setNewMeterParentId(''); setTestResult(null);
     };
 
     const deleteMeter = async (id: number) => {
@@ -378,6 +383,9 @@ function App() {
                             <li className="nav-item">
                                 <Link className={`nav-link ${location.pathname === '/logs' ? 'active fw-bold' : ''}`} to="/logs">Dziennik Zdarzeń</Link>
                             </li>
+                            <li className="nav-item">
+                                <Link className={`nav-link ${location.pathname === '/topology' ? 'active fw-bold' : ''}`} to="/topology">Topografia</Link>
+                            </li>
                         </ul>
                         
                         <div className="d-flex align-items-center gap-3">
@@ -399,6 +407,7 @@ function App() {
                     <Route path="/" element={<Dashboard token={token!} meters={meters} groups={groups} currentRate={currentRate} onUnauthorized={handleLogout} />} />
                     <Route path="/export" element={<ExportPage token={token!} meters={meters} groups={groups} currentRate={currentRate} onUnauthorized={handleLogout} />} />
                     <Route path="/logs" element={<LogsPage token={token!} onUnauthorized={handleLogout} />} />
+                    <Route path="/topology" element={<TopologyPage token={token!} onUnauthorized={handleLogout} />} />
                 </Routes>
             </div>
 
@@ -518,6 +527,24 @@ function App() {
                                                     <input type="number" className="form-control" value={newMeterPort} onChange={e => setNewMeterPort(e.target.value)} />
                                                 </div>
                                             </div>
+                                            {user?.role === 'admin' && (
+                                                <div className="col-12">
+                                                    <label className="form-label form-label-sm mb-1 text-muted small">Licznik nadrzędny (topologia)</label>
+                                                    <select
+                                                        className="form-select form-select-sm"
+                                                        value={newMeterParentId}
+                                                        onChange={e => setNewMeterParentId(e.target.value === '' ? '' : parseInt(e.target.value))}
+                                                    >
+                                                        <option value="">Brak (korzeń)</option>
+                                                        {meters
+                                                            .filter(m => m.id !== editingMeterId)
+                                                            .map(m => (
+                                                                <option key={m.id} value={m.id}>{m.name}{m.location ? ` (${m.location})` : ''}</option>
+                                                            ))
+                                                        }
+                                                    </select>
+                                                </div>
+                                            )}
                                             <div className="col-12 mt-3 d-flex gap-2">
                                                 <button className="btn btn-outline-secondary btn-sm flex-grow-1" onClick={testConnection} disabled={isTesting}>{isTesting ? 'Testowanie...' : '📡 Testuj połączenie'}</button>
                                                 <button className={`btn ${editingMeterId ? 'btn-success' : 'btn-primary'} btn-sm flex-grow-1`} onClick={addMeter}>

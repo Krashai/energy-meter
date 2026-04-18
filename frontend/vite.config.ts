@@ -25,6 +25,14 @@ export default defineConfig({
       '/auth': {
         target: 'http://energy_monitor:8000',
         changeOrigin: true,
+      },
+      '/topology': {
+        target: 'http://energy_monitor:8000',
+        changeOrigin: true,
+      },
+      '/events': {
+        target: 'http://energy_monitor:8000',
+        changeOrigin: true,
       }
     }
   }

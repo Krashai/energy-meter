@@ -4,10 +4,12 @@ Web API for Energy Monitor configuration.
 Provides RESTful endpoints for managing meter configurations.
 """
 
+import asyncio
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 import csv
 import io
+import json
 
 from fastapi import FastAPI, Depends, HTTPException, Query, Response, status
 from fastapi.staticfiles import StaticFiles
@@ -22,7 +24,7 @@ from src.database.repository import MeterRepository, ReportRepository, SettingsR
 from src.models import (
     MeterConfig, MeterCreate, MeterUpdate, ReportRequest, ReportResponse,
     AppSettings, AppSettingsUpdate, MeterGroup, MeterGroupCreate,
-    MeterTestRequest, Token, User, SystemEvent
+    MeterTestRequest, Token, User, SystemEvent, TopologyNode, TopologyLiveEvent
 )
 from src.modbus.client import ModbusClient
 from src.auth import verify_password, create_access_token
@@ -191,7 +193,10 @@ async def update_meter(
     Update an existing meter configuration.
     Changes will be applied on the next monitoring cycle.
     """
-    updated_meter = await repo.update_meter(meter_id, meter_data)
+    try:
+        updated_meter = await repo.update_meter(meter_id, meter_data)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     if not updated_meter:
         raise HTTPException(
             status_code=404,
@@ -481,3 +486,84 @@ async def delete_group(
     if not success:
         raise HTTPException(status_code=404, detail="Group not found")
     return Response(status_code=204)
+
+
+# --- Topology Endpoints ---
+
+@app.get(
+    "/topology/tree",
+    response_model=list[TopologyNode],
+    summary="Get meter hierarchy as flat list",
+    tags=["Topology"],
+)
+async def get_topology_tree(
+    repo: MeterRepository = Depends(get_meter_repo),
+    _: User = Depends(get_current_user),
+):
+    """
+    Return all active meters as a flat list with parent_meter_id references.
+    Frontend uses this to construct the visual tree.
+    """
+    return await repo.get_meter_tree()
+
+
+@app.get(
+    "/topology/unassigned",
+    summary="Count meters without hierarchy assignment",
+    tags=["Topology"],
+)
+async def get_unassigned_count(
+    repo: MeterRepository = Depends(get_meter_repo),
+    _: User = Depends(get_current_user),
+):
+    """Return count of active meters that have no parent and are not parents of others."""
+    count = await repo.count_unassigned_meters()
+    return {"unassigned_count": count}
+
+
+@app.get(
+    "/topology/live",
+    summary="SSE stream of live meter data for topology view",
+    tags=["Topology"],
+)
+async def topology_live_stream(
+    repo: MeterRepository = Depends(get_meter_repo),
+    _: User = Depends(get_current_user),
+):
+    """
+    Server-Sent Events stream. Emits a JSON array of TopologyLiveEvent every 5 seconds.
+    Connect using fetch() with ReadableStream (not EventSource — requires auth header).
+    Emits keepalive comments every 15s to detect dead connections.
+    """
+    async def event_generator():
+        tick = 0
+        try:
+            while True:
+                if tick % 3 == 0:
+                    # Emit keepalive comment to detect dead peers
+                    yield ": keepalive\n\n"
+
+                try:
+                    events = await repo.get_topology_snapshot()
+                    payload = json.dumps(
+                        [e.model_dump(mode="json") for e in events],
+                        default=str,
+                    )
+                    yield f"data: {payload}\n\n"
+                except Exception as e:
+                    logger.error("topology_sse_snapshot_error", error=str(e))
+
+                tick += 1
+                await asyncio.sleep(5)
+        except asyncio.CancelledError:
+            logger.info("topology_sse_client_disconnected")
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+            "Connection": "keep-alive",
+        },
+    )

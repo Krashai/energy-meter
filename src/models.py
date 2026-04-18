@@ -43,6 +43,7 @@ class MeterConfig(BaseModel):
     is_active: bool = True
     last_seen: datetime | None = None
     last_error: str | None = None
+    parent_meter_id: int | None = None
 
     @property
     def address(self) -> tuple[str, int]:
@@ -62,6 +63,7 @@ class MeterCreate(BaseModel):
     modbus_unit_id: int = Field(default=1, ge=1, le=247)
     modbus_port: int = Field(default=502, ge=1, le=65535)
     is_active: bool = True
+    parent_meter_id: int | None = None
 
 
 class MeterUpdate(BaseModel):
@@ -74,6 +76,7 @@ class MeterUpdate(BaseModel):
     modbus_unit_id: int | None = Field(None, ge=1, le=247)
     modbus_port: int | None = Field(None, ge=1, le=65535)
     is_active: bool | None = None
+    parent_meter_id: int | None = None
 
 
 class PowerReading(BaseModel):
@@ -433,3 +436,32 @@ class TokenData(BaseModel):
     """Payload data embedded in the JWT token."""
     username: str | None = None
     role: UserRole | None = None
+
+
+# --- Topology Models ---
+
+class TopologyNode(BaseModel):
+    """Meter node in the topology tree (flat list, frontend builds tree)."""
+    id: int
+    name: str
+    location: str | None = None
+    contracted_power_kw: float
+    parent_meter_id: int | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class TopologyLiveEvent(BaseModel):
+    """Live data payload for a single meter in the topology SSE stream."""
+    meter_id: int
+    power_kw: float
+    current_hour_kwh: float
+    # Percentage of contracted power consumed in current hour (kwh / contracted_kw * 100)
+    current_hour_pct: float
+    thd_voltage_l1: float | None = None
+    thd_voltage_l2: float | None = None
+    thd_voltage_l3: float | None = None
+    thd_current_l1: float | None = None
+    thd_current_l2: float | None = None
+    thd_current_l3: float | None = None
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

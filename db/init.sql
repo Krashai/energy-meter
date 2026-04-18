@@ -22,11 +22,13 @@ CREATE TABLE meters_config (
     last_seen TIMESTAMPTZ,
     last_error TEXT,
     created_at TIMESTAMPTZ DEFAULT NOW(),
-    updated_at TIMESTAMPTZ DEFAULT NOW()
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    parent_meter_id INT REFERENCES meters_config(id) ON DELETE SET NULL
 );
 
 -- Index for active meters lookup
 CREATE INDEX idx_meters_active ON meters_config(is_active) WHERE is_active = TRUE;
+CREATE INDEX idx_meters_parent ON meters_config(parent_meter_id);
 
 -- =============================================================================
 -- Table: measurements
