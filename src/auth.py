@@ -78,7 +78,12 @@ def decode_access_token(token: str) -> Optional[TokenData]:
         
         if username is None:
             return None
-            
-        return TokenData(username=username, role=UserRole(role_str) if role_str else None)
+
+        try:
+            role = UserRole(role_str) if role_str else None
+        except ValueError:
+            return None
+
+        return TokenData(username=username, role=role)
     except JWTError:
         return None

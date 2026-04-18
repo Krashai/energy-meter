@@ -164,7 +164,7 @@ class ModbusClient:
 
                 return result.registers
 
-            except ModbusException as e:
+            except (ModbusException, ModbusError) as e:
                 last_error = e
                 logger.warning(
                     "modbus_read_retry",

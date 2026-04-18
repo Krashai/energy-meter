@@ -17,7 +17,22 @@ logger = get_logger(__name__)
 
 # Global connection pool
 _pool: Optional[Pool] = None
-_pool_lock = asyncio.Lock()
+_pool_lock: Optional[asyncio.Lock] = None
+
+
+def _get_pool_lock() -> asyncio.Lock:
+    """Return the singleton pool lock, creating it inside the running event loop.
+
+    asyncio.Lock() at module level binds to whatever loop is active at import
+    time — on Python 3.9 (Raspberry Pi OS default) that raises a
+    DeprecationWarning and the lock silently breaks when asyncio.run() creates a
+    new loop. Creating it lazily, on first use inside an async context, avoids
+    the problem on all Python versions.
+    """
+    global _pool_lock
+    if _pool_lock is None:
+        _pool_lock = asyncio.Lock()
+    return _pool_lock
 
 
 async def get_pool() -> Pool:
@@ -32,7 +47,7 @@ async def get_pool() -> Pool:
     """
     global _pool
     
-    async with _pool_lock:
+    async with _get_pool_lock():
         if _pool is None or _pool._closed:
             try:
                 _pool = await asyncpg.create_pool(
@@ -62,7 +77,7 @@ async def close_pool() -> None:
     """Close the database connection pool."""
     global _pool
     
-    async with _pool_lock:
+    async with _get_pool_lock():
         if _pool is not None:
             await _pool.close()
             _pool = None

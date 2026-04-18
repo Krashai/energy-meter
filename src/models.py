@@ -4,10 +4,11 @@ Data models for Energy Monitor.
 Pydantic models for type-safe data handling throughout the application.
 """
 
-from datetime import datetime, timezone
+import ipaddress
+from datetime import datetime, timedelta, timezone
 from enum import Enum
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class AlertType(str, Enum):
@@ -15,6 +16,7 @@ class AlertType(str, Enum):
 
     WARNING = "WARNING"
     CRITICAL = "CRITICAL"
+    COMM_LOST = "COMM_LOST"
 
 
 class MeterStatus(str, Enum):
@@ -262,6 +264,14 @@ class ReportRequest(BaseModel):
     granularity: ReportGranularity = ReportGranularity.ONE_HOUR
     rate_pln_per_kwh: float = Field(default=0.60, gt=0, description="Energy cost rate")
 
+    @model_validator(mode="after")
+    def validate_date_range(self) -> "ReportRequest":
+        if self.date_from >= self.date_to:
+            raise ValueError("date_from must be before date_to")
+        if (self.date_to - self.date_from) > timedelta(days=366):
+            raise ValueError("Date range cannot exceed 366 days")
+        return self
+
 
 class ReportDataPoint(BaseModel):
     """Single aggregated data point for the chart/table."""
@@ -315,6 +325,17 @@ class MeterTestRequest(BaseModel):
     ip_address: str
     modbus_port: int = Field(default=502, ge=1, le=65535)
     modbus_unit_id: int = Field(default=1, ge=1, le=247)
+
+    @field_validator("ip_address")
+    @classmethod
+    def ip_must_be_routable_unicast(cls, v: str) -> str:
+        try:
+            addr = ipaddress.ip_address(v)
+        except ValueError:
+            raise ValueError(f"Invalid IP address: {v!r}")
+        if addr.is_loopback or addr.is_link_local or addr.is_multicast or addr.is_reserved:
+            raise ValueError("IP address must be a routable unicast address")
+        return v
 
 
 # --- System Events Models ---

@@ -48,13 +48,11 @@ def get_next_quarter_time(now: Optional[datetime] = None) -> datetime:
     # Calculate minutes until next quarter
     current_minute = now.minute
     minutes_past_quarter = current_minute % 15
-    
+
     if minutes_past_quarter == 0 and now.second == 0 and now.microsecond == 0:
         # Already at exact quarter boundary
         return now
-    
-    minutes_to_next = 15 - minutes_past_quarter
-    
+
     # Calculate next quarter time
     next_quarter = now.replace(
         minute=(current_minute // 15 * 15 + 15) % 60,

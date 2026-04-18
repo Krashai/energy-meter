@@ -116,7 +116,7 @@ CREATE TABLE power_guard_alerts (
     forecast_energy_kwh DOUBLE PRECISION NOT NULL,
     contracted_limit_kw DOUBLE PRECISION NOT NULL,
     time_remaining_seconds INT,
-    alert_type VARCHAR(20) NOT NULL CHECK (alert_type IN ('WARNING', 'CRITICAL')),
+    alert_type VARCHAR(20) NOT NULL CHECK (alert_type IN ('WARNING', 'CRITICAL', 'COMM_LOST')),
     notified_email BOOLEAN DEFAULT FALSE,
     notified_telegram BOOLEAN DEFAULT FALSE,
     acknowledged BOOLEAN DEFAULT FALSE,

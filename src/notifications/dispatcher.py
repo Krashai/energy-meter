@@ -137,15 +137,26 @@ _Power Guard i Archiwizacja uruchomione._
 
         Deduplicated against the AlertRepository cooldown window so that a
         long outage does not spam the channels on every archiver cycle.
+        Uses the dedicated COMM_LOST alert type, separate from power-guard alerts.
         """
-        # Reuse the CRITICAL-alert cooldown table as the dedup source.
         if await self.alert_repo.check_recent_alert_exists(
             meter_id=meter_id,
-            alert_type=AlertType.CRITICAL,
+            alert_type=AlertType.COMM_LOST,
             within_minutes=self._cooldown_minutes,
         ):
             logger.debug("comm_lost_notification_deduplicated", meter_id=meter_id)
             return
+
+        # Save a COMM_LOST record so the next call within cooldown window is deduplicated.
+        comm_alert = AlertEvent(
+            meter_id=meter_id,
+            meter_name=meter_name,
+            current_power_kw=0.0,
+            forecast_energy_kwh=0.0,
+            contracted_limit_kw=0.0,
+            alert_type=AlertType.COMM_LOST,
+        )
+        await self.alert_repo.save_alert(comm_alert)
 
         message = (
             f"🚨 *Utrata komunikacji*\n\n"

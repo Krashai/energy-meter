@@ -5,6 +5,9 @@ Provides RESTful endpoints for managing meter configurations.
 """
 
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+import csv
+import io
 
 from fastapi import FastAPI, Depends, HTTPException, Query, Response, status
 from fastapi.staticfiles import StaticFiles
@@ -12,20 +15,18 @@ from fastapi.responses import RedirectResponse, StreamingResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from asyncpg import Pool
 from typing import List, Annotated
-import io
-import csv
 
 from src.logging_config import get_logger
 from src.database.connection import get_pool
 from src.database.repository import MeterRepository, ReportRepository, SettingsRepository, GroupRepository, UserRepository, EventRepository
 from src.models import (
-    MeterConfig, MeterCreate, MeterUpdate, ReportRequest, ReportResponse, 
-    AppSettings, AppSettingsUpdate, MeterGroup, MeterGroupCreate, 
+    MeterConfig, MeterCreate, MeterUpdate, ReportRequest, ReportResponse,
+    AppSettings, AppSettingsUpdate, MeterGroup, MeterGroupCreate,
     MeterTestRequest, Token, User, SystemEvent
 )
 from src.modbus.client import ModbusClient
 from src.auth import verify_password, create_access_token
-from src.web.deps import get_user_repo, get_current_user
+from src.web.deps import get_user_repo, get_current_user, get_admin_user
 
 logger = get_logger(__name__)
 
@@ -137,7 +138,10 @@ async def read_users_me(
     summary="Get all configured meters",
     tags=["Meters"],
 )
-async def get_all_meters(repo: MeterRepository = Depends(get_meter_repo)):
+async def get_all_meters(
+    repo: MeterRepository = Depends(get_meter_repo),
+    _: User = Depends(get_current_user),
+):
     """
     Retrieve a list of all configured meters, including active and inactive ones.
     """
@@ -154,6 +158,7 @@ async def get_all_meters(repo: MeterRepository = Depends(get_meter_repo)):
 async def create_meter(
     meter_data: MeterCreate,
     repo: MeterRepository = Depends(get_meter_repo),
+    _: User = Depends(get_admin_user),
 ):
     """
     Add a new meter to the system configuration.
@@ -166,7 +171,7 @@ async def create_meter(
         logger.error("meter_creation_failed", error=str(e))
         raise HTTPException(
             status_code=400,
-            detail=f"Failed to create meter. Check if a meter with the same name or IP already exists. Error: {e}",
+            detail="Failed to create meter. A meter with the same name or IP address may already exist.",
         )
 
 
@@ -180,6 +185,7 @@ async def update_meter(
     meter_id: int,
     meter_data: MeterUpdate,
     repo: MeterRepository = Depends(get_meter_repo),
+    _: User = Depends(get_admin_user),
 ):
     """
     Update an existing meter configuration.
@@ -203,6 +209,7 @@ async def update_meter(
 async def delete_meter(
     meter_id: int,
     repo: MeterRepository = Depends(get_meter_repo),
+    _: User = Depends(get_admin_user),
 ):
     """
     Delete a meter from the system configuration by its ID.
@@ -222,7 +229,10 @@ async def delete_meter(
     summary="Test meter connection",
     tags=["Meters"],
 )
-async def test_meter_connection(test_data: MeterTestRequest):
+async def test_meter_connection(
+    test_data: MeterTestRequest,
+    _: User = Depends(get_current_user),
+):
     """
     Test connection to a meter before adding it.
     Attempts to connect and read active power.
@@ -265,6 +275,7 @@ async def test_meter_connection(test_data: MeterTestRequest):
 async def generate_report(
     request: ReportRequest,
     repo: ReportRepository = Depends(get_report_repo),
+    _: User = Depends(get_current_user),
 ):
     """
     Generate a detailed energy consumption and cost report for a specific period.
@@ -324,7 +335,7 @@ async def export_report_csv(
     writer.writerow(["Okres do:", request.date_to.strftime("%Y-%m-%d %H:%M")])
     writer.writerow(["Stawka (PLN/kWh):", f"{request.rate_pln_per_kwh:.4f}".replace('.', ',')])
     writer.writerow(["Wygenerowano przez:", current_user.full_name or current_user.username])
-    writer.writerow(["Data wygenerowania:",  request.date_to.now().strftime("%Y-%m-%d %H:%M")])
+    writer.writerow(["Data wygenerowania:", datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")])
     writer.writerow([]) # Separator
     
     # 2. SUMMARY SECTION
@@ -379,7 +390,10 @@ async def export_report_csv(
     summary="Get global settings",
     tags=["Settings"],
 )
-async def get_settings(repo: SettingsRepository = Depends(get_settings_repo)):
+async def get_settings(
+    repo: SettingsRepository = Depends(get_settings_repo),
+    _: User = Depends(get_current_user),
+):
     """Get current application settings."""
     return await repo.get_settings()
 
@@ -392,6 +406,7 @@ async def get_settings(repo: SettingsRepository = Depends(get_settings_repo)):
 async def update_settings(
     settings: AppSettingsUpdate,
     repo: SettingsRepository = Depends(get_settings_repo),
+    _: User = Depends(get_admin_user),
 ):
     """Update global application settings (e.g. energy price)."""
     await repo.update_price(settings.energy_price_kwh)
@@ -407,7 +422,8 @@ async def update_settings(
 )
 async def get_recent_events(
     limit: int = Query(default=100, ge=1, le=500),
-    repo: EventRepository = Depends(get_event_repo)
+    repo: EventRepository = Depends(get_event_repo),
+    _: User = Depends(get_current_user),
 ):
     """Retrieve the most recent system log entries and device alerts."""
     return await repo.get_recent_events(limit)
@@ -421,7 +437,10 @@ async def get_recent_events(
     summary="Get all meter groups",
     tags=["Groups"],
 )
-async def get_groups(repo: GroupRepository = Depends(get_group_repo)):
+async def get_groups(
+    repo: GroupRepository = Depends(get_group_repo),
+    _: User = Depends(get_current_user),
+):
     """Get list of all meter groups."""
     return await repo.get_all_groups()
 
@@ -436,12 +455,14 @@ async def get_groups(repo: GroupRepository = Depends(get_group_repo)):
 async def create_group(
     group: MeterGroupCreate,
     repo: GroupRepository = Depends(get_group_repo),
+    _: User = Depends(get_admin_user),
 ):
     """Create a new group of meters."""
     try:
         return await repo.create_group(group.name, group.meter_ids)
     except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        logger.error("group_creation_failed", error=str(e))
+        raise HTTPException(status_code=400, detail="Failed to create group.")
 
 
 @app.delete(
@@ -453,6 +474,7 @@ async def create_group(
 async def delete_group(
     group_id: int,
     repo: GroupRepository = Depends(get_group_repo),
+    _: User = Depends(get_admin_user),
 ):
     """Delete a meter group."""
     success = await repo.delete_group(group_id)

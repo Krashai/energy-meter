@@ -4,11 +4,15 @@ Configuration module for Energy Monitor.
 Uses pydantic-settings for type-safe configuration with environment variable support.
 """
 
+import logging
+import warnings
 from functools import lru_cache
 from typing import Literal
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_DEFAULT_JWT_SECRET = "09d25e094faa6ca2556c818166b7a9563b93f7099f6f0f4caa6cf63b88e8d3e7"
 
 
 class DatabaseSettings(BaseSettings):
@@ -142,11 +146,9 @@ class AuthSettings(BaseSettings):
     
     model_config = SettingsConfigDict(env_prefix="AUTH_")
     
-    # In a real production environment, this SHOULD be changed in .env
-    # For offline industrial systems, a fixed key might be acceptable but configurable is better.
     secret_key: str = Field(
-        default="09d25e094faa6ca2556c818166b7a9563b93f7099f6f0f4caa6cf63b88e8d3e7",
-        description="Secret key for JWT signing"
+        default=_DEFAULT_JWT_SECRET,
+        description="Secret key for JWT signing — set AUTH_SECRET_KEY in .env for production"
     )
     algorithm: str = Field(default="HS256", description="JWT algorithm")
     access_token_expire_minutes: int = Field(default=60 * 24 * 7, description="Token TTL (default 1 week)")
@@ -188,7 +190,17 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     """Get cached settings instance."""
-    return Settings()
+    s = Settings()
+    if s.auth.secret_key == _DEFAULT_JWT_SECRET:
+        warnings.warn(
+            "AUTH_SECRET_KEY is not set — using the publicly-known default JWT secret. "
+            "Set AUTH_SECRET_KEY in your .env file before exposing this service to a network.",
+            stacklevel=2,
+        )
+        logging.getLogger(__name__).warning(
+            "jwt_default_secret_in_use — set AUTH_SECRET_KEY in .env for production"
+        )
+    return s
 
 
 # Global settings instance

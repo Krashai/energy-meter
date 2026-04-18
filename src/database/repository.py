@@ -136,6 +136,10 @@ class MeterRepository:
         fields = []
         values = []
         for i, (key, value) in enumerate(update_data.items(), start=1):
+            # Allowlist filter was already applied above; assert here to guard
+            # against future refactoring that bypasses the filter.
+            assert key in self._UPDATABLE_METER_COLUMNS and key.replace("_", "").isalpha(), \
+                f"Unsafe column name rejected: {key!r}"
             fields.append(f"{key} = ${i}")
             values.append(value)
 
