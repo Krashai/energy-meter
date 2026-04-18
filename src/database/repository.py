@@ -151,14 +151,10 @@ class MeterRepository:
         if not update_data:
             return current
 
-        # Prevent hierarchy cycles when parent_meter_id is being changed
+        # Validate parent_meter_id eagerly (before acquiring connection)
         if "parent_meter_id" in update_data and update_data["parent_meter_id"] is not None:
-            proposed = update_data["parent_meter_id"]
-            if proposed == meter_id:
+            if update_data["parent_meter_id"] == meter_id:
                 raise ValueError("A meter cannot be its own parent")
-            async with self.pool.acquire() as conn:
-                if await self._check_hierarchy_cycle(conn, meter_id, proposed):
-                    raise ValueError("Cycle detected in meter hierarchy")
 
         fields = []
         values = []
@@ -169,7 +165,7 @@ class MeterRepository:
             values.append(value)
 
         values.append(meter_id)
-        query = f"""
+        update_query = f"""
             UPDATE meters_config
             SET {", ".join(fields)}
             WHERE id = ${len(values)}
@@ -178,13 +174,19 @@ class MeterRepository:
         """
 
         async with self.pool.acquire() as conn:
-            row = await conn.fetchrow(query, *values)
-            if row:
-                logger.info(
-                    "meter_updated", meter_id=meter_id, updated_fields=list(update_data.keys())
-                )
-                return MeterConfig.model_validate(dict(row))
-            return None
+            async with conn.transaction(isolation="serializable"):
+                # Cycle check and update run atomically on the same connection
+                if "parent_meter_id" in update_data and update_data["parent_meter_id"] is not None:
+                    if await self._check_hierarchy_cycle(conn, meter_id, update_data["parent_meter_id"]):
+                        raise ValueError("Cycle detected in meter hierarchy")
+
+                row = await conn.fetchrow(update_query, *values)
+                if row:
+                    logger.info(
+                        "meter_updated", meter_id=meter_id, updated_fields=list(update_data.keys())
+                    )
+                    return MeterConfig.model_validate(dict(row))
+                return None
 
     async def delete_meter(self, meter_id: int) -> bool:
         """Delete a meter by its ID."""
@@ -283,12 +285,16 @@ class MeterRepository:
             contracted = float(row["contracted_power_kw"])
             readings = readings_by_meter[mid]
 
-            # Trapezoidal integration over current hour
+            # Trapezoidal integration over current hour.
+            # Leading segment (hour_start → first reading) uses first reading's power
+            # to avoid silently dropping minutes before the first sample.
             kwh = 0.0
             if readings:
+                dt_lead = (readings[0]["time"] - hour_start).total_seconds() / 3600
+                kwh += float(readings[0]["active_power_kw"]) * dt_lead
                 if len(readings) == 1:
                     dt = (now - readings[0]["time"]).total_seconds() / 3600
-                    kwh = float(readings[0]["active_power_kw"]) * dt
+                    kwh += float(readings[0]["active_power_kw"]) * dt
                 else:
                     for i in range(1, len(readings)):
                         dt = (readings[i]["time"] - readings[i - 1]["time"]).total_seconds() / 3600

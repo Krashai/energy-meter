@@ -540,16 +540,19 @@ async def topology_live_stream(
         try:
             while True:
                 if tick % 3 == 0:
-                    # Emit keepalive comment to detect dead peers
                     yield ": keepalive\n\n"
 
                 try:
-                    events = await repo.get_topology_snapshot()
+                    events = await asyncio.wait_for(repo.get_topology_snapshot(), timeout=4.0)
                     payload = json.dumps(
                         [e.model_dump(mode="json") for e in events],
                         default=str,
                     )
                     yield f"data: {payload}\n\n"
+                except asyncio.TimeoutError:
+                    logger.warning("topology_sse_snapshot_timeout")
+                except asyncio.CancelledError:
+                    raise
                 except Exception as e:
                     logger.error("topology_sse_snapshot_error", error=str(e))
 
@@ -557,6 +560,7 @@ async def topology_live_stream(
                 await asyncio.sleep(5)
         except asyncio.CancelledError:
             logger.info("topology_sse_client_disconnected")
+            raise
 
     return StreamingResponse(
         event_generator(),

@@ -20,6 +20,7 @@ const RECONNECT_MAX_MS = 30000;
 export function useTopologyLive(token: string, onUnauthorized: () => void): Map<number, LiveEvent> {
     const [liveData, setLiveData] = useState<Map<number, LiveEvent>>(new Map());
     const abortRef = useRef<AbortController | null>(null);
+    const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const retryDelay = useRef(RECONNECT_BASE_MS);
 
     const connect = useCallback(async () => {
@@ -68,14 +69,19 @@ export function useTopologyLive(token: string, onUnauthorized: () => void): Map<
             if (err instanceof Error && err.name === 'AbortError') return;
         }
 
-        // Reconnect with exponential backoff
-        retryDelay.current = Math.min(retryDelay.current * 2, RECONNECT_MAX_MS);
-        setTimeout(connect, retryDelay.current);
+        // Reconnect with exponential backoff (only if not manually aborted)
+        if (!ctrl.signal.aborted) {
+            retryDelay.current = Math.min(retryDelay.current * 2, RECONNECT_MAX_MS);
+            retryTimer.current = setTimeout(connect, retryDelay.current);
+        }
     }, [token, onUnauthorized]);
 
     useEffect(() => {
         connect();
-        return () => { abortRef.current?.abort(); };
+        return () => {
+            abortRef.current?.abort();
+            if (retryTimer.current) clearTimeout(retryTimer.current);
+        };
     }, [connect]);
 
     return liveData;
