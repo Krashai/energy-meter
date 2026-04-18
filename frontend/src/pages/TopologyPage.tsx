@@ -100,8 +100,25 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, onUnauthorized }) =>
     const [panelMeter, setPanelMeter] = useState<TopologyMeter | null>(null);
     const [powerHistory, setPowerHistory] = useState<PowerHistoryPoint[]>([]);
     const [historyLoading, setHistoryLoading] = useState(false);
+    const [relativeToParent, setRelativeToParent] = useState(false);
 
     const liveData = useTopologyLive(token, onUnauthorized);
+
+    // For each meter, precompute its root ancestor id (the meter with no parent at the top of its chain)
+    const rootAncestorMap = useMemo<Map<number, number>>(() => {
+        const parentMap = new Map(meters.map((m) => [m.id, m.parent_meter_id ?? null]));
+        const result = new Map<number, number>();
+        for (const m of meters) {
+            let current = m.id;
+            const visited = new Set<number>();
+            while (parentMap.get(current) != null && !visited.has(current)) {
+                visited.add(current);
+                current = parentMap.get(current)!;
+            }
+            result.set(m.id, current);
+        }
+        return result;
+    }, [meters]);
 
     // Load tree structure once on mount
     useEffect(() => {
@@ -129,13 +146,37 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, onUnauthorized }) =>
         }).catch((e) => setLoadError(e.message));
     }, [token, onUnauthorized]);
 
-    // Merge live data into node data
+    // Merge live data into node data, computing display_pct based on current mode
     useEffect(() => {
         if (liveData.size === 0) return;
+
+        const parentMap = new Map(meters.map((m) => [m.id, m.parent_meter_id ?? null]));
+
         setNodes((prev) =>
             prev.map((n) => {
                 const event: LiveEvent | undefined = liveData.get(Number(n.id));
                 if (!event) return n;
+
+                const parentId = parentMap.get(Number(n.id)) ?? null;
+                let displayPct: number | undefined;
+
+                if (parentId != null) {
+                    if (relativeToParent) {
+                        const parentEvent = liveData.get(parentId);
+                        if (parentEvent && parentEvent.power_kw > 0) {
+                            displayPct = (event.power_kw / parentEvent.power_kw) * 100;
+                        }
+                    } else {
+                        const rootId = rootAncestorMap.get(Number(n.id));
+                        if (rootId != null) {
+                            const rootEvent = liveData.get(rootId);
+                            if (rootEvent && rootEvent.power_kw > 0) {
+                                displayPct = (event.power_kw / rootEvent.power_kw) * 100;
+                            }
+                        }
+                    }
+                }
+
                 return {
                     ...n,
                     data: {
@@ -143,11 +184,12 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, onUnauthorized }) =>
                         power_kw: event.power_kw,
                         current_hour_kwh: event.current_hour_kwh,
                         current_hour_pct: event.current_hour_pct,
+                        display_pct: displayPct,
                     },
                 };
             })
         );
-    }, [liveData, setNodes]);
+    }, [liveData, setNodes, meters, relativeToParent, rootAncestorMap]);
 
     // Highlight branch on selection
     const highlightedIds = useMemo<Set<string>>(() => {
@@ -236,7 +278,6 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, onUnauthorized }) =>
 
     const liveForPanel: LiveEvent | undefined = panelMeter ? liveData.get(panelMeter.id) : undefined;
 
-    // Meters that are visible on the topology (have parent OR are parents of others)
     const topologyMeterIds = useMemo(() => {
         const parentIds = new Set(meters.filter((m) => m.parent_meter_id != null).map((m) => m.parent_meter_id!));
         return new Set(meters.filter((m) => m.parent_meter_id != null || parentIds.has(m.id)).map((m) => m.id));
@@ -245,7 +286,7 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, onUnauthorized }) =>
     const hasTopology = topologyMeterIds.size > 0;
 
     return (
-        <div style={{ display: 'flex', height: 'calc(100vh - 120px)', gap: 0 }}>
+        <div style={{ display: 'flex', height: '100%', gap: 0 }}>
             {/* Main graph area */}
             <div style={{ flex: 1, position: 'relative' }}>
                 {unassignedCount > 0 && (
@@ -266,6 +307,35 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, onUnauthorized }) =>
                         {unassignedCount} {unassignedCount === 1 ? 'licznik bez' : 'liczników bez'} przypisanej hierarchii
                     </div>
                 )}
+
+                {/* Percentage mode toggle */}
+                <div
+                    style={{
+                        position: 'absolute',
+                        top: 12,
+                        right: 12,
+                        zIndex: 10,
+                        background: '#fff',
+                        border: '1px solid #dee2e6',
+                        borderRadius: 6,
+                        padding: '6px 12px',
+                        fontSize: 13,
+                        boxShadow: '0 1px 4px rgba(0,0,0,0.08)',
+                    }}
+                >
+                    <label
+                        style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', userSelect: 'none', margin: 0 }}
+                    >
+                        <input
+                            type="checkbox"
+                            className="form-check-input"
+                            checked={relativeToParent}
+                            onChange={(e) => setRelativeToParent(e.target.checked)}
+                            style={{ marginTop: 0 }}
+                        />
+                        % względem bezpośredniego rodzica
+                    </label>
+                </div>
 
                 {loadError && (
                     <div className="alert alert-danger m-3">{loadError}</div>

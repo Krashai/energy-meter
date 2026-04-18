@@ -8,6 +8,7 @@ export interface MeterNodeData {
     power_kw?: number;
     current_hour_kwh?: number;
     current_hour_pct?: number;
+    display_pct?: number;
     dimmed?: boolean;
     highlighted?: boolean;
 }
@@ -19,11 +20,11 @@ function pctColor(pct: number): string {
 }
 
 const MeterNode: React.FC<NodeProps<MeterNodeData>> = ({ data, selected }) => {
-    const pct = data.current_hour_pct ?? 0;
-    const color = pctColor(pct);
     const opacity = data.dimmed ? 0.25 : 1;
     const borderColor = data.highlighted || selected ? '#0d6efd' : '#dee2e6';
     const borderWidth = data.highlighted || selected ? 2 : 1;
+    const pct = data.display_pct;
+    const color = pct !== undefined ? pctColor(pct) : '#6c757d';
 
     return (
         <div
@@ -58,8 +59,9 @@ const MeterNode: React.FC<NodeProps<MeterNodeData>> = ({ data, selected }) => {
                 </span>
                 <span style={{ color, fontWeight: 600 }}>
                     {data.current_hour_kwh !== undefined ? data.current_hour_kwh.toFixed(2) : '—'} kWh
-                    {' '}
-                    <span style={{ fontSize: 11 }}>({pct.toFixed(0)}%)</span>
+                    {pct !== undefined && (
+                        <span style={{ fontSize: 11 }}> ({pct.toFixed(0)}%)</span>
+                    )}
                 </span>
             </div>
 

@@ -360,7 +360,7 @@ function App() {
     }
 
     return (
-        <div className="bg-light min-vh-100">
+        <div className="bg-light d-flex flex-column" style={{ height: '100vh', overflow: 'hidden' }}>
             {/* Pasek Nawigacji */}
             <nav className="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm mb-4">
                 <div className="container-fluid px-4">
@@ -402,7 +402,7 @@ function App() {
                 </div>
             </nav>
 
-            <div className="container-fluid px-4 pb-5">
+            <div className="container-fluid px-4 pb-5" style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
                 <Routes>
                     <Route path="/" element={<Dashboard token={token!} meters={meters} groups={groups} currentRate={currentRate} onUnauthorized={handleLogout} />} />
                     <Route path="/export" element={<ExportPage token={token!} meters={meters} groups={groups} currentRate={currentRate} onUnauthorized={handleLogout} />} />
