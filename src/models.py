@@ -208,6 +208,13 @@ class AlertEvent(BaseModel):
 
     def format_message(self) -> str:
         """Format alert as human-readable message."""
+        if self.alert_type == AlertType.COMM_LOST:
+            return (
+                f"🚨 UTRATA KOMUNIKACJI\n\n"
+                f"Licznik: {self.meter_name}\n"
+                f"\nCzas: {self.time.strftime('%Y-%m-%d %H:%M:%S')}"
+            )
+
         emoji = "⚠️" if self.alert_type == AlertType.WARNING else "🚨"
         if self.time_remaining_seconds is not None:
             time_line = (
@@ -333,7 +340,7 @@ class MeterTestRequest(BaseModel):
             addr = ipaddress.ip_address(v)
         except ValueError:
             raise ValueError(f"Invalid IP address: {v!r}")
-        if addr.is_loopback or addr.is_link_local or addr.is_multicast or addr.is_reserved:
+        if addr.is_loopback or addr.is_link_local or addr.is_multicast or addr.is_reserved or addr.is_unspecified:
             raise ValueError("IP address must be a routable unicast address")
         return v
 

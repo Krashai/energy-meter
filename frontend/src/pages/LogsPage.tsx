@@ -13,9 +13,10 @@ interface SystemEvent {
 
 interface LogsPageProps {
     token: string;
+    onUnauthorized: () => void;
 }
 
-const LogsPage: React.FC<LogsPageProps> = ({ token }) => {
+const LogsPage: React.FC<LogsPageProps> = ({ token, onUnauthorized }) => {
     const [events, setEvents] = useState<SystemEvent[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -26,9 +27,14 @@ const LogsPage: React.FC<LogsPageProps> = ({ token }) => {
             const response = await fetch('/events?limit=100', {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
+            if (response.status === 401) {
+                onUnauthorized();
+                return;
+            }
             if (!response.ok) throw new Error("Błąd podczas pobierania logów");
             const data = await response.json();
             setEvents(data);
+            setError(null);
         } catch (err: any) {
             setError(err.message);
         } finally {
@@ -38,7 +44,7 @@ const LogsPage: React.FC<LogsPageProps> = ({ token }) => {
 
     useEffect(() => {
         fetchEvents();
-        const interval = setInterval(fetchEvents, 60000); // Odświeżaj co minutę
+        const interval = setInterval(fetchEvents, 60000);
         return () => clearInterval(interval);
     }, []);
 

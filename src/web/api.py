@@ -259,10 +259,10 @@ async def test_meter_connection(
                 "reading": power
             }
     except Exception as e:
-        logger.warning(f"Test connection failed for {test_data.ip_address}: {e}")
+        logger.warning("meter_test_failed", ip=test_data.ip_address, error=str(e))
         return {
-            "status": "error", 
-            "message": str(e)
+            "status": "error",
+            "message": "Connection failed. Check IP address, port, and that the device is reachable."
         }
 
 

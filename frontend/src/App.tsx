@@ -68,6 +68,23 @@ function App() {
     const navigate = useNavigate();
     const location = useLocation();
 
+    // Wrapper around fetch that auto-logs-out on 401 and throws on non-2xx.
+    const apiFetch = async (url: string, options: RequestInit = {}): Promise<Response> => {
+        const headers = {
+            'Authorization': `Bearer ${token}`,
+            ...(options.headers || {}),
+        };
+        const res = await fetch(url, { ...options, headers });
+        if (res.status === 401) {
+            handleLogout();
+            throw new Error("Sesja wygasła. Zaloguj się ponownie.");
+        }
+        if (res.status === 403) {
+            throw new Error("Brak uprawnień do tej operacji.");
+        }
+        return res;
+    };
+
     // --- Effects ---
 
     useEffect(() => {
@@ -108,19 +125,24 @@ function App() {
 
     const fetchInitialData = () => {
         const headers = { 'Authorization': `Bearer ${token}` };
-        
+
+        const handleFetchError = (res: Response) => {
+            if (res.status === 401) { handleLogout(); return null; }
+            return res.ok ? res.json() : null;
+        };
+
         fetch('/meters', { headers })
-            .then(res => res.ok ? res.json() : [])
-            .then(data => setMeters(data))
+            .then(handleFetchError)
+            .then(data => { if (data) setMeters(data); })
             .catch(err => console.error("Błąd podczas pobierania liczników", err));
 
         fetch('/groups', { headers })
-            .then(res => res.ok ? res.json() : [])
-            .then(data => setGroups(data))
+            .then(handleFetchError)
+            .then(data => { if (data) setGroups(data); })
             .catch(err => console.error("Błąd podczas pobierania grup", err));
 
         fetch('/settings', { headers })
-            .then(res => res.ok ? res.json() : null)
+            .then(handleFetchError)
             .then(data => {
                 if (data) {
                     setCurrentRate(data.energy_price_kwh);
@@ -179,12 +201,9 @@ function App() {
             const rate = parseFloat(newRate);
             if (isNaN(rate) || rate <= 0) throw new Error("Nieprawidłowa stawka");
 
-            const response = await fetch('/settings', {
+            const response = await apiFetch('/settings', {
                 method: 'PUT',
-                headers: { 
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ energy_price_kwh: rate })
             });
 
@@ -201,16 +220,13 @@ function App() {
         setIsTesting(true);
         setTestResult(null);
         try {
-            const response = await fetch('/meters/test', {
+            const response = await apiFetch('/meters/test', {
                 method: 'POST',
-                headers: { 
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                },
-                body: JSON.stringify({ 
-                    ip_address: newMeterIP, 
-                    modbus_port: parseInt(newMeterPort) || 502, 
-                    modbus_unit_id: parseInt(newMeterUnitId) || 1 
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    ip_address: newMeterIP,
+                    modbus_port: parseInt(newMeterPort) || 502,
+                    modbus_unit_id: parseInt(newMeterUnitId) || 1
                 })
             });
             const data = await response.json();
@@ -219,7 +235,7 @@ function App() {
                 message: data.status === 'success' ? `Połączenie udane. Moc: ${data.reading.toFixed(2)} kW` : `Błąd: ${data.message}`
             });
         } catch (err: any) {
-            setTestResult({ status: 'error', message: "Błąd sieci: " + err.message });
+            setTestResult({ status: 'error', message: err.message });
         } finally {
             setIsTesting(false);
         }
@@ -230,20 +246,17 @@ function App() {
         try {
             const url = editingMeterId ? `/meters/${editingMeterId}` : '/meters';
             const method = editingMeterId ? 'PUT' : 'POST';
-            
-            const response = await fetch(url, {
-                method: method,
-                headers: { 
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                },
+
+            const response = await apiFetch(url, {
+                method,
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    name: newMeterName, 
-                    ip_address: newMeterIP, 
+                    name: newMeterName,
+                    ip_address: newMeterIP,
                     location: newMeterLoc,
-                    contracted_power_kw: parseFloat(newMeterLimit), 
-                    modbus_unit_id: parseInt(newMeterUnitId) || 1, 
-                    modbus_port: parseInt(newMeterPort) || 502, 
+                    contracted_power_kw: parseFloat(newMeterLimit),
+                    modbus_unit_id: parseInt(newMeterUnitId) || 1,
+                    modbus_port: parseInt(newMeterPort) || 502,
                     is_active: true
                 })
             });
@@ -274,7 +287,8 @@ function App() {
     const deleteMeter = async (id: number) => {
         if (!confirm("Czy na pewno chcesz usunąć ten licznik? Dane historyczne zostaną zachowane.")) return;
         try {
-            await fetch(`/meters/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+            const res = await apiFetch(`/meters/${id}`, { method: 'DELETE' });
+            if (!res.ok && res.status !== 204) throw new Error("Nie udało się usunąć licznika");
             fetchInitialData();
         } catch (err: any) { alert(err.message); }
     };
@@ -282,11 +296,12 @@ function App() {
     const createGroup = async () => {
         if (!newGroupName || newGroupMeters.size === 0) return alert("Wypełnij wszystkie pola i wybierz liczniki.");
         try {
-            await fetch('/groups', {
+            const res = await apiFetch('/groups', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ name: newGroupName, meter_ids: Array.from(newGroupMeters) })
             });
+            if (!res.ok) throw new Error("Nie udało się utworzyć grupy");
             fetchInitialData();
             setNewGroupName(''); setNewGroupMeters(new Set());
             alert("Grupa utworzona!");
@@ -296,9 +311,10 @@ function App() {
     const deleteGroup = async (id: number) => {
         if (!confirm("Usunąć grupę?")) return;
         try {
-            await fetch(`/groups/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+            const res = await apiFetch(`/groups/${id}`, { method: 'DELETE' });
+            if (!res.ok && res.status !== 204) throw new Error("Nie udało się usunąć grupy");
             fetchInitialData();
-        } catch (err) { console.error(err); }
+        } catch (err: any) { alert(err.message); }
     };
 
     const toggleMeterInGroup = (id: number) => {
@@ -382,7 +398,7 @@ function App() {
                 <Routes>
                     <Route path="/" element={<Dashboard token={token!} meters={meters} groups={groups} currentRate={currentRate} />} />
                     <Route path="/export" element={<ExportPage token={token!} meters={meters} groups={groups} currentRate={currentRate} />} />
-                    <Route path="/logs" element={<LogsPage token={token!} />} />
+                    <Route path="/logs" element={<LogsPage token={token!} onUnauthorized={handleLogout} />} />
                 </Routes>
             </div>
 
