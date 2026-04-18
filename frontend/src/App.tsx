@@ -396,8 +396,8 @@ function App() {
 
             <div className="container-fluid px-4 pb-5">
                 <Routes>
-                    <Route path="/" element={<Dashboard token={token!} meters={meters} groups={groups} currentRate={currentRate} />} />
-                    <Route path="/export" element={<ExportPage token={token!} meters={meters} groups={groups} currentRate={currentRate} />} />
+                    <Route path="/" element={<Dashboard token={token!} meters={meters} groups={groups} currentRate={currentRate} onUnauthorized={handleLogout} />} />
+                    <Route path="/export" element={<ExportPage token={token!} meters={meters} groups={groups} currentRate={currentRate} onUnauthorized={handleLogout} />} />
                     <Route path="/logs" element={<LogsPage token={token!} onUnauthorized={handleLogout} />} />
                 </Routes>
             </div>

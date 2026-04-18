@@ -38,9 +38,10 @@ interface DashboardProps {
     meters: Meter[];
     groups: MeterGroup[];
     currentRate: number;
+    onUnauthorized: () => void;
 }
 
-const Dashboard: React.FC<DashboardProps> = ({ token, meters, groups, currentRate }) => {
+const Dashboard: React.FC<DashboardProps> = ({ token, meters, groups, currentRate, onUnauthorized }) => {
     const [selectedSource, setSelectedSource] = useState<string>('');
     const [dateFrom, setDateFrom] = useState<string>(() => {
         const d = new Date(Date.now() - 24 * 60 * 60 * 1000);
@@ -96,6 +97,7 @@ const Dashboard: React.FC<DashboardProps> = ({ token, meters, groups, currentRat
                 })
             });
 
+            if (response.status === 401) { onUnauthorized(); return; }
             if (!response.ok) {
                 const err = await response.json();
                 throw new Error(err.detail || response.statusText);

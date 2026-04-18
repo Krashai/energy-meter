@@ -20,9 +20,10 @@ interface ExportPageProps {
     meters: Meter[];
     groups: MeterGroup[];
     currentRate: number;
+    onUnauthorized: () => void;
 }
 
-const ExportPage: React.FC<ExportPageProps> = ({ token, meters, groups, currentRate }) => {
+const ExportPage: React.FC<ExportPageProps> = ({ token, meters, groups, currentRate, onUnauthorized }) => {
     const [selectedMeters, setSelectedMeters] = useState<Set<number>>(new Set());
     const [dateFrom, setDateFrom] = useState<string>(format(startOfDay(new Date()), "yyyy-MM-dd'T'HH:mm"));
     const [dateTo, setDateTo] = useState<string>(format(endOfDay(new Date()), "yyyy-MM-dd'T'HH:mm"));
@@ -90,7 +91,7 @@ const ExportPage: React.FC<ExportPageProps> = ({ token, meters, groups, currentR
         try {
             const response = await fetch('/reports/export', {
                 method: 'POST',
-                headers: { 
+                headers: {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${token}`
                 },
@@ -103,6 +104,7 @@ const ExportPage: React.FC<ExportPageProps> = ({ token, meters, groups, currentR
                 })
             });
 
+            if (response.status === 401) { onUnauthorized(); return; }
             if (!response.ok) throw new Error("Błąd podczas generowania raportu");
 
             const blob = await response.blob();
