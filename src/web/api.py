@@ -13,7 +13,7 @@ import json
 
 from fastapi import FastAPI, Depends, HTTPException, Query, Response, status
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import RedirectResponse, StreamingResponse
+from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from asyncpg import Pool
 from typing import List, Annotated
@@ -21,6 +21,7 @@ from typing import List, Annotated
 from src.logging_config import get_logger
 from src.database.connection import get_pool
 from src.database.repository import MeterRepository, ReportRepository, SettingsRepository, GroupRepository, UserRepository, EventRepository
+from src.loops.energy_guard import EnergyGuardState
 from src.models import (
     MeterConfig, MeterCreate, MeterUpdate, ReportRequest, ReportResponse,
     AppSettings, AppSettingsUpdate, MeterGroup, MeterGroupCreate,
@@ -413,8 +414,14 @@ async def update_settings(
     repo: SettingsRepository = Depends(get_settings_repo),
     _: User = Depends(get_admin_user),
 ):
-    """Update global application settings (e.g. energy price)."""
-    await repo.update_price(settings.energy_price_kwh)
+    """Update global application settings."""
+    if settings.energy_price_kwh is not None:
+        await repo.update_price(settings.energy_price_kwh)
+    if settings.thd_alarm_threshold_pct is not None or settings.energy_guard_correlation_window_sec is not None:
+        await repo.update_energy_guard_settings(
+            thd_threshold=settings.thd_alarm_threshold_pct,
+            correlation_window_sec=settings.energy_guard_correlation_window_sec,
+        )
     return Response(status_code=204)
 
 
@@ -544,8 +551,20 @@ async def topology_live_stream(
 
                 try:
                     events = await asyncio.wait_for(repo.get_topology_snapshot(), timeout=4.0)
+                    eg_state = EnergyGuardState.get()
+                    enriched: list = []
+                    for event in events:
+                        status = eg_state.get_status(event.meter_id)
+                        if status:
+                            event = event.model_copy(update={
+                                "harmonic_alarmed": status.is_root_alarmed,
+                                "is_culprit": status.is_culprit,
+                                "harmonic_current_a": status.harmonic_current_a,
+                                "thd_voltage_avg": status.thd_voltage_avg if status.is_root_alarmed else None,
+                            })
+                        enriched.append(event)
                     payload = json.dumps(
-                        [e.model_dump(mode="json") for e in events],
+                        [e.model_dump(mode="json") for e in enriched],
                         default=str,
                     )
                     yield f"data: {payload}\n\n"
@@ -571,3 +590,8 @@ async def topology_live_stream(
             "Connection": "keep-alive",
         },
     )
+
+
+@app.get("/{full_path:path}", include_in_schema=False)
+async def spa_fallback(full_path: str):
+    return FileResponse("frontend/index.html")

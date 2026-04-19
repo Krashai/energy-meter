@@ -210,6 +210,78 @@ class MeterRepository:
             rows = await conn.fetch(query)
             return [TopologyNode.model_validate(dict(row)) for row in rows]
 
+    async def get_root_meters(self) -> list[MeterConfig]:
+        """Get active topology root meters (no parent_meter_id = one per substation)."""
+        query = """
+            SELECT id, HOST(ip_address) as ip_address, name, location, contracted_power_kw,
+                   modbus_unit_id, modbus_port, is_active, last_seen, last_error, parent_meter_id
+            FROM meters_config
+            WHERE is_active = TRUE AND parent_meter_id IS NULL
+            ORDER BY name
+        """
+        async with self.pool.acquire() as conn:
+            rows = await conn.fetch(query)
+            return [MeterConfig.model_validate(dict(row)) for row in rows]
+
+    async def get_descendant_meter_ids(self, root_id: int) -> list[int]:
+        """Return IDs of all active descendant meters via recursive CTE."""
+        query = """
+            WITH RECURSIVE descendants AS (
+                SELECT id FROM meters_config
+                WHERE parent_meter_id = $1 AND is_active = TRUE
+                UNION ALL
+                SELECT mc.id FROM meters_config mc
+                INNER JOIN descendants d ON mc.parent_meter_id = d.id
+                WHERE mc.is_active = TRUE
+            )
+            SELECT id FROM descendants
+        """
+        async with self.pool.acquire() as conn:
+            rows = await conn.fetch(query, root_id)
+            return [r['id'] for r in rows]
+
+    async def get_latest_harmonic_reading(self, meter_id: int) -> dict | None:
+        """Return the most recent power reading with THD and current data for a meter."""
+        query = """
+            SELECT active_power_kw,
+                   current_avg, current_l1, current_l2, current_l3,
+                   thd_voltage_l1, thd_voltage_l2, thd_voltage_l3,
+                   thd_current_l1, thd_current_l2, thd_current_l3
+            FROM power_readings
+            WHERE meter_id = $1
+            ORDER BY time DESC
+            LIMIT 1
+        """
+        async with self.pool.acquire() as conn:
+            row = await conn.fetchrow(query, meter_id)
+            return dict(row) if row else None
+
+    async def get_harmonic_window(
+        self, meter_ids: list[int], seconds: int
+    ) -> dict[int, list[dict]]:
+        """Return power readings within the last N seconds for the given meters, grouped by meter_id."""
+        if not meter_ids:
+            return {}
+        window_start = datetime.now(timezone.utc) - timedelta(seconds=seconds)
+        query = """
+            SELECT meter_id, time, active_power_kw,
+                   current_avg, current_l1, current_l2, current_l3,
+                   thd_current_l1, thd_current_l2, thd_current_l3
+            FROM power_readings
+            WHERE meter_id = ANY($1) AND time >= $2
+            ORDER BY meter_id, time ASC
+        """
+        async with self.pool.acquire() as conn:
+            rows = await conn.fetch(query, meter_ids, window_start)
+
+        result: dict[int, list[dict]] = {}
+        for row in rows:
+            mid = row['meter_id']
+            if mid not in result:
+                result[mid] = []
+            result[mid].append(dict(row))
+        return result
+
     async def count_unassigned_meters(self) -> int:
         """Count active meters that have no parent (and are not themselves parents)."""
         query = """
@@ -239,12 +311,12 @@ class MeterRepository:
                 mc.id AS meter_id,
                 mc.contracted_power_kw,
                 COALESCE(latest.active_power_kw, 0.0) AS power_kw,
-                COALESCE(latest.thd_voltage_l1, NULL) AS thd_voltage_l1,
-                COALESCE(latest.thd_voltage_l2, NULL) AS thd_voltage_l2,
-                COALESCE(latest.thd_voltage_l3, NULL) AS thd_voltage_l3,
-                COALESCE(latest.thd_current_l1, NULL) AS thd_current_l1,
-                COALESCE(latest.thd_current_l2, NULL) AS thd_current_l2,
-                COALESCE(latest.thd_current_l3, NULL) AS thd_current_l3
+                latest.thd_voltage_l1,
+                latest.thd_voltage_l2,
+                latest.thd_voltage_l3,
+                latest.thd_current_l1,
+                latest.thd_current_l2,
+                latest.thd_current_l3
             FROM meters_config mc
             LEFT JOIN LATERAL (
                 SELECT active_power_kw,
@@ -496,13 +568,42 @@ class SettingsRepository:
         query = "SELECT key, value FROM app_settings"
         async with self.pool.acquire() as conn:
             rows = await conn.fetch(query)
-            settings = {row['key']: row['value'] for row in rows}
-            return {"energy_price_kwh": float(settings.get("energy_price_kwh", 0.65)), "currency": settings.get("currency", "PLN")}
+            s = {row['key']: row['value'] for row in rows}
+            return {
+                "energy_price_kwh": float(s.get("energy_price_kwh", 0.65)),
+                "currency": s.get("currency", "PLN"),
+                "thd_alarm_threshold_pct": float(s.get("thd_alarm_threshold_pct", 8.0)),
+                "energy_guard_correlation_window_sec": int(s.get("energy_guard_correlation_window_sec", 120)),
+            }
+
+    async def get_energy_guard_settings(self) -> dict:
+        """Return EnergyGuard thresholds with fallback defaults (no DB migration required)."""
+        query = "SELECT key, value FROM app_settings WHERE key IN ('thd_alarm_threshold_pct', 'energy_guard_correlation_window_sec')"
+        async with self.pool.acquire() as conn:
+            rows = await conn.fetch(query)
+            s = {row['key']: row['value'] for row in rows}
+            return {
+                "thd_alarm_threshold_pct": float(s.get("thd_alarm_threshold_pct", 8.0)),
+                "energy_guard_correlation_window_sec": int(s.get("energy_guard_correlation_window_sec", 120)),
+            }
 
     async def update_price(self, price: float) -> None:
         query = "INSERT INTO app_settings (key, value, updated_at) VALUES ('energy_price_kwh', $1, NOW()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()"
         async with self.pool.acquire() as conn:
             await conn.execute(query, str(price))
+
+    async def update_energy_guard_settings(
+        self,
+        thd_threshold: float | None,
+        correlation_window_sec: int | None,
+    ) -> None:
+        upsert = "INSERT INTO app_settings (key, value, updated_at) VALUES ($1, $2, NOW()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()"
+        async with self.pool.acquire() as conn:
+            async with conn.transaction():
+                if thd_threshold is not None:
+                    await conn.execute(upsert, 'thd_alarm_threshold_pct', str(thd_threshold))
+                if correlation_window_sec is not None:
+                    await conn.execute(upsert, 'energy_guard_correlation_window_sec', str(correlation_window_sec))
 
 
 class GroupRepository:

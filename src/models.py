@@ -308,11 +308,15 @@ class AppSettings(BaseModel):
     """Global application settings."""
     energy_price_kwh: float = Field(description="Price per kWh")
     currency: str = Field(default="PLN")
+    thd_alarm_threshold_pct: float = Field(default=8.0, description="EnergyGuard THD_U alarm threshold")
+    energy_guard_correlation_window_sec: int = Field(default=120, description="EnergyGuard correlation window")
 
 
 class AppSettingsUpdate(BaseModel):
     """Update model for settings."""
-    energy_price_kwh: float = Field(gt=0, description="New price per kWh")
+    energy_price_kwh: float | None = Field(None, gt=0, description="New price per kWh")
+    thd_alarm_threshold_pct: float | None = Field(None, gt=0, le=100, description="THD_U alarm threshold")
+    energy_guard_correlation_window_sec: int | None = Field(None, ge=10, le=3600, description="Correlation window seconds")
 
 
 class MeterGroupCreate(BaseModel):
@@ -465,3 +469,8 @@ class TopologyLiveEvent(BaseModel):
     thd_current_l2: float | None = None
     thd_current_l3: float | None = None
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    # EnergyGuard harmonic analysis fields
+    harmonic_alarmed: bool = False
+    is_culprit: bool = False
+    harmonic_current_a: float | None = None
+    thd_voltage_avg: float | None = None
