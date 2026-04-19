@@ -71,8 +71,15 @@ function App() {
     const [testResult, setTestResult] = useState<{status: string, message: string} | null>(null);
     const [editingMeterId, setEditingMeterId] = useState<number | null>(null);
 
+    const [dashboardKey, setDashboardKey] = useState(0);
+
     const navigate = useNavigate();
     const location = useLocation();
+
+    const handleShowDashboard = () => {
+        setDashboardKey(k => k + 1);
+        navigate('/');
+    };
 
     // Wrapper around fetch that auto-logs-out on 401 and throws on non-2xx.
     const apiFetch = async (url: string, options: RequestInit = {}): Promise<Response> => {
@@ -420,6 +427,9 @@ function App() {
                                     <div className="opacity-75 xsmall text-uppercase" style={{fontSize: '0.7em'}}>{user.role === 'admin' ? 'Administrator' : 'Obserwator'}</div>
                                 </div>
                             )}
+                            <button className="btn btn-outline-light btn-sm fw-bold" onClick={handleShowDashboard}>
+                                <i className="bi bi-speedometer2 me-1"></i>Dashboard
+                            </button>
                             <button className="btn btn-light btn-sm fw-bold" onClick={() => setShowSettings(true)}>⚙️ Ustawienia</button>
                             <button className="btn btn-outline-light btn-sm fw-bold" onClick={handleLogout}>🚪 Wyloguj</button>
                         </div>
@@ -429,7 +439,7 @@ function App() {
 
             <div className="container-fluid px-4 pb-5" style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
                 <Routes>
-                    <Route path="/" element={<Dashboard token={token!} meters={meters} groups={groups} currentRate={currentRate} onUnauthorized={handleLogout} />} />
+                    <Route path="/" element={<Dashboard key={dashboardKey} token={token!} meters={meters} groups={groups} currentRate={currentRate} thdThreshold={parseFloat(thdThreshold)} onUnauthorized={handleLogout} />} />
                     <Route path="/export" element={<ExportPage token={token!} meters={meters} groups={groups} currentRate={currentRate} onUnauthorized={handleLogout} />} />
                     <Route path="/logs" element={<LogsPage token={token!} onUnauthorized={handleLogout} />} />
                     <Route path="/topology" element={<TopologyPage token={token!} onUnauthorized={handleLogout} />} />

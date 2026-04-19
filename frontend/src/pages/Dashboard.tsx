@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { ComposedChart, Line, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import EnergyOverview from './EnergyOverview';
 
 interface Meter {
     id: number;
@@ -38,10 +39,11 @@ interface DashboardProps {
     meters: Meter[];
     groups: MeterGroup[];
     currentRate: number;
+    thdThreshold: number;
     onUnauthorized: () => void;
 }
 
-const Dashboard: React.FC<DashboardProps> = ({ token, meters, groups, currentRate, onUnauthorized }) => {
+const Dashboard: React.FC<DashboardProps> = ({ token, meters, groups, currentRate, thdThreshold, onUnauthorized }) => {
     const [selectedSource, setSelectedSource] = useState<string>('');
     const [dateFrom, setDateFrom] = useState<string>(() => {
         const d = new Date(Date.now() - 24 * 60 * 60 * 1000);
@@ -57,12 +59,6 @@ const Dashboard: React.FC<DashboardProps> = ({ token, meters, groups, currentRat
     const [report, setReport] = useState<ReportResponse | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
-
-    useEffect(() => {
-        if (!selectedSource && meters.length > 0) {
-            setSelectedSource(`meter:${meters[0].id}`);
-        }
-    }, [meters]);
 
     const generateReport = async () => {
         if (!selectedSource) return;
@@ -118,14 +114,14 @@ const Dashboard: React.FC<DashboardProps> = ({ token, meters, groups, currentRat
                     <div className="row g-3 align-items-end">
                         <div className="col-md-3">
                             <label className="form-label fw-bold small text-uppercase">Źródło danych</label>
-                            <select className="form-select" value={selectedSource} onChange={(e) => setSelectedSource(e.target.value)}>
-                                <option value="" disabled>Wybierz źródło...</option>
+                            <select className="form-select" value={selectedSource} onChange={(e) => { setSelectedSource(e.target.value); setReport(null); }}>
+                                <option value="">Widok ogólny (Dashboard)</option>
                                 <optgroup label="Grupy liczników">
                                     {groups.map(g => <option key={`group:${g.id}`} value={`group:${g.id}`}>📦 {g.name}</option>)}
                                 </optgroup>
                                 <optgroup label="Pojedyncze liczniki">
                                     {meters.map(m => {
-                                        let statusIcon = '⚪'; // Nieznany
+                                        let statusIcon = '⚪';
                                         if (m.last_seen) {
                                             const diffMinutes = (new Date().getTime() - new Date(m.last_seen).getTime()) / 60000;
                                             if (diffMinutes < 2) statusIcon = '🟢';
@@ -143,34 +139,45 @@ const Dashboard: React.FC<DashboardProps> = ({ token, meters, groups, currentRat
                                 </optgroup>
                             </select>
                         </div>
-                        <div className="col-md-3">
-                            <label className="form-label fw-bold small text-uppercase">Od</label>
-                            <input type="datetime-local" className="form-control" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
-                        </div>
-                        <div className="col-md-3">
-                            <label className="form-label fw-bold small text-uppercase">Do</label>
-                            <input type="datetime-local" className="form-control" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
-                        </div>
-                        <div className="col-md-2">
-                            <label className="form-label fw-bold small text-uppercase">Krok</label>
-                            <select className="form-select" value={granularity} onChange={(e) => setGranularity(e.target.value)}>
-                                <option value="15m">15 minut</option>
-                                <option value="1h">1 godzina</option>
-                                <option value="1d">1 dzień</option>
-                            </select>
-                        </div>
-                        <div className="col-md-1">
-                            <button className="btn btn-primary w-100 fw-bold shadow-sm" onClick={generateReport} disabled={loading || !selectedSource}>
-                                {loading ? '...' : 'Pobierz'}
-                            </button>
-                        </div>
+                        {selectedSource && <>
+                            <div className="col-md-3">
+                                <label className="form-label fw-bold small text-uppercase">Od</label>
+                                <input type="datetime-local" className="form-control" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+                            </div>
+                            <div className="col-md-3">
+                                <label className="form-label fw-bold small text-uppercase">Do</label>
+                                <input type="datetime-local" className="form-control" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+                            </div>
+                            <div className="col-md-2">
+                                <label className="form-label fw-bold small text-uppercase">Krok</label>
+                                <select className="form-select" value={granularity} onChange={(e) => setGranularity(e.target.value)}>
+                                    <option value="15m">15 minut</option>
+                                    <option value="1h">1 godzina</option>
+                                    <option value="1d">1 dzień</option>
+                                </select>
+                            </div>
+                            <div className="col-md-1">
+                                <button className="btn btn-primary w-100 fw-bold shadow-sm" onClick={generateReport} disabled={loading}>
+                                    {loading ? '...' : 'Pobierz'}
+                                </button>
+                            </div>
+                        </>}
                     </div>
                 </div>
             </div>
 
-            {error && <div className="alert alert-danger">{error}</div>}
+            {!selectedSource && (
+                <EnergyOverview
+                    token={token}
+                    meters={meters}
+                    thdThreshold={thdThreshold}
+                    onUnauthorized={onUnauthorized}
+                />
+            )}
 
-            {report && (
+            {selectedSource && error && <div className="alert alert-danger">{error}</div>}
+
+            {selectedSource && report && (
                 <>
                     <div className="row g-4 mb-4">
                         <div className="col-md-4">
