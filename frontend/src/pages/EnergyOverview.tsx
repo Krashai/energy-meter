@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { Zap, AlertTriangle, CheckCircle2, TrendingUp } from 'lucide-react';
 import { useTopologyLive, LiveEvent } from './topology/useTopologyLive';
 
 interface Meter {
@@ -16,24 +17,17 @@ interface EnergyOverviewProps {
     onUnauthorized: () => void;
 }
 
-function getQualityStatus(live: LiveEvent | undefined, thdThreshold: number) {
-    if (!live) return { label: '?', colorClass: 'bg-secondary' };
-    if (live.harmonic_alarmed) return { label: 'Alarm', colorClass: 'bg-danger' };
-    if (live.thd_voltage_avg !== null && live.thd_voltage_avg !== undefined && live.thd_voltage_avg > thdThreshold)
-        return { label: 'Uwaga THD', colorClass: 'bg-warning text-dark' };
-    return { label: 'OK', colorClass: 'bg-success' };
+function getQuality(live: LiveEvent | undefined, thdThreshold: number) {
+    if (!live) return { label: 'Brak danych', cls: 'bg-slate-50 text-slate-400 border-slate-100', dot: 'bg-slate-300' };
+    if (live.harmonic_alarmed) return { label: 'Alarm THD', cls: 'bg-rose-50 text-rose-600 border-rose-100', dot: 'bg-rose-500' };
+    if (live.thd_voltage_avg != null && live.thd_voltage_avg > thdThreshold) return { label: 'Uwaga THD', cls: 'bg-amber-50 text-amber-600 border-amber-100', dot: 'bg-amber-400' };
+    return { label: 'Jakość OK', cls: 'bg-emerald-50 text-emerald-600 border-emerald-100', dot: 'bg-emerald-500' };
 }
 
-function getLoadColor(pct: number) {
-    if (pct >= 90) return 'danger';
-    if (pct >= 75) return 'warning';
-    return 'success';
-}
-
-function colClass(count: number) {
-    if (count === 1) return 'col-12';
-    if (count === 2) return 'col-md-6';
-    return 'col-md-6 col-xl-4';
+function colSpan(count: number) {
+    if (count === 1) return 'col-span-full';
+    if (count === 2) return 'col-span-1';
+    return 'col-span-1';
 }
 
 const EnergyOverview: React.FC<EnergyOverviewProps> = ({ token, meters, thdThreshold, onUnauthorized }) => {
@@ -45,15 +39,15 @@ const EnergyOverview: React.FC<EnergyOverviewProps> = ({ token, meters, thdThres
         const map = new Map<number, Meter[]>();
         meters.forEach(m => {
             if (m.parent_meter_id) {
-                const siblings = map.get(m.parent_meter_id) ?? [];
-                map.set(m.parent_meter_id, [...siblings, m]);
+                const list = map.get(m.parent_meter_id) ?? [];
+                map.set(m.parent_meter_id, [...list, m]);
             }
         });
         return map;
     }, [meters]);
 
     const totalPower = useMemo(
-        () => rootMeters.reduce((sum, m) => sum + (liveData.get(m.id)?.power_kw ?? 0), 0),
+        () => rootMeters.reduce((s, m) => s + (liveData.get(m.id)?.power_kw ?? 0), 0),
         [rootMeters, liveData],
     );
 
@@ -65,58 +59,75 @@ const EnergyOverview: React.FC<EnergyOverviewProps> = ({ token, meters, thdThres
 
     if (meters.length === 0) {
         return (
-            <div className="text-center py-5 text-muted">
-                <i className="bi bi-plug fs-1 d-block mb-3 opacity-25"></i>
-                <p className="mb-1 fw-bold">Brak skonfigurowanych liczników</p>
-                <p className="small">Przejdź do <strong>Ustawień</strong>, aby dodać liczniki.</p>
+            <div className="text-center py-40 bg-white rounded-[3rem] border-2 border-dashed border-slate-100">
+                <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <Zap size={32} className="text-slate-200" />
+                </div>
+                <p className="text-xs font-black uppercase tracking-[0.3em] text-slate-400">Brak skonfigurowanych liczników</p>
             </div>
         );
     }
 
+    const gridCols = rootMeters.length === 1 ? 'grid-cols-1' : rootMeters.length === 2 ? 'grid-cols-2' : 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3';
+
     return (
-        <div>
-            <div className="d-flex justify-content-between align-items-center mb-4">
-                <h5 className="fw-bold mb-0">Aktualny Stan Zakładu</h5>
-                <div className="d-flex align-items-center gap-2">
-                    <span className={`badge ${liveData.size > 0 ? 'bg-success' : 'bg-secondary'}`}>
-                        {liveData.size > 0 ? '● Live' : '○ Oczekiwanie...'}
-                    </span>
+        <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
+            {/* Section header */}
+            <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                    <div className="w-1.5 h-6 bg-blue-600 rounded-full" />
+                    <span className="text-[11px] font-black uppercase tracking-[0.4em] text-slate-400">Aktualny Stan Zakładu</span>
+                </div>
+                <div className="flex items-center gap-3">
                     {lastUpdate && (
-                        <small className="text-muted">
+                        <span className="text-[10px] font-black uppercase tracking-widest text-slate-300">
                             {new Date(lastUpdate).toLocaleTimeString('pl-PL')}
-                        </small>
+                        </span>
                     )}
+                    <div className="flex items-center gap-1.5 px-3 py-1 rounded-full border border-slate-100 bg-slate-50">
+                        <span className={`w-1.5 h-1.5 rounded-full ${liveData.size > 0 ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'}`} />
+                        <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">{liveData.size > 0 ? 'Live' : 'Oczekiwanie'}</span>
+                    </div>
                 </div>
             </div>
 
-            <div className="row g-4">
-                {/* P_total */}
-                <div className="col-md-3">
-                    <div className="card border-0 shadow-sm bg-primary text-white h-100">
-                        <div className="card-body d-flex flex-column justify-content-center text-center py-4">
-                            <div className="small text-uppercase fw-bold opacity-75 mb-2">Sumaryczny Pobór</div>
-                            <div style={{ fontSize: '3rem', fontWeight: 700, lineHeight: 1 }}>
-                                {totalPower.toFixed(1)}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                {/* P_total KPI card */}
+                <div className="lg:col-span-3">
+                    <div className="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm p-10 h-full flex flex-col justify-between hover:shadow-[0_20px_50px_-12px_rgba(0,0,0,0.05)] transition-all duration-500">
+                        <div>
+                            <div className="w-10 h-10 bg-slate-900 rounded-2xl flex items-center justify-center mb-8">
+                                <Zap size={16} className="text-white" strokeWidth={2.5} />
                             </div>
-                            <div className="opacity-75 mt-1">kW</div>
-                            <hr className="border-white opacity-25 my-3" />
-                            <div className="small opacity-75">
+                            <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-2">Sumaryczny Pobór</p>
+                            <div className="flex items-end gap-2 leading-none">
+                                <span className="text-6xl font-black font-mono tracking-tighter tabular-nums text-slate-900">
+                                    {totalPower.toFixed(1)}
+                                </span>
+                                <span className="text-[10px] font-bold uppercase text-slate-300 mb-2">kW</span>
+                            </div>
+                        </div>
+                        <div className="border-t border-slate-50 pt-4 mt-6">
+                            <p className="text-[10px] font-black uppercase tracking-widest text-slate-300">
                                 {rootMeters.length} transformator{rootMeters.length === 1 ? '' : rootMeters.length < 5 ? 'y' : 'ów'}
-                            </div>
+                            </p>
                         </div>
                     </div>
                 </div>
 
                 {/* Transformer cards */}
-                <div className="col-md-9">
-                    <div className="row g-3">
+                <div className="lg:col-span-9">
+                    <div className={`grid ${gridCols} gap-6`}>
                         {rootMeters.map(tr => {
                             const live = liveData.get(tr.id);
-                            const loadPct = live
-                                ? Math.min((live.power_kw / tr.contracted_power_kw) * 100, 100)
-                                : 0;
-                            const loadColor = getLoadColor(loadPct);
-                            const quality = getQualityStatus(live, thdThreshold);
+                            const loadPct = live ? Math.min((live.power_kw / tr.contracted_power_kw) * 100, 100) : 0;
+                            const quality = getQuality(live, thdThreshold);
+
+                            const loadBarColor = loadPct >= 90
+                                ? 'bg-rose-500 shadow-[0_0_15px_rgba(225,29,72,0.3)]'
+                                : loadPct >= 75
+                                ? 'bg-amber-400'
+                                : 'bg-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.2)]';
 
                             const children = childrenByParent.get(tr.id) ?? [];
                             const top3 = children
@@ -126,68 +137,65 @@ const EnergyOverview: React.FC<EnergyOverviewProps> = ({ token, meters, thdThres
                                 .slice(0, 3);
 
                             return (
-                                <div key={tr.id} className={colClass(rootMeters.length)}>
-                                    <div className="card border-0 shadow-sm h-100">
-                                        <div className="card-body">
-                                            <div className="d-flex justify-content-between align-items-start mb-3">
-                                                <div>
-                                                    <div className="fw-bold">{tr.name}</div>
-                                                    {tr.location && (
-                                                        <small className="text-muted">{tr.location}</small>
-                                                    )}
-                                                </div>
-                                                <span className={`badge ${quality.colorClass}`}>
-                                                    {quality.label}
-                                                </span>
+                                <div key={tr.id} className="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm hover:shadow-[0_25px_50px_rgb(0,0,0,0.06)] transition-all duration-500 overflow-hidden flex flex-col">
+                                    {/* Card body */}
+                                    <div className="p-8 flex-1">
+                                        {/* Header */}
+                                        <div className="flex items-start justify-between mb-6">
+                                            <div>
+                                                <h3 className="text-lg font-black tracking-tight uppercase text-slate-900 leading-none">{tr.name}</h3>
+                                                {tr.location && <p className="text-[10px] font-black uppercase tracking-widest text-slate-300 mt-1">{tr.location}</p>}
                                             </div>
+                                            <span className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[9px] font-black uppercase tracking-widest ${quality.cls}`}>
+                                                <span className={`w-1.5 h-1.5 rounded-full ${quality.dot}`} />
+                                                {quality.label}
+                                            </span>
+                                        </div>
 
-                                            <div className="d-flex justify-content-between small mb-1">
-                                                <span className="text-muted">Obciążenie</span>
-                                                <span className="fw-bold">{loadPct.toFixed(0)}%</span>
-                                            </div>
-                                            <div className="progress mb-1" style={{ height: '8px' }}>
-                                                <div
-                                                    className={`progress-bar bg-${loadColor}`}
-                                                    style={{ width: `${loadPct}%`, transition: 'width 1s ease' }}
-                                                />
-                                            </div>
-                                            <div className="text-muted small mb-3">
-                                                {live?.power_kw?.toFixed(1) ?? '–'} / {tr.contracted_power_kw} kW
-                                            </div>
+                                        {/* Power value */}
+                                        <div className="flex items-end gap-2 leading-none mb-4">
+                                            <span className="text-4xl font-black font-mono tracking-tighter tabular-nums text-slate-900">
+                                                {live?.power_kw?.toFixed(1) ?? '–'}
+                                            </span>
+                                            <span className="text-[10px] font-bold uppercase text-slate-300 mb-1">/ {tr.contracted_power_kw} kW</span>
+                                        </div>
 
-                                            {top3.length > 0 && (
-                                                <>
-                                                    <div
-                                                        className="text-uppercase text-muted fw-bold mb-2"
-                                                        style={{ fontSize: '0.65rem', letterSpacing: '0.05em' }}
-                                                    >
-                                                        Top odpływy
-                                                    </div>
-                                                    {top3.map(({ meter, live: childLive }, idx) => (
-                                                        <div
-                                                            key={meter.id}
-                                                            className="d-flex justify-content-between align-items-center mb-1"
-                                                        >
-                                                            <div className="d-flex align-items-center gap-2">
-                                                                <span className="text-muted small" style={{ width: '18px' }}>
-                                                                    #{idx + 1}
-                                                                </span>
-                                                                <span className="small text-truncate" style={{ maxWidth: '130px' }}>
-                                                                    {meter.name}
-                                                                </span>
-                                                            </div>
-                                                            <span className="small fw-bold text-nowrap">
-                                                                {childLive.power_kw.toFixed(1)} kW
-                                                            </span>
-                                                        </div>
-                                                    ))}
-                                                </>
-                                            )}
-                                            {top3.length === 0 && children.length === 0 && (
-                                                <div className="small text-muted fst-italic">Brak podliczników</div>
-                                            )}
+                                        {/* Load bar */}
+                                        <div className="mb-1 flex justify-between items-center">
+                                            <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">Obciążenie</p>
+                                            <p className="text-[11px] font-black font-mono text-slate-900">{loadPct.toFixed(0)}%</p>
+                                        </div>
+                                        <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                                            <div
+                                                className={`h-full rounded-full transition-all duration-1000 ease-out ${loadBarColor}`}
+                                                style={{ width: `${loadPct}%` }}
+                                            />
                                         </div>
                                     </div>
+
+                                    {/* TOP 3 footer */}
+                                    {top3.length > 0 && (
+                                        <div className="bg-slate-50 border-t border-slate-100 px-8 py-4 space-y-2">
+                                            <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-3 flex items-center gap-2">
+                                                <TrendingUp size={10} className="text-slate-300" />
+                                                Top odpływy
+                                            </p>
+                                            {top3.map(({ meter, live: childLive }, idx) => (
+                                                <div key={meter.id} className="flex items-center justify-between">
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="text-[9px] font-black text-slate-300 w-4">#{idx + 1}</span>
+                                                        <span className="text-[11px] font-black uppercase tracking-wide text-slate-600 truncate max-w-[140px]">{meter.name}</span>
+                                                    </div>
+                                                    <span className="text-[11px] font-black font-mono text-slate-900">{childLive.power_kw.toFixed(1)} kW</span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                    {top3.length === 0 && children.length === 0 && (
+                                        <div className="bg-slate-50 border-t border-slate-100 px-8 py-4">
+                                            <p className="text-[10px] font-black uppercase tracking-widest text-slate-300">Brak podliczników</p>
+                                        </div>
+                                    )}
                                 </div>
                             );
                         })}

@@ -308,44 +308,19 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, onUnauthorized }) =>
     const hasTopology = topologyMeterIds.size > 0;
 
     return (
-        <div style={{ display: 'flex', height: '100%', gap: 0 }}>
+        <div className="flex" style={{ height: 'calc(100vh - 56px)' }}>
             {/* Main graph area */}
-            <div style={{ flex: 1, position: 'relative' }}>
+            <div className="flex-1 relative">
                 {unassignedCount > 0 && (
-                    <div
-                        style={{
-                            position: 'absolute',
-                            top: 12,
-                            left: 12,
-                            zIndex: 10,
-                            background: '#fff3cd',
-                            border: '1px solid #ffecb5',
-                            borderRadius: 6,
-                            padding: '6px 12px',
-                            fontSize: 13,
-                            color: '#856404',
-                        }}
-                    >
+                    <div className="absolute top-3 left-3 z-10 bg-amber-50 border border-amber-200 rounded-xl px-3 py-1.5 text-[11px] font-black uppercase tracking-widest text-amber-600">
                         {unassignedCount} {unassignedCount === 1 ? 'licznik bez' : 'liczników bez'} przypisanej hierarchii
                     </div>
                 )}
 
-                {/* EnergyGuard harmonic alarm banner */}
                 {alarmedRoots.length > 0 && (
                     <div
-                        style={{
-                            position: 'absolute',
-                            top: unassignedCount > 0 ? 52 : 12,
-                            left: 12,
-                            zIndex: 10,
-                            background: '#fff3cd',
-                            border: '1px solid #fd7e14',
-                            borderRadius: 6,
-                            padding: '6px 12px',
-                            fontSize: 13,
-                            color: '#856404',
-                            cursor: 'pointer',
-                        }}
+                        className="absolute z-10 left-3 bg-rose-50 border border-rose-200 rounded-xl px-3 py-1.5 text-[11px] font-black uppercase tracking-widest text-rose-600 cursor-pointer hover:bg-rose-100 transition-colors"
+                        style={{ top: unassignedCount > 0 ? 52 : 12 }}
                         onClick={() => {
                             const root = alarmedRoots[0];
                             setSelectedMeterId(String(root.id));
@@ -353,46 +328,31 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, onUnauthorized }) =>
                             fetchPowerHistory(root.id);
                         }}
                     >
-                        ⚡ EnergyGuard: zakłócenia harmoniczne — {alarmedRoots.map((m) => m.name).join(', ')}
+                        ⚡ EnergyGuard: zakłócenia — {alarmedRoots.map((m) => m.name).join(', ')}
                     </div>
                 )}
 
-                {/* Percentage mode toggle */}
-                <div
-                    style={{
-                        position: 'absolute',
-                        top: 12,
-                        right: 12,
-                        zIndex: 10,
-                        background: '#fff',
-                        border: '1px solid #dee2e6',
-                        borderRadius: 6,
-                        padding: '6px 12px',
-                        fontSize: 13,
-                        boxShadow: '0 1px 4px rgba(0,0,0,0.08)',
-                    }}
-                >
-                    <label
-                        style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', userSelect: 'none', margin: 0 }}
-                    >
+                <div className="absolute top-3 right-3 z-10 bg-white border border-slate-100 rounded-xl px-3 py-2 shadow-sm">
+                    <label className="flex items-center gap-2 cursor-pointer select-none">
                         <input
                             type="checkbox"
-                            className="form-check-input"
                             checked={relativeToParent}
                             onChange={(e) => setRelativeToParent(e.target.checked)}
-                            style={{ marginTop: 0 }}
+                            className="rounded"
                         />
-                        % względem bezpośredniego rodzica
+                        <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">% względem rodzica</span>
                     </label>
                 </div>
 
                 {loadError && (
-                    <div className="alert alert-danger m-3">{loadError}</div>
+                    <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 bg-rose-50 border border-rose-100 rounded-2xl px-5 py-3 text-[11px] font-black uppercase tracking-widest text-rose-600">
+                        {loadError}
+                    </div>
                 )}
 
                 {!loadError && !hasTopology && meters.length > 0 && (
-                    <div className="alert alert-info m-3">
-                        Żaden licznik nie ma przypisanego rodzica. Skonfiguruj hierarchię w ustawieniach liczników.
+                    <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 bg-blue-50 border border-blue-100 rounded-2xl px-5 py-3 text-[11px] font-black uppercase tracking-widest text-blue-600">
+                        Żaden licznik nie ma przypisanego rodzica. Skonfiguruj hierarchię w ustawieniach.
                     </div>
                 )}
 
@@ -410,70 +370,58 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, onUnauthorized }) =>
                     maxZoom={2}
                     proOptions={{ hideAttribution: true }}
                 >
-                    <Background color="#f0f0f0" gap={20} />
+                    <Background color="#f1f5f9" gap={20} />
                     <Controls />
-                    <MiniMap nodeColor="#0d6efd" maskColor="rgba(0,0,0,0.05)" />
+                    <MiniMap nodeColor="#3b82f6" maskColor="rgba(0,0,0,0.03)" />
                 </ReactFlow>
             </div>
 
             {/* Side panel */}
             {panelMeter && (
-                <div
-                    style={{
-                        width: 320,
-                        borderLeft: '1px solid #dee2e6',
-                        background: '#fff',
-                        padding: 20,
-                        overflowY: 'auto',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 16,
-                    }}
-                >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <h6 className="mb-0 fw-bold">{panelMeter.name}</h6>
-                        <button className="btn-close" onClick={() => { setSelectedMeterId(null); setPanelMeter(null); }} />
+                <div className="w-80 border-l border-slate-100 bg-white overflow-y-auto flex flex-col gap-5 p-6">
+                    <div className="flex items-center justify-between">
+                        <div>
+                            <h6 className="text-sm font-black uppercase tracking-tight text-slate-900 leading-none">{panelMeter.name}</h6>
+                            {panelMeter.location && <p className="text-[10px] font-black uppercase tracking-widest text-slate-300 mt-1">{panelMeter.location}</p>}
+                        </div>
+                        <button
+                            onClick={() => { setSelectedMeterId(null); setPanelMeter(null); }}
+                            className="w-7 h-7 rounded-full bg-slate-50 hover:bg-slate-100 flex items-center justify-center transition-all text-slate-400 text-xs"
+                        >✕</button>
                     </div>
 
-                    {panelMeter.location && (
-                        <div className="text-muted small">{panelMeter.location}</div>
-                    )}
-
                     {/* Live values */}
-                    <div className="card border-0 bg-light p-3">
-                        <div className="row g-2 text-center">
-                            <div className="col-6">
-                                <div className="small text-muted">Moc aktualna</div>
-                                <div className="fw-bold">{liveForPanel?.power_kw.toFixed(1) ?? '—'} kW</div>
-                            </div>
-                            <div className="col-6">
-                                <div className="small text-muted">Bieżąca godzina</div>
-                                <div className="fw-bold">{liveForPanel?.current_hour_kwh.toFixed(2) ?? '—'} kWh</div>
-                            </div>
+                    <div className="bg-slate-50 rounded-2xl p-4 grid grid-cols-2 gap-3 text-center">
+                        <div>
+                            <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1">Moc aktualna</p>
+                            <p className="text-lg font-black font-mono text-slate-900">{liveForPanel?.power_kw.toFixed(1) ?? '—'}<span className="text-[10px] text-slate-300 font-bold ml-1">kW</span></p>
+                        </div>
+                        <div>
+                            <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1">Bieżąca godz.</p>
+                            <p className="text-lg font-black font-mono text-slate-900">{liveForPanel?.current_hour_kwh.toFixed(2) ?? '—'}<span className="text-[10px] text-slate-300 font-bold ml-1">kWh</span></p>
                         </div>
                     </div>
 
-                    {/* Power history mini chart */}
+                    {/* Power history chart */}
                     <div>
-                        <div className="small fw-bold text-muted mb-2 text-uppercase">Moc — ostatnia godzina</div>
+                        <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-3">Moc — ostatnia godzina</p>
                         {historyLoading ? (
-                            <div className="text-center py-3 text-muted small">Ładowanie...</div>
+                            <p className="text-center text-[11px] font-black uppercase tracking-widest text-slate-300 py-4">Ładowanie...</p>
                         ) : powerHistory.length > 0 ? (
                             <ResponsiveContainer width="100%" height={140}>
                                 <LineChart data={powerHistory}>
-                                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                                    <XAxis dataKey="t" fontSize={10} minTickGap={20} />
-                                    <YAxis fontSize={10} width={35} unit=" kW" />
-                                    <Tooltip formatter={(v: number) => [`${v.toFixed(2)} kW`, 'Moc']} />
-                                    <Line type="monotone" dataKey="kw" stroke="#0d6efd" strokeWidth={2} dot={false} />
+                                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                                    <XAxis dataKey="t" tick={{ fontSize: 10, fontWeight: 700, fill: '#94a3b8' }} axisLine={false} tickLine={false} minTickGap={20} />
+                                    <YAxis tick={{ fontSize: 10, fontWeight: 700, fill: '#94a3b8' }} axisLine={false} tickLine={false} width={35} unit=" kW" />
+                                    <Tooltip formatter={(v: number) => [`${v.toFixed(2)} kW`, 'Moc']} contentStyle={{ borderRadius: '0.75rem', border: '1px solid #f1f5f9', fontSize: 11, fontWeight: 700 }} />
+                                    <Line type="monotone" dataKey="kw" stroke="#3b82f6" strokeWidth={2} dot={false} />
                                 </LineChart>
                             </ResponsiveContainer>
                         ) : (
-                            <div className="text-center py-3 text-muted small">Brak danych</div>
+                            <p className="text-center text-[11px] font-black uppercase tracking-widest text-slate-300 py-4">Brak danych</p>
                         )}
                     </div>
 
-                    {/* EnergyGuard harmonic panel */}
                     <HarmonicPanel
                         selectedMeter={panelMeter}
                         meters={meters}
@@ -484,28 +432,28 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, onUnauthorized }) =>
                     {/* THD values */}
                     {liveForPanel && (
                         <div>
-                            <div className="small fw-bold text-muted mb-2 text-uppercase">THD</div>
-                            <table className="table table-sm table-borderless mb-0" style={{ fontSize: 12 }}>
+                            <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-3">THD</p>
+                            <table className="w-full text-[11px]">
                                 <thead>
-                                    <tr>
-                                        <th></th>
-                                        <th className="text-center">L1</th>
-                                        <th className="text-center">L2</th>
-                                        <th className="text-center">L3</th>
+                                    <tr className="border-b border-slate-50">
+                                        <th className="text-left pb-2 text-[9px] font-black uppercase tracking-widest text-slate-300 font-normal"></th>
+                                        <th className="text-center pb-2 text-[9px] font-black uppercase tracking-widest text-slate-400">L1</th>
+                                        <th className="text-center pb-2 text-[9px] font-black uppercase tracking-widest text-slate-400">L2</th>
+                                        <th className="text-center pb-2 text-[9px] font-black uppercase tracking-widest text-slate-400">L3</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr>
-                                        <td className="text-muted">THDu (%)</td>
-                                        <td className="text-center">{liveForPanel.thd_voltage_l1?.toFixed(1) ?? '—'}</td>
-                                        <td className="text-center">{liveForPanel.thd_voltage_l2?.toFixed(1) ?? '—'}</td>
-                                        <td className="text-center">{liveForPanel.thd_voltage_l3?.toFixed(1) ?? '—'}</td>
+                                    <tr className="border-b border-slate-50">
+                                        <td className="py-2 text-[10px] font-black uppercase tracking-widest text-slate-400">THDu %</td>
+                                        <td className="text-center py-2 font-black font-mono text-slate-700">{liveForPanel.thd_voltage_l1?.toFixed(1) ?? '—'}</td>
+                                        <td className="text-center py-2 font-black font-mono text-slate-700">{liveForPanel.thd_voltage_l2?.toFixed(1) ?? '—'}</td>
+                                        <td className="text-center py-2 font-black font-mono text-slate-700">{liveForPanel.thd_voltage_l3?.toFixed(1) ?? '—'}</td>
                                     </tr>
                                     <tr>
-                                        <td className="text-muted">THDi (%)</td>
-                                        <td className="text-center">{liveForPanel.thd_current_l1?.toFixed(1) ?? '—'}</td>
-                                        <td className="text-center">{liveForPanel.thd_current_l2?.toFixed(1) ?? '—'}</td>
-                                        <td className="text-center">{liveForPanel.thd_current_l3?.toFixed(1) ?? '—'}</td>
+                                        <td className="py-2 text-[10px] font-black uppercase tracking-widest text-slate-400">THDi %</td>
+                                        <td className="text-center py-2 font-black font-mono text-slate-700">{liveForPanel.thd_current_l1?.toFixed(1) ?? '—'}</td>
+                                        <td className="text-center py-2 font-black font-mono text-slate-700">{liveForPanel.thd_current_l2?.toFixed(1) ?? '—'}</td>
+                                        <td className="text-center py-2 font-black font-mono text-slate-700">{liveForPanel.thd_current_l3?.toFixed(1) ?? '—'}</td>
                                     </tr>
                                 </tbody>
                             </table>

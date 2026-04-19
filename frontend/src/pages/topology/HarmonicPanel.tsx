@@ -80,8 +80,8 @@ const HarmonicPanel: React.FC<HarmonicPanelProps> = ({ selectedMeter, meters, li
             {/* THD_U bar */}
             {thdUAvg != null && (
                 <div className="mb-3">
-                    <div className="d-flex justify-content-between" style={{ fontSize: 12 }}>
-                        <span className="text-muted">THD_U (korzeń)</span>
+                    <div className="flex justify-between" style={{ fontSize: 12 }}>
+                        <span className="text-slate-400">THD_U (korzeń)</span>
                         <span style={{ fontWeight: 600, color: thdBarColor }}>
                             {thdUAvg.toFixed(1)}% / {thdThreshold.toFixed(1)}%
                         </span>
@@ -106,12 +106,12 @@ const HarmonicPanel: React.FC<HarmonicPanelProps> = ({ selectedMeter, meters, li
                     <div style={{ fontSize: 10, fontWeight: 700, color: '#6c757d', textTransform: 'uppercase', marginBottom: 4 }}>
                         Ranking I_h
                     </div>
-                    <table className="table table-sm table-borderless mb-0" style={{ fontSize: 11 }}>
+                    <table className="w-full" style={{ fontSize: 11 }}>
                         <thead>
                             <tr style={{ color: '#6c757d' }}>
                                 <th style={{ paddingLeft: 0, fontWeight: 400 }}>Licznik</th>
-                                <th className="text-end" style={{ fontWeight: 400 }}>I_h [A]</th>
-                                <th className="text-end" style={{ fontWeight: 400 }}>Status</th>
+                                <th className="text-right" style={{ fontWeight: 400 }}>I_h [A]</th>
+                                <th className="text-right" style={{ fontWeight: 400 }}>Status</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -126,10 +126,10 @@ const HarmonicPanel: React.FC<HarmonicPanelProps> = ({ selectedMeter, meters, li
                                     <td style={{ paddingLeft: 0, maxWidth: 110, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                         {meter.name}
                                     </td>
-                                    <td className="text-end">
+                                    <td className="text-right">
                                         {(mEvent.harmonic_current_a ?? 0).toFixed(1)}
                                     </td>
-                                    <td className="text-end">
+                                    <td className="text-right">
                                         {mEvent.is_culprit ? (
                                             <span style={{ color: '#dc3545' }}>⚡ winowajca</span>
                                         ) : (

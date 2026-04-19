@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Routes, Route, Link, useNavigate, useLocation } from 'react-router-dom';
+import { Zap, LayoutDashboard, BarChart2, ScrollText, GitFork, Settings, LogOut, X, Wifi, Pencil, Trash2, Plus, Radio } from 'lucide-react';
 
 // Pages
 import Dashboard from './pages/Dashboard';
@@ -362,179 +363,223 @@ function App() {
 
     // --- Render ---
 
+    const inputCls = 'w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all';
+    const labelCls = 'block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2';
+    const btnPrimary = 'w-full bg-slate-900 text-white font-black text-[11px] uppercase tracking-widest px-6 py-3 rounded-xl hover:bg-slate-700 transition-all active:scale-95 disabled:opacity-40';
+
     if (!token) {
         return (
-            <div className="container d-flex justify-content-center align-items-center min-vh-100">
-                <div className="card shadow-lg border-0" style={{ width: '400px' }}>
-                    <div className="card-body p-5">
-                        <div className="text-center mb-4">
-                            <h2 className="text-primary fw-bold mb-0"><i className="bi bi-lightning-fill"></i> Energy Monitor</h2>
-                            <p className="text-muted small">Zaloguj się do systemu</p>
+            <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+                <div className="bg-white rounded-[2.5rem] p-10 shadow-sm border border-slate-100 w-full max-w-sm animate-in fade-in slide-in-from-bottom-2 duration-500">
+                    <div className="flex items-center gap-3 mb-8">
+                        <div className="w-10 h-10 bg-slate-900 rounded-2xl flex items-center justify-center">
+                            <Zap size={18} className="text-white" strokeWidth={2.5} />
                         </div>
-                        <form onSubmit={handleLogin}>
-                            <div className="mb-3">
-                                <label className="form-label small fw-bold">Użytkownik</label>
-                                <input type="text" className="form-control form-control-lg" value={loginUsername} onChange={e => setLoginUsername(e.target.value)} required />
-                            </div>
-                            <div className="mb-4">
-                                <label className="form-label small fw-bold">Hasło</label>
-                                <input type="password" className="form-control form-control-lg" value={loginPassword} onChange={e => setLoginPassword(e.target.value)} required />
-                            </div>
-                            {error && <div className="alert alert-danger py-2 small mb-3">{error}</div>}
-                            <button type="submit" className="btn btn-primary btn-lg w-100 fw-bold" disabled={isLoggingIn}>
-                                {isLoggingIn ? 'Logowanie...' : 'Zaloguj się'}
-                            </button>
-                        </form>
+                        <div>
+                            <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">System</p>
+                            <h1 className="text-xl font-black tracking-tighter uppercase text-slate-900 leading-none">EnergyGuard</h1>
+                        </div>
                     </div>
+                    <form onSubmit={handleLogin} className="space-y-4">
+                        <div>
+                            <label className={labelCls}>Użytkownik</label>
+                            <input type="text" className={inputCls} value={loginUsername} onChange={e => setLoginUsername(e.target.value)} required />
+                        </div>
+                        <div>
+                            <label className={labelCls}>Hasło</label>
+                            <input type="password" className={inputCls} value={loginPassword} onChange={e => setLoginPassword(e.target.value)} required />
+                        </div>
+                        {error && (
+                            <div className="bg-rose-50 border border-rose-100 text-rose-600 text-[11px] font-black uppercase tracking-widest rounded-xl px-4 py-3">
+                                {error}
+                            </div>
+                        )}
+                        <button type="submit" className={btnPrimary} disabled={isLoggingIn}>
+                            {isLoggingIn ? 'Logowanie...' : 'Zaloguj się'}
+                        </button>
+                    </form>
                 </div>
             </div>
         );
     }
 
+    const navTabs = [
+        { to: '/', label: 'Panel Główny', icon: LayoutDashboard },
+        { to: '/export', label: 'Raporty', icon: BarChart2 },
+        { to: '/logs', label: 'Dziennik', icon: ScrollText },
+        { to: '/topology', label: 'Topografia', icon: GitFork },
+    ];
+
     return (
-        <div className="bg-light d-flex flex-column" style={{ height: '100vh', overflow: 'hidden' }}>
-            {/* Pasek Nawigacji */}
-            <nav className="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm mb-4">
-                <div className="container-fluid px-4">
-                    <Link className="navbar-brand fw-bold d-flex align-items-center gap-2" to="/">
-                        <i className="bi bi-lightning-fill"></i> Energy Monitor
-                    </Link>
-                    
-                    <button className="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                        <span className="navbar-toggler-icon"></span>
-                    </button>
-                    
-                    <div className="collapse navbar-collapse" id="navbarNav">
-                        <ul className="navbar-nav me-auto">
-                            <li className="nav-item">
-                                <Link className={`nav-link ${location.pathname === '/' ? 'active fw-bold' : ''}`} to="/">Panel Główny</Link>
-                            </li>
-                            <li className="nav-item">
-                                <Link className={`nav-link ${location.pathname === '/export' ? 'active fw-bold' : ''}`} to="/export">Raporty i Eksport</Link>
-                            </li>
-                            <li className="nav-item">
-                                <Link className={`nav-link ${location.pathname === '/logs' ? 'active fw-bold' : ''}`} to="/logs">Dziennik Zdarzeń</Link>
-                            </li>
-                            <li className="nav-item">
-                                <Link className={`nav-link ${location.pathname === '/topology' ? 'active fw-bold' : ''}`} to="/topology">Topografia</Link>
-                            </li>
-                        </ul>
-                        
-                        <div className="d-flex align-items-center gap-3">
-                            {user && (
-                                <div className="text-white text-end d-none d-md-block">
-                                    <div className="fw-bold small lh-1">{user.full_name}</div>
-                                    <div className="opacity-75 xsmall text-uppercase" style={{fontSize: '0.7em'}}>{user.role === 'admin' ? 'Administrator' : 'Obserwator'}</div>
-                                </div>
-                            )}
-                            <button className="btn btn-outline-light btn-sm fw-bold" onClick={handleShowDashboard}>
-                                <i className="bi bi-speedometer2 me-1"></i>Dashboard
-                            </button>
-                            <button className="btn btn-light btn-sm fw-bold" onClick={() => setShowSettings(true)}>⚙️ Ustawienia</button>
-                            <button className="btn btn-outline-light btn-sm fw-bold" onClick={handleLogout}>🚪 Wyloguj</button>
+        <div className="min-h-screen bg-white flex flex-col">
+            {/* Navbar */}
+            <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-slate-100">
+                <div className="max-w-[1800px] mx-auto px-8 flex items-center gap-2 h-14">
+                    <Link to="/" className="flex items-center gap-2 mr-4">
+                        <div className="w-7 h-7 bg-slate-900 rounded-lg flex items-center justify-center">
+                            <Zap size={13} className="text-white" strokeWidth={2.5} />
                         </div>
+                        <span className="text-sm font-black tracking-tighter uppercase text-slate-900 hidden sm:block">EnergyGuard</span>
+                    </Link>
+
+                    <div className="w-px h-5 bg-slate-100 mx-2" />
+
+                    <nav className="flex items-center gap-1">
+                        {navTabs.map(({ to, label, icon: Icon }) => {
+                            const active = location.pathname === to;
+                            return (
+                                <Link
+                                    key={to}
+                                    to={to}
+                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-widest transition-all ${
+                                        active
+                                            ? 'bg-slate-50 text-blue-600'
+                                            : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50/50'
+                                    }`}
+                                >
+                                    <Icon size={14} />
+                                    {label}
+                                </Link>
+                            );
+                        })}
+                    </nav>
+
+                    <div className="ml-auto flex items-center gap-2">
+                        {user && (
+                            <>
+                                <div className="hidden md:block text-right">
+                                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-900 leading-none">{user.full_name}</p>
+                                    <p className="text-[9px] font-black uppercase tracking-widest text-slate-300 mt-0.5">{user.role === 'admin' ? 'Administrator' : 'Obserwator'}</p>
+                                </div>
+                                <div className="w-px h-5 bg-slate-100 mx-1" />
+                            </>
+                        )}
+                        <button
+                            onClick={handleShowDashboard}
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-all"
+                        >
+                            <LayoutDashboard size={12} />
+                            Dashboard
+                        </button>
+                        <button
+                            onClick={() => setShowSettings(true)}
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-all"
+                        >
+                            <Settings size={12} />
+                            Ustawienia
+                        </button>
+                        <button
+                            onClick={handleLogout}
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest text-rose-400 hover:text-rose-600 hover:bg-rose-50 transition-all"
+                        >
+                            <LogOut size={12} />
+                            Wyloguj
+                        </button>
                     </div>
                 </div>
-            </nav>
+            </header>
 
-            <div className="container-fluid px-4 pb-5" style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
+            {/* Content */}
+            <main className="flex-1 overflow-hidden flex flex-col">
                 <Routes>
-                    <Route path="/" element={<Dashboard key={dashboardKey} token={token!} meters={meters} groups={groups} currentRate={currentRate} thdThreshold={parseFloat(thdThreshold)} onUnauthorized={handleLogout} />} />
-                    <Route path="/export" element={<ExportPage token={token!} meters={meters} groups={groups} currentRate={currentRate} onUnauthorized={handleLogout} />} />
-                    <Route path="/logs" element={<LogsPage token={token!} onUnauthorized={handleLogout} />} />
                     <Route path="/topology" element={<TopologyPage token={token!} onUnauthorized={handleLogout} />} />
-                </Routes>
-            </div>
-
-            {/* Modal Ustawień */}
-            {showSettings && (
-                <div className="position-fixed top-0 start-0 w-100 h-100 bg-dark bg-opacity-50 d-flex justify-content-center align-items-center" style={{ zIndex: 1050 }}>
-                    <div className="card shadow-lg border-0" style={{ width: '800px', maxHeight: '90vh' }}>
-                        <div className="card-header bg-white">
-                            <ul className="nav nav-tabs card-header-tabs">
-                                <li className="nav-item">
-                                    <button className={`nav-link ${settingsTab === 'general' ? 'active fw-bold' : ''}`} onClick={() => setSettingsTab('general')}>Ogólne</button>
-                                </li>
-                                <li className="nav-item">
-                                    <button className={`nav-link ${settingsTab === 'meters' ? 'active fw-bold' : ''}`} onClick={() => setSettingsTab('meters')}>Liczniki</button>
-                                </li>
-                                <li className="nav-item">
-                                    <button className={`nav-link ${settingsTab === 'groups' ? 'active fw-bold' : ''}`} onClick={() => setSettingsTab('groups')}>Grupy</button>
-                                </li>
-                                <li className="nav-item">
-                                    <button className={`nav-link ${settingsTab === 'energy_guard' ? 'active fw-bold' : ''}`} onClick={() => setSettingsTab('energy_guard')}>EnergyGuard</button>
-                                </li>
-                                <li className="nav-item ms-auto">
-                                     <button className="btn-close mt-2" onClick={() => setShowSettings(false)}></button>
-                                </li>
-                            </ul>
+                    <Route path="/*" element={
+                        <div className="flex-1 overflow-y-auto h-full">
+                            <div className="max-w-[1800px] mx-auto px-8 py-8">
+                                <Routes>
+                                    <Route path="/" element={<Dashboard key={dashboardKey} token={token!} meters={meters} groups={groups} currentRate={currentRate} thdThreshold={parseFloat(thdThreshold)} onUnauthorized={handleLogout} />} />
+                                    <Route path="/export" element={<ExportPage token={token!} meters={meters} groups={groups} currentRate={currentRate} onUnauthorized={handleLogout} />} />
+                                    <Route path="/logs" element={<LogsPage token={token!} onUnauthorized={handleLogout} />} />
+                                </Routes>
+                            </div>
                         </div>
-                        <div className="card-body overflow-auto">
+                    } />
+                </Routes>
+            </main>
+
+            {/* Settings Modal */}
+            {showSettings && (
+                <div className="fixed inset-0 z-[1050] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">
+                    <div className="bg-white rounded-[2.5rem] shadow-xl border border-slate-100 w-full max-w-3xl max-h-[90vh] flex flex-col animate-in fade-in slide-in-from-bottom-2 duration-300">
+                        {/* Modal header */}
+                        <div className="flex items-center justify-between px-8 pt-8 pb-6 border-b border-slate-100">
+                            <h2 className="text-2xl font-black tracking-tighter uppercase text-slate-900">Ustawienia</h2>
+                            <button onClick={() => setShowSettings(false)} className="w-8 h-8 rounded-full bg-slate-50 hover:bg-slate-100 flex items-center justify-center transition-all">
+                                <X size={14} className="text-slate-500" />
+                            </button>
+                        </div>
+
+                        {/* Tabs */}
+                        <div className="flex gap-1 px-8 py-3 border-b border-slate-50">
+                            {(['general', 'meters', 'groups', 'energy_guard'] as const).map(tab => {
+                                const labels = { general: 'Ogólne', meters: 'Liczniki', groups: 'Grupy', energy_guard: 'EnergyGuard' };
+                                return (
+                                    <button
+                                        key={tab}
+                                        onClick={() => setSettingsTab(tab)}
+                                        className={`px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${
+                                            settingsTab === tab ? 'bg-slate-50 text-blue-600' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50/50'
+                                        }`}
+                                    >
+                                        {labels[tab]}
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        {/* Tab body */}
+                        <div className="flex-1 overflow-y-auto px-8 py-6 space-y-6">
                             {settingsTab === 'general' && (
-                                <div>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-bold">Cena Energii (PLN/kWh)</label>
-                                        <input type="number" step="0.01" className="form-control" value={newRate} onChange={(e) => setNewRate(e.target.value)} />
-                                        <div className="form-text">Stawka używana do wszystkich kalkulacji kosztów.</div>
+                                <div className="space-y-4">
+                                    <div>
+                                        <label className={labelCls}>Cena Energii (PLN/kWh)</label>
+                                        <input type="number" step="0.01" className={inputCls} value={newRate} onChange={e => setNewRate(e.target.value)} />
                                     </div>
-                                    <button className="btn btn-success w-100 shadow-sm" onClick={saveGeneralSettings}>Zapisz Stawkę</button>
+                                    <button className={btnPrimary} onClick={saveGeneralSettings}>Zapisz Stawkę</button>
                                 </div>
                             )}
+
                             {settingsTab === 'meters' && (
-                                <div>
-                                    <h6 className="fw-bold mb-3">Skonfigurowane Liczniki</h6>
-                                    <div className="table-responsive mb-4" style={{maxHeight: '300px'}}>
-                                        <table className="table table-sm table-hover border small align-middle">
-                                            <thead className="table-light">
-                                                <tr>
-                                                    <th style={{width: '40px'}} className="text-center">Status</th>
-                                                    <th>Nazwa</th>
-                                                    <th>Adres IP</th>
-                                                    <th>Lokalizacja</th>
-                                                    <th>Limit</th>
-                                                    <th>Akcje</th>
+                                <div className="space-y-6">
+                                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Skonfigurowane liczniki</p>
+                                    <div className="overflow-auto max-h-64 rounded-2xl border border-slate-100">
+                                        <table className="w-full text-[11px]">
+                                            <thead>
+                                                <tr className="border-b border-slate-100 bg-slate-50/50">
+                                                    <th className="text-left text-[9px] font-black uppercase tracking-widest text-slate-400 px-4 py-3 w-10">St.</th>
+                                                    <th className="text-left text-[9px] font-black uppercase tracking-widest text-slate-400 px-4 py-3">Nazwa</th>
+                                                    <th className="text-left text-[9px] font-black uppercase tracking-widest text-slate-400 px-4 py-3">IP</th>
+                                                    <th className="text-left text-[9px] font-black uppercase tracking-widest text-slate-400 px-4 py-3">Lokalizacja</th>
+                                                    <th className="text-left text-[9px] font-black uppercase tracking-widest text-slate-400 px-4 py-3">Limit</th>
+                                                    <th className="px-4 py-3 w-16" />
                                                 </tr>
                                             </thead>
                                             <tbody>
                                                 {meters.map(m => {
-                                                    // Logika statusu
-                                                    let statusColor = 'text-secondary';
-                                                    let statusLabel = 'Nieznany';
-                                                    
+                                                    let dot = 'bg-slate-300';
+                                                    let label = 'Nieznany';
                                                     if (m.last_seen) {
-                                                        const lastSeenDate = new Date(m.last_seen);
-                                                        const diffMinutes = (new Date().getTime() - lastSeenDate.getTime()) / 60000;
-                                                        
-                                                        if (diffMinutes < 2) {
-                                                            statusColor = 'text-success';
-                                                            statusLabel = 'Online';
-                                                        } else if (diffMinutes < 15) {
-                                                            statusColor = 'text-warning';
-                                                            statusLabel = 'Brak danych (Stale)';
-                                                        } else {
-                                                            statusColor = 'text-danger';
-                                                            statusLabel = 'Offline (Brak komunikacji)';
-                                                        }
+                                                        const diff = (Date.now() - new Date(m.last_seen).getTime()) / 60000;
+                                                        if (diff < 2) { dot = 'bg-emerald-500 animate-pulse'; label = 'Online'; }
+                                                        else if (diff < 15) { dot = 'bg-amber-400'; label = 'Stale'; }
+                                                        else { dot = 'bg-rose-500'; label = 'Offline'; }
                                                     }
-                                                    
-                                                    if (m.last_error) {
-                                                        statusColor = 'text-danger';
-                                                        statusLabel = `Błąd: ${m.last_error}`;
-                                                    }
-
+                                                    if (m.last_error) { dot = 'bg-rose-500'; label = `Błąd`; }
                                                     return (
-                                                        <tr key={m.id} className={editingMeterId === m.id ? 'table-primary' : ''}>
-                                                            <td className="text-center">
-                                                                <span className={`fs-5 ${statusColor}`} title={statusLabel} style={{cursor: 'help'}}>●</span>
+                                                        <tr key={m.id} className={`border-b border-slate-50 hover:bg-slate-50/50 transition-colors ${editingMeterId === m.id ? 'bg-blue-50/30' : ''}`}>
+                                                            <td className="px-4 py-3">
+                                                                <div className="w-5 h-5 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center" title={label}>
+                                                                    <span className={`w-2 h-2 rounded-full ${dot}`} />
+                                                                </div>
                                                             </td>
-                                                            <td>{m.name}</td>
-                                                            <td className="font-monospace">{m.ip_address}</td>
-                                                            <td>{m.location}</td>
-                                                            <td>{m.contracted_power_kw} kW</td>
-                                                            <td>
-                                                                <div className="d-flex gap-1">
-                                                                    <button className="btn btn-outline-primary btn-sm p-0 px-1" title="Edytuj" onClick={() => startEdit(m)}>✎</button>
-                                                                    <button className="btn btn-outline-danger btn-sm p-0 px-1" title="Usuń" onClick={() => deleteMeter(m.id)}>&times;</button>
+                                                            <td className="px-4 py-3 font-black text-slate-900">{m.name}</td>
+                                                            <td className="px-4 py-3 font-mono text-slate-500">{m.ip_address}</td>
+                                                            <td className="px-4 py-3 text-slate-500">{m.location}</td>
+                                                            <td className="px-4 py-3 font-black text-slate-900">{m.contracted_power_kw} kW</td>
+                                                            <td className="px-4 py-3">
+                                                                <div className="flex gap-1">
+                                                                    <button onClick={() => startEdit(m)} className="p-1.5 rounded-lg hover:bg-blue-50 text-slate-400 hover:text-blue-600 transition-all"><Pencil size={12} /></button>
+                                                                    <button onClick={() => deleteMeter(m.id)} className="p-1.5 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition-all"><Trash2 size={12} /></button>
                                                                 </div>
                                                             </td>
                                                         </tr>
@@ -543,115 +588,97 @@ function App() {
                                             </tbody>
                                         </table>
                                     </div>
-                                    <div className={`card card-body ${editingMeterId ? 'border-primary' : 'bg-light border-0'}`}>
-                                        <h6 className="fw-bold mb-3 d-flex justify-content-between">
-                                            {editingMeterId ? 'Edytuj Licznik' : 'Dodaj Nowy Licznik'}
-                                            {editingMeterId && <button className="btn btn-link btn-sm p-0 text-decoration-none" onClick={cancelEdit}>Anuluj edycję</button>}
-                                        </h6>
-                                        <div className="row g-2">
-                                            <div className="col-md-6"><input type="text" className="form-control form-control-sm" placeholder="Nazwa (np. Hala A)" value={newMeterName} onChange={e => setNewMeterName(e.target.value)} /></div>
-                                            <div className="col-md-6"><input type="text" className="form-control form-control-sm" placeholder="Adres IP" value={newMeterIP} onChange={e => setNewMeterIP(e.target.value)} /></div>
-                                            <div className="col-md-6"><input type="text" className="form-control form-control-sm" placeholder="Lokalizacja (opcjonalnie)" value={newMeterLoc} onChange={e => setNewMeterLoc(e.target.value)} /></div>
-                                            <div className="col-md-6"><input type="number" className="form-control form-control-sm" placeholder="Moc Umowna (kW)" value={newMeterLimit} onChange={e => setNewMeterLimit(e.target.value)} /></div>
-                                            <div className="col-md-6">
-                                                <div className="input-group input-group-sm">
-                                                    <span className="input-group-text">Unit ID</span>
-                                                    <input type="number" className="form-control" value={newMeterUnitId} onChange={e => setNewMeterUnitId(e.target.value)} />
-                                                </div>
-                                            </div>
-                                            <div className="col-md-6">
-                                                <div className="input-group input-group-sm">
-                                                    <span className="input-group-text">Port</span>
-                                                    <input type="number" className="form-control" value={newMeterPort} onChange={e => setNewMeterPort(e.target.value)} />
-                                                </div>
-                                            </div>
+
+                                    <div className={`rounded-2xl border p-6 space-y-4 ${editingMeterId ? 'border-blue-200 bg-blue-50/20' : 'border-slate-100 bg-slate-50/30'}`}>
+                                        <div className="flex items-center justify-between">
+                                            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{editingMeterId ? 'Edytuj licznik' : 'Dodaj nowy licznik'}</p>
+                                            {editingMeterId && <button onClick={cancelEdit} className="text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-slate-600 transition-colors">Anuluj</button>}
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-3">
+                                            <div><label className={labelCls}>Nazwa</label><input type="text" className={inputCls} placeholder="np. Hala A" value={newMeterName} onChange={e => setNewMeterName(e.target.value)} /></div>
+                                            <div><label className={labelCls}>Adres IP</label><input type="text" className={inputCls} placeholder="192.168.1.100" value={newMeterIP} onChange={e => setNewMeterIP(e.target.value)} /></div>
+                                            <div><label className={labelCls}>Lokalizacja</label><input type="text" className={inputCls} placeholder="Opcjonalnie" value={newMeterLoc} onChange={e => setNewMeterLoc(e.target.value)} /></div>
+                                            <div><label className={labelCls}>Moc Umowna (kW)</label><input type="number" className={inputCls} placeholder="100" value={newMeterLimit} onChange={e => setNewMeterLimit(e.target.value)} /></div>
+                                            <div><label className={labelCls}>Unit ID</label><input type="number" className={inputCls} value={newMeterUnitId} onChange={e => setNewMeterUnitId(e.target.value)} /></div>
+                                            <div><label className={labelCls}>Port</label><input type="number" className={inputCls} value={newMeterPort} onChange={e => setNewMeterPort(e.target.value)} /></div>
                                             {user?.role === 'admin' && (
-                                                <div className="col-12">
-                                                    <label className="form-label form-label-sm mb-1 text-muted small">Licznik nadrzędny (topologia)</label>
-                                                    <select
-                                                        className="form-select form-select-sm"
-                                                        value={newMeterParentId}
-                                                        onChange={e => setNewMeterParentId(e.target.value === '' ? '' : parseInt(e.target.value))}
-                                                    >
-                                                        <option value="">Brak (korzeń)</option>
-                                                        {meters
-                                                            .filter(m => m.id !== editingMeterId)
-                                                            .map(m => (
-                                                                <option key={m.id} value={m.id}>{m.name}{m.location ? ` (${m.location})` : ''}</option>
-                                                            ))
-                                                        }
+                                                <div className="col-span-2">
+                                                    <label className={labelCls}>Licznik nadrzędny</label>
+                                                    <select className={inputCls} value={newMeterParentId} onChange={e => setNewMeterParentId(e.target.value === '' ? '' : parseInt(e.target.value))}>
+                                                        <option value="">Brak (korzeń / transformator)</option>
+                                                        {meters.filter(m => m.id !== editingMeterId).map(m => (
+                                                            <option key={m.id} value={m.id}>{m.name}{m.location ? ` (${m.location})` : ''}</option>
+                                                        ))}
                                                     </select>
                                                 </div>
                                             )}
-                                            <div className="col-12 mt-3 d-flex gap-2">
-                                                <button className="btn btn-outline-secondary btn-sm flex-grow-1" onClick={testConnection} disabled={isTesting}>{isTesting ? 'Testowanie...' : '📡 Testuj połączenie'}</button>
-                                                <button className={`btn ${editingMeterId ? 'btn-success' : 'btn-primary'} btn-sm flex-grow-1`} onClick={addMeter}>
-                                                    {editingMeterId ? 'Zapisz Zmiany' : 'Dodaj Licznik'}
-                                                </button>
-                                            </div>
-                                            {testResult && <div className={`col-12 mt-2 alert ${testResult.status === 'success' ? 'alert-success' : 'alert-danger'} py-1 small mb-0`}>{testResult.message}</div>}
                                         </div>
+                                        <div className="flex gap-3 pt-2">
+                                            <button onClick={testConnection} disabled={isTesting} className="flex-1 flex items-center justify-center gap-2 border border-slate-200 bg-white text-slate-600 font-black text-[11px] uppercase tracking-widest px-6 py-3 rounded-xl hover:bg-slate-50 transition-all active:scale-95 disabled:opacity-40">
+                                                <Radio size={12} />
+                                                {isTesting ? 'Testowanie...' : 'Testuj połączenie'}
+                                            </button>
+                                            <button onClick={addMeter} className="flex-1 flex items-center justify-center gap-2 bg-slate-900 text-white font-black text-[11px] uppercase tracking-widest px-6 py-3 rounded-xl hover:bg-slate-700 transition-all active:scale-95">
+                                                <Plus size={12} />
+                                                {editingMeterId ? 'Zapisz zmiany' : 'Dodaj licznik'}
+                                            </button>
+                                        </div>
+                                        {testResult && (
+                                            <div className={`text-[11px] font-black uppercase tracking-widest rounded-xl px-4 py-3 ${testResult.status === 'success' ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' : 'bg-rose-50 text-rose-600 border border-rose-100'}`}>
+                                                {testResult.message}
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
                             )}
+
                             {settingsTab === 'groups' && (
-                                <div>
-                                    <h6 className="fw-bold mb-3">Utwórz Nową Grupę</h6>
-                                    <input type="text" className="form-control mb-2" placeholder="Nazwa grupy (np. Linie Produkcyjne)" value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)} />
-                                    <div className="card card-body bg-light p-2 mb-2 border-0" style={{maxHeight: '150px', overflowY: 'auto'}}>
-                                        <small className="text-muted d-block mb-2">Wybierz liczniki:</small>
-                                        {meters.map(m => (
-                                            <div key={m.id} className="form-check small">
-                                                <input className="form-check-input" type="checkbox" checked={newGroupMeters.has(m.id)} onChange={() => toggleMeterInGroup(m.id)} />
-                                                <label className="form-check-label">
-                                                    {m.name} {m.location ? `(${m.location})` : ''}
-                                                </label>
+                                <div className="space-y-6">
+                                    <div className="space-y-3">
+                                        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Nowa Grupa</p>
+                                        <div><label className={labelCls}>Nazwa grupy</label><input type="text" className={inputCls} placeholder="np. Linie Produkcyjne" value={newGroupName} onChange={e => setNewGroupName(e.target.value)} /></div>
+                                        <div>
+                                            <label className={labelCls}>Wybierz liczniki</label>
+                                            <div className="bg-slate-50 rounded-xl border border-slate-200 p-3 max-h-40 overflow-y-auto space-y-2">
+                                                {meters.map(m => (
+                                                    <label key={m.id} className="flex items-center gap-3 cursor-pointer">
+                                                        <input type="checkbox" checked={newGroupMeters.has(m.id)} onChange={() => toggleMeterInGroup(m.id)} className="rounded" />
+                                                        <span className="text-[11px] font-black text-slate-700 uppercase tracking-widest">{m.name}{m.location ? ` (${m.location})` : ''}</span>
+                                                    </label>
+                                                ))}
+                                            </div>
+                                        </div>
+                                        <button className={btnPrimary} onClick={createGroup}>Utwórz Grupę</button>
+                                    </div>
+                                    <div className="border-t border-slate-100 pt-6 space-y-3">
+                                        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Istniejące grupy</p>
+                                        {groups.map(g => (
+                                            <div key={g.id} className="flex items-center justify-between bg-slate-50/50 rounded-2xl px-5 py-4 border border-slate-100">
+                                                <div>
+                                                    <p className="text-sm font-black text-slate-900 uppercase tracking-tight">{g.name}</p>
+                                                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{g.meter_ids.length} liczniki</p>
+                                                </div>
+                                                <button onClick={() => deleteGroup(g.id)} className="p-2 rounded-xl hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition-all"><Trash2 size={14} /></button>
                                             </div>
                                         ))}
                                     </div>
-                                    <button className="btn btn-primary w-100 btn-sm shadow-sm" onClick={createGroup}>Utwórz Grupę</button>
-                                    <hr /><h6 className="fw-bold mb-3">Istniejące Grupy</h6>
-                                    <ul className="list-group">
-                                        {groups.map(g => (
-                                            <li key={g.id} className="list-group-item d-flex justify-content-between align-items-center py-1">
-                                                <div className="small"><strong>{g.name}</strong> ({g.meter_ids.length} liczniki)</div>
-                                                <button className="btn btn-outline-danger btn-sm py-0 px-1" onClick={() => deleteGroup(g.id)}>Usuń</button>
-                                            </li>
-                                        ))}
-                                    </ul>
                                 </div>
                             )}
+
                             {settingsTab === 'energy_guard' && (
-                                <div>
-                                    <h6 className="fw-bold mb-3">EnergyGuard — wykrywanie zakłóceń harmonicznych</h6>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-bold">Próg alarmu THD_U (%)</label>
-                                        <input
-                                            type="number"
-                                            step="0.1"
-                                            min="0.1"
-                                            max="100"
-                                            className="form-control"
-                                            value={thdThreshold}
-                                            onChange={(e) => setThdThreshold(e.target.value)}
-                                        />
-                                        <div className="form-text">Alarm gdy średnie THD napięcia na korzeniu przekroczy ten próg. Domyślnie: 8%.</div>
+                                <div className="space-y-4">
+                                    <div>
+                                        <label className={labelCls}>Próg alarmu THD_U (%)</label>
+                                        <input type="number" step="0.1" min="0.1" max="100" className={inputCls} value={thdThreshold} onChange={e => setThdThreshold(e.target.value)} />
+                                        <p className="text-[10px] font-black uppercase tracking-widest text-slate-300 mt-2">Alarm gdy THD napięcia przekroczy ten próg. Domyślnie: 8%</p>
                                     </div>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-bold">Okno korelacji (sekundy)</label>
-                                        <input
-                                            type="number"
-                                            step="10"
-                                            min="10"
-                                            max="3600"
-                                            className="form-control"
-                                            value={corrWindowSec}
-                                            onChange={(e) => setCorrWindowSec(e.target.value)}
-                                        />
-                                        <div className="form-text">Okres analizy ΔI_h vs ΔP do rozróżnienia winowajców od ofiar. Domyślnie: 120 s.</div>
+                                    <div>
+                                        <label className={labelCls}>Okno korelacji (sekundy)</label>
+                                        <input type="number" step="10" min="10" max="3600" className={inputCls} value={corrWindowSec} onChange={e => setCorrWindowSec(e.target.value)} />
+                                        <p className="text-[10px] font-black uppercase tracking-widest text-slate-300 mt-2">Okres analizy ΔI_h vs ΔP. Domyślnie: 120s</p>
                                     </div>
-                                    <button className="btn btn-success w-100 shadow-sm" onClick={saveEnergyGuardSettings}>Zapisz ustawienia EnergyGuard</button>
-                                    {egSaveMsg && <div className="mt-2 text-center small text-success">{egSaveMsg}</div>}
+                                    <button className={btnPrimary} onClick={saveEnergyGuardSettings}>Zapisz EnergyGuard</button>
+                                    {egSaveMsg && <p className="text-[11px] font-black uppercase tracking-widest text-emerald-600 text-center">{egSaveMsg}</p>}
                                 </div>
                             )}
                         </div>
