@@ -23,6 +23,7 @@ from src.database.repository import MeterRepository, EventRepository
 from src.models import SystemEvent, SystemEventType, EventSeverity
 from src.loops.power_guard import power_guard_loop
 from src.loops.archiver import archiver_loop
+from src.loops.energy_guard import energy_guard_loop
 from src.notifications.dispatcher import NotificationDispatcher
 from src.web.api import app as fastapi_app
 
@@ -104,6 +105,10 @@ class EnergyMonitor:
                 asyncio.create_task(
                     archiver_loop(self._pool),
                     name="archiver"
+                ),
+                asyncio.create_task(
+                    energy_guard_loop(self._pool),
+                    name="energy_guard"
                 ),
                 asyncio.create_task(
                     run_web_server(),

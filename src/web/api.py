@@ -4,14 +4,16 @@ Web API for Energy Monitor configuration.
 Provides RESTful endpoints for managing meter configurations.
 """
 
+import asyncio
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 import csv
 import io
+import json
 
 from fastapi import FastAPI, Depends, HTTPException, Query, Response, status
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import RedirectResponse, StreamingResponse
+from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from asyncpg import Pool
 from typing import List, Annotated
@@ -19,10 +21,11 @@ from typing import List, Annotated
 from src.logging_config import get_logger
 from src.database.connection import get_pool
 from src.database.repository import MeterRepository, ReportRepository, SettingsRepository, GroupRepository, UserRepository, EventRepository
+from src.loops.energy_guard import EnergyGuardState
 from src.models import (
     MeterConfig, MeterCreate, MeterUpdate, ReportRequest, ReportResponse,
     AppSettings, AppSettingsUpdate, MeterGroup, MeterGroupCreate,
-    MeterTestRequest, Token, User, SystemEvent
+    MeterTestRequest, Token, User, SystemEvent, TopologyNode, TopologyLiveEvent
 )
 from src.modbus.client import ModbusClient
 from src.auth import verify_password, create_access_token
@@ -191,7 +194,10 @@ async def update_meter(
     Update an existing meter configuration.
     Changes will be applied on the next monitoring cycle.
     """
-    updated_meter = await repo.update_meter(meter_id, meter_data)
+    try:
+        updated_meter = await repo.update_meter(meter_id, meter_data)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     if not updated_meter:
         raise HTTPException(
             status_code=404,
@@ -408,8 +414,14 @@ async def update_settings(
     repo: SettingsRepository = Depends(get_settings_repo),
     _: User = Depends(get_admin_user),
 ):
-    """Update global application settings (e.g. energy price)."""
-    await repo.update_price(settings.energy_price_kwh)
+    """Update global application settings."""
+    if settings.energy_price_kwh is not None:
+        await repo.update_price(settings.energy_price_kwh)
+    if settings.thd_alarm_threshold_pct is not None or settings.energy_guard_correlation_window_sec is not None:
+        await repo.update_energy_guard_settings(
+            thd_threshold=settings.thd_alarm_threshold_pct,
+            correlation_window_sec=settings.energy_guard_correlation_window_sec,
+        )
     return Response(status_code=204)
 
 
@@ -481,3 +493,105 @@ async def delete_group(
     if not success:
         raise HTTPException(status_code=404, detail="Group not found")
     return Response(status_code=204)
+
+
+# --- Topology Endpoints ---
+
+@app.get(
+    "/topology/tree",
+    response_model=list[TopologyNode],
+    summary="Get meter hierarchy as flat list",
+    tags=["Topology"],
+)
+async def get_topology_tree(
+    repo: MeterRepository = Depends(get_meter_repo),
+    _: User = Depends(get_current_user),
+):
+    """
+    Return all active meters as a flat list with parent_meter_id references.
+    Frontend uses this to construct the visual tree.
+    """
+    return await repo.get_meter_tree()
+
+
+@app.get(
+    "/topology/unassigned",
+    summary="Count meters without hierarchy assignment",
+    tags=["Topology"],
+)
+async def get_unassigned_count(
+    repo: MeterRepository = Depends(get_meter_repo),
+    _: User = Depends(get_current_user),
+):
+    """Return count of active meters that have no parent and are not parents of others."""
+    count = await repo.count_unassigned_meters()
+    return {"unassigned_count": count}
+
+
+@app.get(
+    "/topology/live",
+    summary="SSE stream of live meter data for topology view",
+    tags=["Topology"],
+)
+async def topology_live_stream(
+    repo: MeterRepository = Depends(get_meter_repo),
+    _: User = Depends(get_current_user),
+):
+    """
+    Server-Sent Events stream. Emits a JSON array of TopologyLiveEvent every 5 seconds.
+    Connect using fetch() with ReadableStream (not EventSource — requires auth header).
+    Emits keepalive comments every 15s to detect dead connections.
+    """
+    async def event_generator():
+        tick = 0
+        try:
+            while True:
+                if tick % 3 == 0:
+                    yield ": keepalive\n\n"
+
+                try:
+                    events = await asyncio.wait_for(repo.get_topology_snapshot(), timeout=4.0)
+                    eg_state = EnergyGuardState.get()
+                    enriched: list = []
+                    for event in events:
+                        status = eg_state.get_status(event.meter_id)
+                        if status:
+                            event = event.model_copy(update={
+                                "harmonic_alarmed": status.is_root_alarmed,
+                                "is_culprit": status.is_culprit,
+                                "harmonic_current_a": status.harmonic_current_a,
+                                "thd_voltage_avg": status.thd_voltage_avg if status.is_root_alarmed else None,
+                            })
+                        enriched.append(event)
+                    payload = json.dumps(
+                        [e.model_dump(mode="json") for e in enriched],
+                        default=str,
+                    )
+                    yield f"data: {payload}\n\n"
+                except asyncio.TimeoutError:
+                    logger.warning("topology_sse_snapshot_timeout")
+                except asyncio.CancelledError:
+                    raise
+                except Exception as e:
+                    logger.error("topology_sse_snapshot_error", error=str(e))
+
+                tick += 1
+                await asyncio.sleep(5)
+        except asyncio.CancelledError:
+            logger.info("topology_sse_client_disconnected")
+            raise
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+            "Connection": "keep-alive",
+        },
+    )
+
+
+@app.get("/{full_path:path}", include_in_schema=False)
+async def spa_fallback(full_path: str):
+    return FileResponse("frontend/index.html")
