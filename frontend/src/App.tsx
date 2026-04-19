@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Routes, Route, Link, useNavigate, useLocation } from 'react-router-dom';
 
 // Pages
@@ -47,10 +47,13 @@ function App() {
     const [groups, setGroups] = useState<MeterGroup[]>([]);
     const [currentRate, setCurrentRate] = useState<number>(0.65);
     const [newRate, setNewRate] = useState<string>('0.65');
+    const [thdThreshold, setThdThreshold] = useState<string>('8.0');
+    const [corrWindowSec, setCorrWindowSec] = useState<string>('120');
+    const [egSaveMsg, setEgSaveMsg] = useState<string | null>(null);
 
     // Settings Modal
     const [showSettings, setShowSettings] = useState(false);
-    const [settingsTab, setSettingsTab] = useState<'general' | 'meters' | 'groups'>('general');
+    const [settingsTab, setSettingsTab] = useState<'general' | 'meters' | 'groups' | 'energy_guard'>('general');
     
     // Settings - Groups
     const [newGroupName, setNewGroupName] = useState('');
@@ -150,6 +153,8 @@ function App() {
                 if (data) {
                     setCurrentRate(data.energy_price_kwh);
                     setNewRate(data.energy_price_kwh.toString());
+                    setThdThreshold((data.thd_alarm_threshold_pct ?? 8.0).toString());
+                    setCorrWindowSec((data.energy_guard_correlation_window_sec ?? 120).toString());
                 }
             })
             .catch(err => console.error("Błąd podczas pobierania ustawień", err));
@@ -190,12 +195,12 @@ function App() {
         }
     };
 
-    const handleLogout = () => {
+    const handleLogout = useCallback(() => {
         localStorage.removeItem('em_token');
         setToken(null);
         setUser(null);
         navigate('/');
-    };
+    }, [navigate]);
 
     // --- Settings Actions ---
 
@@ -215,6 +220,26 @@ function App() {
             alert("Ustawienia zapisane!");
         } catch (err: any) {
             alert(err.message);
+        }
+    };
+
+    const saveEnergyGuardSettings = async () => {
+        try {
+            const threshold = parseFloat(thdThreshold);
+            const window = parseInt(corrWindowSec);
+            if (isNaN(threshold) || threshold <= 0 || threshold > 100) throw new Error("Nieprawidłowy próg THD_U (0–100)");
+            if (isNaN(window) || window < 10 || window > 3600) throw new Error("Nieprawidłowe okno korelacji (10–3600 s)");
+
+            const response = await apiFetch('/settings', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ thd_alarm_threshold_pct: threshold, energy_guard_correlation_window_sec: window })
+            });
+            if (!response.ok) throw new Error("Nie udało się zapisać");
+            setEgSaveMsg("Zapisano.");
+            setTimeout(() => setEgSaveMsg(null), 3000);
+        } catch (err: any) {
+            setEgSaveMsg(err.message);
         }
     };
 
@@ -426,6 +451,9 @@ function App() {
                                 <li className="nav-item">
                                     <button className={`nav-link ${settingsTab === 'groups' ? 'active fw-bold' : ''}`} onClick={() => setSettingsTab('groups')}>Grupy</button>
                                 </li>
+                                <li className="nav-item">
+                                    <button className={`nav-link ${settingsTab === 'energy_guard' ? 'active fw-bold' : ''}`} onClick={() => setSettingsTab('energy_guard')}>EnergyGuard</button>
+                                </li>
                                 <li className="nav-item ms-auto">
                                      <button className="btn-close mt-2" onClick={() => setShowSettings(false)}></button>
                                 </li>
@@ -581,6 +609,39 @@ function App() {
                                             </li>
                                         ))}
                                     </ul>
+                                </div>
+                            )}
+                            {settingsTab === 'energy_guard' && (
+                                <div>
+                                    <h6 className="fw-bold mb-3">EnergyGuard — wykrywanie zakłóceń harmonicznych</h6>
+                                    <div className="mb-3">
+                                        <label className="form-label fw-bold">Próg alarmu THD_U (%)</label>
+                                        <input
+                                            type="number"
+                                            step="0.1"
+                                            min="0.1"
+                                            max="100"
+                                            className="form-control"
+                                            value={thdThreshold}
+                                            onChange={(e) => setThdThreshold(e.target.value)}
+                                        />
+                                        <div className="form-text">Alarm gdy średnie THD napięcia na korzeniu przekroczy ten próg. Domyślnie: 8%.</div>
+                                    </div>
+                                    <div className="mb-3">
+                                        <label className="form-label fw-bold">Okno korelacji (sekundy)</label>
+                                        <input
+                                            type="number"
+                                            step="10"
+                                            min="10"
+                                            max="3600"
+                                            className="form-control"
+                                            value={corrWindowSec}
+                                            onChange={(e) => setCorrWindowSec(e.target.value)}
+                                        />
+                                        <div className="form-text">Okres analizy ΔI_h vs ΔP do rozróżnienia winowajców od ofiar. Domyślnie: 120 s.</div>
+                                    </div>
+                                    <button className="btn btn-success w-100 shadow-sm" onClick={saveEnergyGuardSettings}>Zapisz ustawienia EnergyGuard</button>
+                                    {egSaveMsg && <div className="mt-2 text-center small text-success">{egSaveMsg}</div>}
                                 </div>
                             )}
                         </div>

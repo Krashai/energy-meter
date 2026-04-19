@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback, useState } from 'react';
+import { useEffect, useRef, useCallback, useState, startTransition } from 'react';
 
 export interface LiveEvent {
     meter_id: number;
@@ -12,6 +12,11 @@ export interface LiveEvent {
     thd_current_l2: number | null;
     thd_current_l3: number | null;
     timestamp: string;
+    // EnergyGuard harmonic analysis
+    harmonic_alarmed: boolean;
+    is_culprit: boolean;
+    harmonic_current_a: number | null;
+    thd_voltage_avg: number | null;
 }
 
 const RECONNECT_BASE_MS = 2000;
@@ -55,10 +60,12 @@ export function useTopologyLive(token: string, onUnauthorized: () => void): Map<
                     if (!line.startsWith('data: ')) continue;
                     try {
                         const events: LiveEvent[] = JSON.parse(line.slice(6));
-                        setLiveData((prev) => {
-                            const next = new Map(prev);
-                            events.forEach((e) => next.set(e.meter_id, e));
-                            return next;
+                        startTransition(() => {
+                            setLiveData((prev) => {
+                                const next = new Map(prev);
+                                events.forEach((e) => next.set(e.meter_id, e));
+                                return next;
+                            });
                         });
                     } catch {
                         // malformed JSON — skip

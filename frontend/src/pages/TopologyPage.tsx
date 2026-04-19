@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, startTransition } from 'react';
 import ReactFlow, {
     Background,
     Controls,
@@ -13,6 +13,7 @@ import 'reactflow/dist/style.css';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 
 import MeterNode, { MeterNodeData } from './topology/MeterNode';
+import HarmonicPanel from './topology/HarmonicPanel';
 import { layoutTree } from './topology/layout';
 import { useTopologyLive, LiveEvent } from './topology/useTopologyLive';
 
@@ -35,6 +36,7 @@ interface TopologyPageProps {
 }
 
 const nodeTypes = { meterNode: MeterNode };
+const EMPTY_SET = new Set<string>();
 
 function buildGraph(meters: TopologyMeter[]): { nodes: Node<MeterNodeData>[]; edges: Edge[] } {
     const nodes: Node<MeterNodeData>[] = meters.map((m) => ({
@@ -101,6 +103,7 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, onUnauthorized }) =>
     const [powerHistory, setPowerHistory] = useState<PowerHistoryPoint[]>([]);
     const [historyLoading, setHistoryLoading] = useState(false);
     const [relativeToParent, setRelativeToParent] = useState(false);
+    const [thdThreshold, setThdThreshold] = useState<number>(8.0);
 
     const liveData = useTopologyLive(token, onUnauthorized);
 
@@ -119,6 +122,17 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, onUnauthorized }) =>
         }
         return result;
     }, [meters]);
+
+    // Load EnergyGuard threshold from settings
+    useEffect(() => {
+        fetch('/settings', { headers: { Authorization: `Bearer ${token}` } })
+            .then((r) => {
+                if (r.status === 401) { onUnauthorized(); return null; }
+                return r.json();
+            })
+            .then((d) => { if (d?.thd_alarm_threshold_pct) setThdThreshold(d.thd_alarm_threshold_pct); })
+            .catch(() => {});
+    }, [token, onUnauthorized]);
 
     // Load tree structure once on mount
     useEffect(() => {
@@ -152,7 +166,7 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, onUnauthorized }) =>
 
         const parentMap = new Map(meters.map((m) => [m.id, m.parent_meter_id ?? null]));
 
-        setNodes((prev) =>
+        startTransition(() => setNodes((prev) =>
             prev.map((n) => {
                 const event: LiveEvent | undefined = liveData.get(Number(n.id));
                 if (!event) return n;
@@ -185,15 +199,18 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, onUnauthorized }) =>
                         current_hour_kwh: event.current_hour_kwh,
                         current_hour_pct: event.current_hour_pct,
                         display_pct: displayPct,
+                        harmonic_alarmed: event.harmonic_alarmed,
+                        is_culprit: event.is_culprit,
+                        harmonic_current_a: event.harmonic_current_a,
                     },
                 };
             })
-        );
+        ));
     }, [liveData, setNodes, meters, relativeToParent, rootAncestorMap]);
 
     // Highlight branch on selection
     const highlightedIds = useMemo<Set<string>>(() => {
-        if (!selectedMeterId) return new Set();
+        if (!selectedMeterId) return EMPTY_SET;
         const subtree = getSubtreeIds(selectedMeterId, edges);
         const ancestors = getAncestorIds(selectedMeterId, edges);
         return new Set([...subtree, ...ancestors]);
@@ -278,6 +295,11 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, onUnauthorized }) =>
 
     const liveForPanel: LiveEvent | undefined = panelMeter ? liveData.get(panelMeter.id) : undefined;
 
+    const alarmedRoots = useMemo(
+        () => meters.filter((m) => m.parent_meter_id == null && liveData.get(m.id)?.harmonic_alarmed),
+        [meters, liveData]
+    );
+
     const topologyMeterIds = useMemo(() => {
         const parentIds = new Set(meters.filter((m) => m.parent_meter_id != null).map((m) => m.parent_meter_id!));
         return new Set(meters.filter((m) => m.parent_meter_id != null || parentIds.has(m.id)).map((m) => m.id));
@@ -305,6 +327,33 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, onUnauthorized }) =>
                         }}
                     >
                         {unassignedCount} {unassignedCount === 1 ? 'licznik bez' : 'liczników bez'} przypisanej hierarchii
+                    </div>
+                )}
+
+                {/* EnergyGuard harmonic alarm banner */}
+                {alarmedRoots.length > 0 && (
+                    <div
+                        style={{
+                            position: 'absolute',
+                            top: unassignedCount > 0 ? 52 : 12,
+                            left: 12,
+                            zIndex: 10,
+                            background: '#fff3cd',
+                            border: '1px solid #fd7e14',
+                            borderRadius: 6,
+                            padding: '6px 12px',
+                            fontSize: 13,
+                            color: '#856404',
+                            cursor: 'pointer',
+                        }}
+                        onClick={() => {
+                            const root = alarmedRoots[0];
+                            setSelectedMeterId(String(root.id));
+                            setPanelMeter(root);
+                            fetchPowerHistory(root.id);
+                        }}
+                    >
+                        ⚡ EnergyGuard: zakłócenia harmoniczne — {alarmedRoots.map((m) => m.name).join(', ')}
                     </div>
                 )}
 
@@ -423,6 +472,14 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, onUnauthorized }) =>
                             <div className="text-center py-3 text-muted small">Brak danych</div>
                         )}
                     </div>
+
+                    {/* EnergyGuard harmonic panel */}
+                    <HarmonicPanel
+                        selectedMeter={panelMeter}
+                        meters={meters}
+                        liveData={liveData}
+                        thdThreshold={thdThreshold}
+                    />
 
                     {/* THD values */}
                     {liveForPanel && (
