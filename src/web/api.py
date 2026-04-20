@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 import csv
 import io
 import json
+import math
 
 from fastapi import FastAPI, Depends, HTTPException, Query, Response, status
 from fastapi.staticfiles import StaticFiles
@@ -528,6 +529,17 @@ async def get_unassigned_count(
     return {"unassigned_count": count}
 
 
+def _sanitize(obj):
+    """Recursively replace NaN/Inf floats with None so JSON.parse() in the browser doesn't choke."""
+    if isinstance(obj, float) and (math.isnan(obj) or math.isinf(obj)):
+        return None
+    if isinstance(obj, dict):
+        return {k: _sanitize(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_sanitize(v) for v in obj]
+    return obj
+
+
 @app.get(
     "/topology/live",
     summary="SSE stream of live meter data for topology view",
@@ -564,8 +576,7 @@ async def topology_live_stream(
                             })
                         enriched.append(event)
                     payload = json.dumps(
-                        [e.model_dump(mode="json") for e in enriched],
-                        default=str,
+                        [_sanitize(e.model_dump(mode="json")) for e in enriched],
                     )
                     yield f"data: {payload}\n\n"
                 except asyncio.TimeoutError:
