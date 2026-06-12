@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { ComposedChart, Line, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { BarChart2, Download, Zap, TrendingUp, Clock, ChevronDown, LayoutDashboard, Layers, Radio, X } from 'lucide-react';
 import EnergyOverview from './EnergyOverview';
+import { API_BASE } from '../config';
 
 interface Meter {
     id: number;
@@ -251,7 +252,7 @@ const Dashboard: React.FC<DashboardProps> = ({ token, meters, groups, currentRat
                 if (group) idsToSend = group.meter_ids;
             }
 
-            const response = await fetch('/reports/generate', {
+            const response = await fetch(`${API_BASE}/reports/generate`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
                 body: JSON.stringify({

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { format, startOfDay, endOfDay, subDays, startOfMonth, subMonths } from 'date-fns';
 import { Download, FileSpreadsheet } from 'lucide-react';
+import { API_BASE } from '../config';
 
 interface Meter {
     id: number;
@@ -74,7 +75,7 @@ const ExportPage: React.FC<ExportPageProps> = ({ token, meters, groups, currentR
         setIsExporting(true);
         setError(null);
         try {
-            const response = await fetch('/reports/export', {
+            const response = await fetch(`${API_BASE}/reports/export`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
                 body: JSON.stringify({

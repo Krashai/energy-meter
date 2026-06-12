@@ -2,6 +2,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Routes, Route, Link, useNavigate, useLocation } from 'react-router-dom';
 import { Zap, LayoutDashboard, BarChart2, ScrollText, GitFork, Settings, LogOut, X, Wifi, Pencil, Trash2, Plus, Radio } from 'lucide-react';
 
+import { API_BASE } from './config';
+
 // Pages
 import Dashboard from './pages/Dashboard';
 import ExportPage from './pages/ExportPage';
@@ -117,7 +119,7 @@ function App() {
     }, [token]);
 
     const fetchUserData = () => {
-        fetch('/auth/me', {
+        fetch(`${API_BASE}/auth/me`, {
             headers: { 'Authorization': `Bearer ${token}` }
         })
             .then(async res => {
@@ -145,17 +147,17 @@ function App() {
             return res.ok ? res.json() : null;
         };
 
-        fetch('/meters', { headers })
+        fetch(`${API_BASE}/meters`, { headers })
             .then(handleFetchError)
             .then(data => { if (data) setMeters(data); })
             .catch(err => console.error("Błąd podczas pobierania liczników", err));
 
-        fetch('/groups', { headers })
+        fetch(`${API_BASE}/groups`, { headers })
             .then(handleFetchError)
             .then(data => { if (data) setGroups(data); })
             .catch(err => console.error("Błąd podczas pobierania grup", err));
 
-        fetch('/settings', { headers })
+        fetch(`${API_BASE}/settings`, { headers })
             .then(handleFetchError)
             .then(data => {
                 if (data) {
@@ -178,7 +180,7 @@ function App() {
             formData.append('username', loginUsername);
             formData.append('password', loginPassword);
 
-            const response = await fetch('/auth/login', {
+            const response = await fetch(`${API_BASE}/auth/login`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                 body: formData
@@ -217,7 +219,7 @@ function App() {
             const rate = parseFloat(newRate);
             if (isNaN(rate) || rate <= 0) throw new Error("Nieprawidłowa stawka");
 
-            const response = await apiFetch('/settings', {
+            const response = await apiFetch(`${API_BASE}/settings`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ energy_price_kwh: rate })
@@ -238,7 +240,7 @@ function App() {
             if (isNaN(threshold) || threshold <= 0 || threshold > 100) throw new Error("Nieprawidłowy próg THD_U (0–100)");
             if (isNaN(window) || window < 10 || window > 3600) throw new Error("Nieprawidłowe okno korelacji (10–3600 s)");
 
-            const response = await apiFetch('/settings', {
+            const response = await apiFetch(`${API_BASE}/settings`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ thd_alarm_threshold_pct: threshold, energy_guard_correlation_window_sec: window })
@@ -256,7 +258,7 @@ function App() {
         setIsTesting(true);
         setTestResult(null);
         try {
-            const response = await apiFetch('/meters/test', {
+            const response = await apiFetch(`${API_BASE}/meters/test`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -280,7 +282,7 @@ function App() {
     const addMeter = async () => {
         if (!newMeterName || !newMeterIP || !newMeterLimit) return alert("Nazwa, IP oraz Limit Mocy są wymagane.");
         try {
-            const url = editingMeterId ? `/meters/${editingMeterId}` : '/meters';
+            const url = editingMeterId ? `${API_BASE}/meters/${editingMeterId}` : `${API_BASE}/meters`;
             const method = editingMeterId ? 'PUT' : 'POST';
 
             const response = await apiFetch(url, {
@@ -325,7 +327,7 @@ function App() {
     const deleteMeter = async (id: number) => {
         if (!confirm("Czy na pewno chcesz usunąć ten licznik? Dane historyczne zostaną zachowane.")) return;
         try {
-            const res = await apiFetch(`/meters/${id}`, { method: 'DELETE' });
+            const res = await apiFetch(`${API_BASE}/meters/${id}`, { method: 'DELETE' });
             if (!res.ok && res.status !== 204) throw new Error("Nie udało się usunąć licznika");
             fetchInitialData();
         } catch (err: any) { alert(err.message); }
@@ -334,7 +336,7 @@ function App() {
     const createGroup = async () => {
         if (!newGroupName || newGroupMeters.size === 0) return alert("Wypełnij wszystkie pola i wybierz liczniki.");
         try {
-            const res = await apiFetch('/groups', {
+            const res = await apiFetch(`${API_BASE}/groups`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ name: newGroupName, meter_ids: Array.from(newGroupMeters) })
@@ -349,7 +351,7 @@ function App() {
     const deleteGroup = async (id: number) => {
         if (!confirm("Usunąć grupę?")) return;
         try {
-            const res = await apiFetch(`/groups/${id}`, { method: 'DELETE' });
+            const res = await apiFetch(`${API_BASE}/groups/${id}`, { method: 'DELETE' });
             if (!res.ok && res.status !== 204) throw new Error("Nie udało się usunąć grupy");
             fetchInitialData();
         } catch (err: any) { alert(err.message); }

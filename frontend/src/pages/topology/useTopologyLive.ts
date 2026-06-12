@@ -1,4 +1,5 @@
 import { useEffect, useRef, useCallback, useState, startTransition } from 'react';
+import { API_BASE } from '../../config';
 
 export interface LiveEvent {
     meter_id: number;
@@ -34,7 +35,7 @@ export function useTopologyLive(token: string, onUnauthorized: () => void): Map<
         abortRef.current = ctrl;
 
         try {
-            const res = await fetch('/topology/live', {
+            const res = await fetch(`${API_BASE}/topology/live`, {
                 headers: { Authorization: `Bearer ${token}` },
                 signal: ctrl.signal,
             });

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, startTransition } from 'react';
+import { API_BASE } from '../config';
 import ReactFlow, {
     Background,
     Controls,
@@ -125,7 +126,7 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, onUnauthorized }) =>
 
     // Load EnergyGuard threshold from settings
     useEffect(() => {
-        fetch('/settings', { headers: { Authorization: `Bearer ${token}` } })
+        fetch(`${API_BASE}/settings`, { headers: { Authorization: `Bearer ${token}` } })
             .then((r) => {
                 if (r.status === 401) { onUnauthorized(); return null; }
                 return r.json();
@@ -139,8 +140,8 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, onUnauthorized }) =>
         const headers = { Authorization: `Bearer ${token}` };
 
         Promise.all([
-            fetch('/topology/tree', { headers }),
-            fetch('/topology/unassigned', { headers }),
+            fetch(`${API_BASE}/topology/tree`, { headers }),
+            fetch(`${API_BASE}/topology/unassigned`, { headers }),
         ]).then(async ([treeRes, unassignedRes]) => {
             if (treeRes.status === 401 || unassignedRes.status === 401) {
                 onUnauthorized();
@@ -249,7 +250,7 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, onUnauthorized }) =>
             const now = new Date();
             const from = new Date(now.getTime() - 60 * 60 * 1000);
             const res = await fetch(
-                `/reports/generate`,
+                `${API_BASE}/reports/generate`,
                 {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },

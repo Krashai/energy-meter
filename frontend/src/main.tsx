@@ -6,7 +6,7 @@ import './index.css'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <BrowserRouter unstable_useTransitions={false}>
+    <BrowserRouter basename={import.meta.env.BASE_URL} unstable_useTransitions={false}>
       <App />
     </BrowserRouter>
   </React.StrictMode>,

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { RefreshCw, AlertTriangle, Info, Zap } from 'lucide-react';
+import { API_BASE } from '../config';
 
 interface SystemEvent {
     time: string;
@@ -74,7 +75,7 @@ const LogsPage: React.FC<LogsPageProps> = ({ token, onUnauthorized }) => {
     const fetchEvents = async () => {
         setLoading(true);
         try {
-            const res = await fetch('/events?limit=100', {
+            const res = await fetch(`${API_BASE}/events?limit=100`, {
                 headers: { Authorization: `Bearer ${token}` },
             });
             if (res.status === 401) { onUnauthorized(); return; }
