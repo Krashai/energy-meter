@@ -39,7 +39,7 @@
           "showLineNumbers": false,
           "showMiniMap": false
         },
-        "content": "<div style=\"display: flex; align-items: center; justify-content: space-between; background: #0b0c0e; padding: 12px 20px; border: 1px solid #1f2226; border-top: 2px solid #32d4ff; border-radius: 4px; font-family: monospace; box-shadow: 0 4px 15px rgba(0,0,0,0.5);\">\n  <div style=\"display: flex; align-items: center;\">\n    <span style=\"color: #32d4ff; font-weight: bold; font-size: 18px; letter-spacing: 1px; margin-right: 15px;\">ENGINEERING TERMINAL v1.5</span>\n    <div style=\"background: rgba(50, 212, 255, 0.1); padding: 4px 10px; border-radius: 3px; border: 1px solid rgba(50, 212, 255, 0.3); color: #32d4ff; font-size: 12px; display: flex; align-items: center;\">\n      <span style=\"height: 8px; width: 8px; background: #32d4ff; border-radius: 50%; display: inline-block; margin-right: 8px; box-shadow: 0 0 8px #32d4ff; animation: pulse 2s infinite;\"></span>\n      SYSTEM LIVE\n    </div>\n  </div>\n  <div style=\"display: flex; gap: 8px;\">\n    <button onclick=\"document.getElementById('sec-kpi').scrollIntoView({behavior: 'smooth'})\" style=\"background: transparent; border: 1px solid #32d4ff; color: #32d4ff; padding: 5px 10px; border-radius: 3px; cursor: pointer; font-size: 12px;\">KPI</button>\n    <button onclick=\"document.getElementById('sec-energy').scrollIntoView({behavior: 'smooth'})\" style=\"background: transparent; border: 1px solid #32d4ff; color: #32d4ff; padding: 5px 10px; border-radius: 3px; cursor: pointer; font-size: 12px;\">ENERGIA</button>\n    <button onclick=\"document.getElementById('sec-specs').scrollIntoView({behavior: 'smooth'})\" style=\"background: transparent; border: 1px solid #32d4ff; color: #32d4ff; padding: 5px 10px; border-radius: 3px; cursor: pointer; font-size: 12px;\">PARAMETRY</button>\n    <button onclick=\"document.getElementById('sec-power').scrollIntoView({behavior: 'smooth'})\" style=\"background: transparent; border: 1px solid #32d4ff; color: #32d4ff; padding: 5px 10px; border-radius: 3px; cursor: pointer; font-size: 12px;\">BILANS</button>\n    <button onclick=\"document.getElementById('sec-advanced').scrollIntoView({behavior: 'smooth'})\" style=\"background: #32d4ff; border: 1px solid #32d4ff; color: #0b0c0e; padding: 5px 10px; border-radius: 3px; cursor: pointer; font-size: 12px; font-weight: bold;\">DIAGNOSTYKA</button>\n  </div>\n</div>\n<style>@keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } } button:hover { background: rgba(50, 212, 255, 0.1) !important; }</style>",
+        "content": "<div style=\"display: flex; align-items: center; justify-content: space-between; background: #0b0c0e; padding: 12px 20px; border: 1px solid #1f2226; border-top: 2px solid #32d4ff; border-radius: 4px; font-family: monospace; box-shadow: 0 4px 15px rgba(0,0,0,0.5);\">\n  <div style=\"display: flex; align-items: center;\">\n    <span style=\"color: #32d4ff; font-weight: bold; font-size: 18px; letter-spacing: 1px; margin-right: 15px;\">ENGINEERING TERMINAL v1.5</span>\n    <div style=\"background: rgba(50, 212, 255, 0.1); padding: 4px 10px; border-radius: 3px; border: 1px solid rgba(50, 212, 255, 0.3); color: #32d4ff; font-size: 12px; display: flex; align-items: center;\">\n      <span style=\"height: 8px; width: 8px; background: #32d4ff; border-radius: 50%; display: inline-block; margin-right: 8px; box-shadow: 0 0 8px #32d4ff; animation: pulse 2s infinite;\"></span>\n      SYSTEM LIVE\n    </div>\n  </div>\n  <div style=\"display: flex; gap: 8px;\">\n    <button onclick=\"document.getElementById('sec-kpi').scrollIntoView({behavior: 'smooth'})\" style=\"background: transparent; border: 1px solid #32d4ff; color: #32d4ff; padding: 5px 10px; border-radius: 3px; cursor: pointer; font-size: 12px;\">KPI</button>\n    <button onclick=\"document.getElementById('sec-energy').scrollIntoView({behavior: 'smooth'})\" style=\"background: transparent; border: 1px solid #32d4ff; color: #32d4ff; padding: 5px 10px; border-radius: 3px; cursor: pointer; font-size: 12px;\">ENERGIA</button>\n    <button onclick=\"document.getElementById('sec-specs').scrollIntoView({behavior: 'smooth'})\" style=\"background: transparent; border: 1px solid #32d4ff; color: #32d4ff; padding: 5px 10px; border-radius: 3px; cursor: pointer; font-size: 12px;\">PARAMETRY</button>\n    <button onclick=\"document.getElementById('sec-power').scrollIntoView({behavior: 'smooth'})\" style=\"background: transparent; border: 1px solid #32d4ff; color: #32d4ff; padding: 5px 10px; border-radius: 3px; cursor: pointer; font-size: 12px;\">BILANS</button>\n    <button onclick=\"document.getElementById('sec-quality').scrollIntoView({behavior: 'smooth'})\" style=\"background: transparent; border: 1px solid #32d4ff; color: #32d4ff; padding: 5px 10px; border-radius: 3px; cursor: pointer; font-size: 12px;\">JAKOŚĆ</button>\n    <button onclick=\"document.getElementById('sec-advanced').scrollIntoView({behavior: 'smooth'})\" style=\"background: #32d4ff; border: 1px solid #32d4ff; color: #0b0c0e; padding: 5px 10px; border-radius: 3px; cursor: pointer; font-size: 12px; font-weight: bold;\">DIAGNOSTYKA</button>\n  </div>\n</div>\n<style>@keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } } button:hover { background: rgba(50, 212, 255, 0.1) !important; }</style>",
         "mode": "html"
       },
       "pluginVersion": "12.3.3",
@@ -116,7 +116,7 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 3,
+        "h": 6,
         "w": 3,
         "x": 0,
         "y": 4
@@ -151,7 +151,7 @@
           "refId": "A"
         }
       ],
-      "title": "Moc",
+      "title": "Moc Czynna Total (kW)",
       "transparent": true,
       "type": "stat"
     },
@@ -182,7 +182,7 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 3,
+        "h": 6,
         "w": 3,
         "x": 3,
         "y": 4
@@ -217,7 +217,7 @@
           "refId": "A"
         }
       ],
-      "title": "V Avg",
+      "title": "Napięcie Średnie (V)",
       "transparent": true,
       "type": "stat"
     },
@@ -231,29 +231,32 @@
         "defaults": {
           "mappings": [],
           "thresholds": {
-            "mode": "percentage",
+            "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "red",
                 "value": 0
               },
               {
-                "color": "orange",
-                "value": 70
+                "color": "green",
+                "value": 49.5
               },
               {
                 "color": "red",
-                "value": 85
+                "value": 50.5
               }
             ]
-          }
+          },
+          "unit": "hertz",
+          "min": 48,
+          "max": 52
         },
         "overrides": []
       },
       "gridPos": {
-        "h": 4,
+        "h": 6,
         "w": 3,
-        "x": 13,
+        "x": 12,
         "y": 4
       },
       "id": 52,
@@ -300,7 +303,6 @@
             "mode": "continuous-GrYlRd"
           },
           "mappings": [],
-          "max": -1,
           "min": 0,
           "thresholds": {
             "mode": "absolute",
@@ -367,8 +369,8 @@
       },
       "gridPos": {
         "h": 6,
-        "w": 7,
-        "x": 16,
+        "w": 9,
+        "x": 15,
         "y": 4
       },
       "id": 51,
@@ -378,7 +380,7 @@
           "calcs": [],
           "displayMode": "list",
           "placement": "bottom",
-          "showLegend": false
+          "showLegend": true
         },
         "maxVizHeight": 300,
         "minVizHeight": 16,
@@ -448,10 +450,10 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 3,
+        "h": 6,
         "w": 3,
-        "x": 0,
-        "y": 7
+        "x": 6,
+        "y": 4
       },
       "id": 4,
       "options": {
@@ -483,7 +485,7 @@
           "refId": "A"
         }
       ],
-      "title": "THD V",
+      "title": "THD Napięcia Max (%)",
       "transparent": true,
       "type": "stat"
     },
@@ -502,12 +504,12 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "red",
                 "value": 0
               },
               {
-                "color": "red",
-                "value": 80
+                "color": "green",
+                "value": 0.9
               }
             ]
           },
@@ -516,10 +518,10 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 3,
+        "h": 6,
         "w": 3,
-        "x": 3,
-        "y": 7
+        "x": 9,
+        "y": 4
       },
       "id": 5,
       "options": {
@@ -551,7 +553,7 @@
           "refId": "A"
         }
       ],
-      "title": "PF Sum",
+      "title": "Współczynnik Mocy (cos φ)",
       "transparent": true,
       "type": "stat"
     },
@@ -565,7 +567,7 @@
       },
       "id": 6,
       "panels": [],
-      "title": "Korelacja Mocy i Zużycia Energii",
+      "title": "2. KORELACJA MOCY I ZUŻYCIA ENERGII",
       "type": "row"
     },
     {
@@ -738,9 +740,9 @@
       "options": {
         "legend": {
           "calcs": [],
-          "displayMode": "table",
+          "displayMode": "list",
           "placement": "bottom",
-          "showLegend": false
+          "showLegend": true
         },
         "tooltip": {
           "hideZeros": false,
@@ -783,7 +785,7 @@
       },
       "id": 8,
       "panels": [],
-      "title": "Szczegółowe Napięcia i Prądy",
+      "title": "3. SZCZEGÓŁOWE NAPIĘCIA I PRĄDY",
       "type": "row"
     },
     {
@@ -944,7 +946,7 @@
         "legend": {
           "calcs": [],
           "displayMode": "list",
-          "placement": "right",
+          "placement": "bottom",
           "showLegend": true
         },
         "tooltip": {
@@ -1089,7 +1091,7 @@
         "legend": {
           "calcs": [],
           "displayMode": "list",
-          "placement": "right",
+          "placement": "bottom",
           "showLegend": true
         },
         "tooltip": {
@@ -1124,7 +1126,7 @@
       },
       "id": 100,
       "panels": [],
-      "title": "Bilans Mocy Pełny (P, Q, S)",
+      "title": "4. BILANS MOCY PEŁNY (P, Q, S)",
       "type": "row"
     },
     {
@@ -1598,7 +1600,7 @@
       },
       "id": 11,
       "panels": [],
-      "title": "Analiza Jakości Energii (Harmoniczne)",
+      "title": "5. ANALIZA JAKOŚCI ENERGII (HARMONICZNE)",
       "type": "row"
     },
     {
@@ -1961,7 +1963,7 @@
       },
       "id": 300,
       "panels": [],
-      "title": "DIAGNOSTYKA ZAAWANSOWANA (Asymetria i Jakość)",
+      "title": "6. DIAGNOSTYKA ZAAWANSOWANA (ASYMETRIA I JAKOŚĆ)",
       "type": "row"
     },
     {
@@ -2217,7 +2219,6 @@
           "calcs": [],
           "displayMode": "list",
           "placement": "bottom",
-          "show": true,
           "showLegend": true
         },
         "tooltip": {
@@ -2277,5 +2278,5 @@
   "timezone": "browser",
   "title": "Analiza Techniczna Licznika (V1.5)",
   "uid": "meter-tech-analysis",
-  "version": 43
+  "version": 47
 }
