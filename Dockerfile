@@ -45,7 +45,7 @@ USER appuser
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD python -c "import asyncio; asyncio.run(__import__('src.database.connection', fromlist=['check_connection']).check_connection())" || exit 1
+    CMD python -c "import asyncio, sys; from src.database.connection import check_connection; sys.exit(not asyncio.run(check_connection()))"
 
 # Run the application
 CMD ["python", "-m", "src.main"]
