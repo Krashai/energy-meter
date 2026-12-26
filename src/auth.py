@@ -7,7 +7,7 @@ Handles password hashing, JWT token generation, and verification.
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-from jose import JWTError, jwt
+import jwt
 from passlib.context import CryptContext
 
 from src.config import settings
@@ -85,5 +85,5 @@ def decode_access_token(token: str) -> Optional[TokenData]:
             return None
 
         return TokenData(username=username, role=role)
-    except JWTError:
+    except jwt.PyJWTError:
         return None

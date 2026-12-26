@@ -2,9 +2,6 @@
 fastapi
 uvicorn[standard]
 
-# Core async framework
-asyncio-mqtt==0.16.2
-
 # Modbus TCP communication
 pymodbus==3.6.8
 
@@ -14,23 +11,20 @@ asyncpg>=0.29.0
 # Configuration and validation
 pydantic>=2.7.0
 pydantic-settings>=2.2.0
-python-dotenv==1.0.0
+python-dotenv==1.2.5
 
 # Authentication
-python-jose[cryptography]==3.3.0
+PyJWT==2.15.1
 passlib[bcrypt]==1.7.4
 bcrypt==3.1.7
-python-multipart==0.0.9
-
-# YAML configuration support
-PyYAML==6.0.1
+python-multipart==0.0.37
 
 # Structured logging
 structlog==24.1.0
 
 # Notifications
 python-telegram-bot==20.7
-aiosmtplib==3.0.1
+aiosmtplib==5.1.5
 
 # Email utilities
 email-validator==2.1.0
