@@ -173,8 +173,12 @@ def archive_now() -> str:  # one cycle of the 15-minute loop, without waiting fo
     return next((line for line in output.splitlines() if line.startswith("archived ")), output)
 
 
+to_quarter = 900 - time.time() % 900
+if to_quarter < 60:  # the real loop must not archive in the middle of this section
+    time.sleep(to_quarter + 5)
 check("energy counters archived", archive_now() == "archived True" and float(sql(
-    f"SELECT active_energy_import_kwh FROM measurements WHERE meter_id={ids['ok']}")) >= 1000)
+    f"SELECT active_energy_import_kwh FROM measurements WHERE meter_id={ids['ok']} "
+    "ORDER BY time DESC LIMIT 1")) >= 1000)
 docker("stop", "-t", "1", "energy_verify_meter_ok")
 check("reading fails while the meter is off", archive_now() == "archived False")
 archive_now()  # a repeated failure must not add a second event
