@@ -484,7 +484,7 @@ function App() {
             {/* Content */}
             <main className="flex-1 overflow-hidden flex flex-col">
                 <Routes>
-                    <Route path="/topology" element={<TopologyPage token={token!} onUnauthorized={handleLogout} />} />
+                    <Route path="/topology" element={<TopologyPage token={token!} currentRate={currentRate} onUnauthorized={handleLogout} />} />
                     <Route path="/*" element={
                         <div className="flex-1 overflow-y-auto h-full">
                             <div className="max-w-[1800px] mx-auto px-8 py-8">

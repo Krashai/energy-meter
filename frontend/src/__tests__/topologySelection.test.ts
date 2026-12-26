@@ -38,7 +38,7 @@ it('settles after a meter is selected', async () => {
             ? new Response(JSON.stringify(RESPONSES[key]), { headers: { 'Content-Type': 'application/json' } })
             : new Response(new ReadableStream());
     }));
-    render(createElement(TopologyPage, { token: 't', onUnauthorized: () => {} }));
+    render(createElement(TopologyPage, { token: 't', currentRate: 0.85, onUnauthorized: () => {} }));
     fireEvent.click(await screen.findByText('Hala A'));
     await act(() => new Promise(resolve => setTimeout(resolve, 200)));
     expect(renders).toBeLessThan(50);

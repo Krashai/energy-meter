@@ -33,6 +33,7 @@ interface PowerHistoryPoint {
 
 interface TopologyPageProps {
     token: string;
+    currentRate: number;
     onUnauthorized: () => void;
 }
 
@@ -93,7 +94,7 @@ function getAncestorIds(meterId: string, edges: Edge[]): Set<string> {
     return result;
 }
 
-const TopologyPage: React.FC<TopologyPageProps> = ({ token, onUnauthorized }) => {
+const TopologyPage: React.FC<TopologyPageProps> = ({ token, currentRate, onUnauthorized }) => {
     const [meters, setMeters] = useState<TopologyMeter[]>([]);
     const [unassignedCount, setUnassignedCount] = useState(0);
     const [loadError, setLoadError] = useState<string | null>(null);
@@ -274,7 +275,7 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, onUnauthorized }) =>
                         date_from: from.toISOString(),
                         date_to: now.toISOString(),
                         granularity: '15m',
-                        rate_pln_per_kwh: 0,
+                        rate_pln_per_kwh: currentRate,
                     }),
                 }
             );
@@ -290,7 +291,7 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, onUnauthorized }) =>
         } finally {
             setHistoryLoading(false);
         }
-    }, [token, onUnauthorized]);
+    }, [token, currentRate, onUnauthorized]);
 
     const onNodeClick: NodeMouseHandler = useCallback((_evt, node) => {
         const newSelected = node.id === selectedMeterId ? null : node.id;
