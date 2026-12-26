@@ -728,7 +728,9 @@ class ReportRepository:
                     meter_id,
                     MAX(active_power_kw) AS live_peak_kw
                 FROM power_readings
-                WHERE meter_id = ANY($1::int[])
+                -- Raw readings are many: skip them when the archive has every peak
+                WHERE EXISTS (SELECT 1 FROM per_meter_deltas WHERE archived_peak_kw IS NULL)
+                  AND meter_id = ANY($1::int[])
                   AND time >= $2::timestamptz
                   AND time < $3::timestamptz
                 GROUP BY 1, 2
