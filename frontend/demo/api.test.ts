@@ -1,0 +1,72 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { describe, expect, it, vi } from 'vitest';
+import { createDemoApi } from './api';
+
+const NOW = Date.parse('2026-06-10T10:20:00Z');
+const api = () => createDemoApi(() => NOW);
+const post = (body: unknown) => ({ method: 'POST', body: JSON.stringify(body) });
+
+async function firstLiveEvents(handle: ReturnType<typeof createDemoApi>) {
+    const reader = (await handle('/topology/live')).body!.getReader();
+    const { value } = await reader.read();
+    await reader.cancel();
+    return JSON.parse(new TextDecoder().decode(value).slice('data: '.length)) as any[];
+}
+
+describe('demo backend', () => {
+    it('knows every address that the interface asks for', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {}); // wrong methods are tried on purpose
+        const sources = (readdirSync('src', { recursive: true }) as string[])
+            .filter((f) => /\.tsx?$/.test(f) && !f.includes('__tests__'))
+            .map((f) => readFileSync(`src/${f}`, 'utf8')).join('\n');
+        const paths = new Set([...sources.matchAll(/\$\{API_BASE\}(\/[^`]*)`/g)].map((m) => m[1].replace(/\$\{\w+\}/g, '1')));
+        expect(paths.size).toBeGreaterThan(10);
+
+        const body = JSON.stringify({ meter_ids: [1], date_from: '2026-06-10T08:00:00Z', date_to: '2026-06-10T10:00:00Z', granularity: '1h', rate_pln_per_kwh: 1 });
+        for (const path of paths) {
+            const answers = await Promise.all(['GET', 'POST', 'PUT', 'DELETE'].map((method) => {
+                return api()(path, { method, body: method === 'GET' ? undefined : body });
+            }));
+            expect(answers.some((r) => r.ok), path).toBe(true);
+            await Promise.all(answers.map((r) => r.body?.cancel()));
+        }
+    });
+
+    it('shows a transformer that carries at least the power of the meters below it', async () => {
+        const events = new Map((await firstLiveEvents(api())).map((e) => [e.meter_id, e]));
+        const below = [9, 10, 11].reduce((sum, id) => sum + events.get(id).power_kw, 0);
+        expect(events.get(2).power_kw).toBeGreaterThan(below);
+        expect(events.get(2).power_kw).toBeLessThan(400);
+        expect(events.get(12).is_stale).toBe(true);
+    });
+
+    it('raises the harmonics alarm until the threshold is set above the distortion', async () => {
+        const handle = api();
+        const before = await firstLiveEvents(handle);
+        expect(before.filter((e) => e.harmonic_alarmed).map((e) => e.meter_id)).toEqual([2]);
+        expect(before.filter((e) => e.is_culprit).map((e) => e.meter_id)).toEqual([10]);
+
+        await handle('/settings', { method: 'PUT', body: JSON.stringify({ thd_alarm_threshold_pct: 12 }) });
+        expect((await firstLiveEvents(handle)).some((e) => e.harmonic_alarmed || e.is_culprit)).toBe(false);
+    });
+
+    it('reports nothing for the future and the same energy at every granularity', async () => {
+        const total = async (granularity: string) => {
+            const res = await api()('/reports/generate', post({
+                meter_ids: [1], date_from: '2026-06-09T00:00:00Z', date_to: '2026-06-12T00:00:00Z', granularity, rate_pln_per_kwh: 1,
+            }));
+            const report = await res.json();
+            expect(report.data.every((d: any) => Date.parse(d.time) < NOW)).toBe(true);
+            return report.total_energy_kwh;
+        };
+        const quarters = await total('15m');
+        expect(await total('1h')).toBeCloseTo(quarters, 0);
+        expect(await total('1w')).toBeCloseTo(quarters, 0);
+    });
+
+    it('survives meters that are each other\'s parent', async () => {
+        const handle = api();
+        await handle('/meters/1', { method: 'PUT', body: JSON.stringify({ parent_meter_id: 3 }) });
+        expect(await firstLiveEvents(handle)).toHaveLength(12);
+    });
+});
