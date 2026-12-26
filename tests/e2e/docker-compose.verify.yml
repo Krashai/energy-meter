@@ -1,0 +1,51 @@
+# Overrides docker-compose.yml for tests: own container names, ports and volumes, so it
+# can run beside a real installation. The app sits only on an internal network and cannot
+# reach real meters, SMTP or Telegram.
+services:
+  timescaledb:
+    container_name: energy_verify_timescaledb
+    ports: !override ["127.0.0.1:15432:5432"]
+    restart: "no"
+    networks: !override [energy_network, edge]
+  energy_monitor:
+    container_name: energy_verify_app
+    env_file: !override [tests/e2e/verify.env]
+    ports: !reset []
+    restart: "no"
+  frontend:
+    container_name: energy_verify_frontend
+    ports: !override ["127.0.0.1:15173:80"]
+    restart: "no"
+    networks: !override [energy_network, edge]
+  grafana:
+    container_name: energy_verify_grafana
+    env_file: !override [tests/e2e/verify.env]
+    environment:
+      GF_INSTALL_PLUGINS: ""  # needs the internet; the dashboard does not use it
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    ports: !override ["127.0.0.1:13000:3000"]
+    restart: "no"
+    networks: !override [energy_network, edge]
+
+  # Simulated PAC3200 meters
+  meter-ok: &meter
+    build: .
+    container_name: energy_verify_meter_ok
+    command: [python, -u, /sim.py, --power-w, "50000"]
+    user: root  # port 502
+    volumes: ["./tests/pac3200_simulator.py:/sim.py:ro"]
+    healthcheck: {disable: true}
+    networks: [energy_network]
+  meter-overload:
+    <<: *meter
+    container_name: energy_verify_meter_overload
+    command: [python, -u, /sim.py, --power-w, "99000", --thd-u, "12"]
+  meter-hung:
+    <<: *meter
+    container_name: energy_verify_meter_hung
+    command: [python, -u, /sim.py, --mode, hang]
+
+networks:
+  energy_network:
+    internal: true
+  edge: {}
