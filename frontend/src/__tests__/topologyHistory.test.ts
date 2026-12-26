@@ -37,7 +37,7 @@ it('asks for the history with the real energy price', async () => {
     vi.stubGlobal('fetch', fetchMock);
     vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
 
-    render(createElement(TopologyPage, { token: 't', currentRate: 0.85, onUnauthorized: () => {} }));
+    render(createElement(TopologyPage, { token: 't', currentRate: 0.85, configVersion: 0, onUnauthorized: () => {} }));
     fireEvent.click(await screen.findByText('Hala A'));
 
     await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/reports/generate'))).toBe(true));

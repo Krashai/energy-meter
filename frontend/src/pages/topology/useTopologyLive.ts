@@ -23,9 +23,17 @@ export interface LiveEvent {
 
 const RECONNECT_BASE_MS = 2000;
 const RECONNECT_MAX_MS = 30000;
+// The server sends data every 5 s, or up to 9 s when the database is slow
+const DATA_TIMEOUT_MS = 20000;
 
-export function useTopologyLive(token: string, onUnauthorized: () => void): Map<number, LiveEvent> {
+interface TopologyLive {
+    liveData: Map<number, LiveEvent>;
+    connectionLost: boolean;
+}
+
+export function useTopologyLive(token: string, onUnauthorized: () => void): TopologyLive {
     const [liveData, setLiveData] = useState<Map<number, LiveEvent>>(new Map());
+    const [connectionLost, setConnectionLost] = useState(false);
     const abortRef = useRef<AbortController | null>(null);
     const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const retryDelay = useRef(RECONNECT_BASE_MS);
@@ -34,6 +42,15 @@ export function useTopologyLive(token: string, onUnauthorized: () => void): Map<
         if (abortRef.current) abortRef.current.abort();
         const ctrl = new AbortController();
         abortRef.current = ctrl;
+
+        // Without its database the server keeps the stream open but sends no data
+        let timedOut = false;
+        let dataTimer: ReturnType<typeof setTimeout> | undefined;
+        const expectData = () => {
+            clearTimeout(dataTimer);
+            dataTimer = setTimeout(() => { timedOut = true; ctrl.abort(); }, DATA_TIMEOUT_MS);
+        };
+        expectData();
 
         try {
             const res = await fetch(`${API_BASE}/topology/live`, {
@@ -62,7 +79,9 @@ export function useTopologyLive(token: string, onUnauthorized: () => void): Map<
                     if (!line.startsWith('data: ')) continue;
                     try {
                         const events: LiveEvent[] = JSON.parse(line.slice(6));
+                        expectData();
                         startTransition(() => {
+                            setConnectionLost(false);
                             setLiveData((prev) => {
                                 const next = new Map(prev);
                                 // A silent meter has no live data: show "no data", not its last power
@@ -79,11 +98,16 @@ export function useTopologyLive(token: string, onUnauthorized: () => void): Map<
                 }
             }
         } catch (err: unknown) {
-            if (err instanceof Error && err.name === 'AbortError') return;
+            if (!timedOut && err instanceof Error && err.name === 'AbortError') return;
+        } finally {
+            clearTimeout(dataTimer);
         }
 
         // Reconnect with exponential backoff (only if not manually aborted)
-        if (!ctrl.signal.aborted) {
+        if (timedOut || !ctrl.signal.aborted) {
+            // The last values are no longer live, so do not leave them on the screen
+            setLiveData(new Map());
+            setConnectionLost(true);
             retryDelay.current = Math.min(retryDelay.current * 2, RECONNECT_MAX_MS);
             retryTimer.current = setTimeout(connect, retryDelay.current);
         }
@@ -97,5 +121,5 @@ export function useTopologyLive(token: string, onUnauthorized: () => void): Map<
         };
     }, [connect]);
 
-    return liveData;
+    return { liveData, connectionLost };
 }

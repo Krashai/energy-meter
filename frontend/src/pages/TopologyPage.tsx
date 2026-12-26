@@ -34,6 +34,7 @@ interface PowerHistoryPoint {
 interface TopologyPageProps {
     token: string;
     currentRate: number;
+    configVersion: number; // changes when meters or EnergyGuard settings are saved
     onUnauthorized: () => void;
 }
 
@@ -94,20 +95,24 @@ function getAncestorIds(meterId: string, edges: Edge[]): Set<string> {
     return result;
 }
 
-const TopologyPage: React.FC<TopologyPageProps> = ({ token, currentRate, onUnauthorized }) => {
+const TopologyPage: React.FC<TopologyPageProps> = ({ token, currentRate, configVersion, onUnauthorized }) => {
     const [meters, setMeters] = useState<TopologyMeter[]>([]);
     const [unassignedCount, setUnassignedCount] = useState(0);
     const [loadError, setLoadError] = useState<string | null>(null);
     const [nodes, setNodes, onNodesChange] = useNodesState<MeterNodeData>([]);
     const [edges, setEdges, onEdgesChange] = useEdgesState([]);
     const [selectedMeterId, setSelectedMeterId] = useState<string | null>(null);
-    const [panelMeter, setPanelMeter] = useState<TopologyMeter | null>(null);
     const [powerHistory, setPowerHistory] = useState<PowerHistoryPoint[]>([]);
     const [historyLoading, setHistoryLoading] = useState(false);
     const [relativeToParent, setRelativeToParent] = useState(false);
     const [thdThreshold, setThdThreshold] = useState<number>(8.0);
 
-    const liveData = useTopologyLive(token, onUnauthorized);
+    const { liveData, connectionLost } = useTopologyLive(token, onUnauthorized);
+
+    const panelMeter = useMemo(
+        () => meters.find((m) => String(m.id) === selectedMeterId) ?? null,
+        [meters, selectedMeterId]
+    );
 
     // For each meter, precompute its root ancestor id (the meter with no parent at the top of its chain)
     const rootAncestorMap = useMemo<Map<number, number>>(() => {
@@ -134,10 +139,11 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, currentRate, onUnaut
             })
             .then((d) => { if (d?.thd_alarm_threshold_pct) setThdThreshold(d.thd_alarm_threshold_pct); })
             .catch(() => {});
-    }, [token, onUnauthorized]);
+    }, [token, configVersion, onUnauthorized]);
 
-    // Load tree structure once on mount
+    // Load tree structure
     useEffect(() => {
+        let cancelled = false;
         const headers = { Authorization: `Bearer ${token}` };
 
         Promise.all([
@@ -151,16 +157,24 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, currentRate, onUnaut
             if (!treeRes.ok) throw new Error('Nie udało się załadować topologii');
             const treeData: TopologyMeter[] = await treeRes.json();
             const unassigned = await unassignedRes.json();
+            if (cancelled) return;
 
+            setLoadError(null);
             setMeters(treeData);
+            setSelectedMeterId((selected) => (treeData.some((m) => String(m.id) === selected) ? selected : null));
             setUnassignedCount(unassigned.unassigned_count ?? 0);
 
             const { nodes: rawNodes, edges: rawEdges } = buildGraph(treeData);
             const laidOut = layoutTree(rawNodes, rawEdges);
-            setNodes(laidOut);
+            // Keep what the diagram already knows about a meter, such as its measured size
+            setNodes((prev) => {
+                const known = new Map(prev.map((n) => [n.id, n]));
+                return laidOut.map((n) => ({ ...known.get(n.id), ...n }));
+            });
             setEdges(rawEdges);
-        }).catch((e) => setLoadError(e.message));
-    }, [token, onUnauthorized]);
+        }).catch((e) => { if (!cancelled) setLoadError(e.message); });
+        return () => { cancelled = true; };
+    }, [token, configVersion, onUnauthorized]);
 
     // Merge live data into node data, computing display_pct based on current mode
     useEffect(() => {
@@ -259,19 +273,24 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, currentRate, onUnaut
         );
     }, [highlightedIds, selectedMeterId, setNodes, setEdges]);
 
-    const fetchPowerHistory = useCallback(async (meterId: number) => {
-        setHistoryLoading(true);
-        setPowerHistory([]);
-        try {
+    // Load the chart of the selected meter. Selecting another one cancels the request, so
+    // that a late answer cannot show the chart of the previous meter.
+    const panelMeterId = panelMeter?.id;
+    useEffect(() => {
+        if (panelMeterId === undefined) return;
+        const ctrl = new AbortController();
+
+        const load = async () => {
             const now = new Date();
             const from = new Date(now.getTime() - 60 * 60 * 1000);
             const res = await fetch(
                 `${API_BASE}/reports/generate`,
                 {
                     method: 'POST',
+                    signal: ctrl.signal,
                     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
                     body: JSON.stringify({
-                        meter_ids: [meterId],
+                        meter_ids: [panelMeterId],
                         date_from: from.toISOString(),
                         date_to: now.toISOString(),
                         granularity: '15m',
@@ -282,32 +301,29 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, currentRate, onUnaut
             if (res.status === 401) { onUnauthorized(); return; }
             if (!res.ok) return;
             const data = await res.json();
+            if (ctrl.signal.aborted) return;
             setPowerHistory(
                 (data.data ?? []).map((d: { time: string; avg_power_kw: number }) => ({
                     t: new Date(d.time).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }),
                     kw: d.avg_power_kw,
                 }))
             );
-        } finally {
-            setHistoryLoading(false);
-        }
-    }, [token, currentRate, onUnauthorized]);
+        };
+
+        setHistoryLoading(true);
+        setPowerHistory([]);
+        load()
+            .catch(() => {}) // the panel then says that there is no data
+            .finally(() => { if (!ctrl.signal.aborted) setHistoryLoading(false); });
+        return () => ctrl.abort();
+    }, [panelMeterId, token, currentRate, onUnauthorized]);
 
     const onNodeClick: NodeMouseHandler = useCallback((_evt, node) => {
-        const newSelected = node.id === selectedMeterId ? null : node.id;
-        setSelectedMeterId(newSelected);
-        if (newSelected) {
-            const m = meters.find((x) => String(x.id) === newSelected) ?? null;
-            setPanelMeter(m);
-            if (m) fetchPowerHistory(m.id);
-        } else {
-            setPanelMeter(null);
-        }
-    }, [selectedMeterId, meters, fetchPowerHistory]);
+        setSelectedMeterId((selected) => (node.id === selected ? null : node.id));
+    }, []);
 
     const onPaneClick = useCallback(() => {
         setSelectedMeterId(null);
-        setPanelMeter(null);
     }, []);
 
     const liveForPanel: LiveEvent | undefined = panelMeter ? liveData.get(panelMeter.id) : undefined;
@@ -338,12 +354,7 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, currentRate, onUnaut
                     <div
                         className="absolute z-10 left-3 bg-rose-50 border border-rose-200 rounded-xl px-3 py-1.5 text-[11px] font-black uppercase tracking-widest text-rose-600 cursor-pointer hover:bg-rose-100 transition-colors"
                         style={{ top: unassignedCount > 0 ? 52 : 12 }}
-                        onClick={() => {
-                            const root = alarmedRoots[0];
-                            setSelectedMeterId(String(root.id));
-                            setPanelMeter(root);
-                            fetchPowerHistory(root.id);
-                        }}
+                        onClick={() => setSelectedMeterId(String(alarmedRoots[0].id))}
                     >
                         ⚡ EnergyGuard: zakłócenia — {alarmedRoots.map((m) => m.name).join(', ')}
                     </div>
@@ -367,7 +378,13 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, currentRate, onUnaut
                     </div>
                 )}
 
-                {!loadError && !hasTopology && meters.length > 0 && (
+                {!loadError && connectionLost && (
+                    <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 bg-rose-50 border border-rose-100 rounded-2xl px-5 py-3 text-[11px] font-black uppercase tracking-widest text-rose-600">
+                        Brak danych na żywo. Ponawiam połączenie…
+                    </div>
+                )}
+
+                {!loadError && !connectionLost && !hasTopology && meters.length > 0 && (
                     <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 bg-blue-50 border border-blue-100 rounded-2xl px-5 py-3 text-[11px] font-black uppercase tracking-widest text-blue-600">
                         Żaden licznik nie ma przypisanego rodzica. Skonfiguruj hierarchię w ustawieniach.
                     </div>
@@ -381,6 +398,7 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, currentRate, onUnaut
                     nodeTypes={nodeTypes}
                     onNodeClick={onNodeClick}
                     onPaneClick={onPaneClick}
+                    deleteKeyCode={null} // Backspace would take the selected meter off the diagram
                     fitView
                     fitViewOptions={{ padding: 0.2 }}
                     minZoom={0.2}
@@ -402,7 +420,7 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, currentRate, onUnaut
                             {panelMeter.location && <p className="text-[10px] font-black uppercase tracking-widest text-slate-300 mt-1">{panelMeter.location}</p>}
                         </div>
                         <button
-                            onClick={() => { setSelectedMeterId(null); setPanelMeter(null); }}
+                            onClick={() => setSelectedMeterId(null)}
                             className="w-7 h-7 rounded-full bg-slate-50 hover:bg-slate-100 flex items-center justify-center transition-all text-slate-400 text-xs"
                         >✕</button>
                     </div>

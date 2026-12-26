@@ -76,6 +76,8 @@ function App() {
     const [testResult, setTestResult] = useState<{status: string, message: string} | null>(null);
     const [editingMeterId, setEditingMeterId] = useState<number | null>(null);
 
+    // Tells the topology page that saved settings changed what it shows
+    const [configVersion, setConfigVersion] = useState(0);
     const [dashboardKey, setDashboardKey] = useState(0);
 
     const navigate = useNavigate();
@@ -249,6 +251,7 @@ function App() {
                 body: JSON.stringify({ thd_alarm_threshold_pct: threshold, energy_guard_correlation_window_sec: window })
             });
             if (!response.ok) throw new Error("Nie udało się zapisać");
+            setConfigVersion(v => v + 1);
             setEgSaveMsg("Zapisano.");
             setTimeout(() => setEgSaveMsg(null), 3000);
         } catch (err: any) {
@@ -303,6 +306,7 @@ function App() {
                 })
             });
             if (!response.ok) throw new Error("Nie udało się zapisać licznika");
+            setConfigVersion(v => v + 1);
             fetchInitialData();
             cancelEdit();
             alert(editingMeterId ? "Licznik zaktualizowany!" : "Licznik dodany pomyślnie!");
@@ -332,6 +336,7 @@ function App() {
         try {
             const res = await apiFetch(`${API_BASE}/meters/${id}`, { method: 'DELETE' });
             if (!res.ok && res.status !== 204) throw new Error("Nie udało się usunąć licznika");
+            setConfigVersion(v => v + 1);
             fetchInitialData();
         } catch (err: any) { alert(err.message); }
     };
@@ -487,7 +492,7 @@ function App() {
             {/* Content */}
             <main className="flex-1 overflow-hidden flex flex-col">
                 <Routes>
-                    <Route path="/topology" element={<TopologyPage token={token!} currentRate={currentRate} onUnauthorized={handleLogout} />} />
+                    <Route path="/topology" element={<TopologyPage token={token!} currentRate={currentRate} configVersion={configVersion} onUnauthorized={handleLogout} />} />
                     <Route path="/*" element={
                         <div className="flex-1 overflow-y-auto h-full">
                             <div className="max-w-[1800px] mx-auto px-8 py-8">

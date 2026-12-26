@@ -5,6 +5,10 @@ Implements the 3-step harmonic source detection protocol:
 1. Monitor THD_U on topology root meters (one per substation)
 2. Rank child meters by harmonic current I_h = I_RMS x THD_I / 100
 3. Correlate delta-I_h with delta-P to distinguish culprits from victims
+
+A culprit keeps that status until its root's alarm ends: a load that runs steadily shows
+no delta any more, but is still the source. A board that only carries the current of a
+culprit below it is not a culprit itself.
 """
 
 import asyncio
@@ -103,12 +107,29 @@ def _analyze_window(readings: list[dict]) -> tuple[Optional[float], float, float
     return current_ih, delta_ih, delta_p
 
 
+def _without_boards_above(culprits: set[int], parents: dict[int, Optional[int]]) -> set[int]:
+    """Drop every meter that has another culprit below it."""
+    boards = set()
+    for meter_id in culprits:
+        parent = parents.get(meter_id)
+        while parent is not None and parent not in boards:
+            boards.add(parent)
+            parent = parents.get(parent)
+    return culprits - boards
+
+
 async def _run_cycle(
     pool: Pool,
     thd_threshold: float,
     correlation_window_sec: int,
+    culprits: dict[int, set[int]] | None = None,
 ) -> dict[int, MeterHarmonicStatus]:
-    """Execute one EnergyGuard analysis cycle. Returns new statuses."""
+    """
+    Execute one EnergyGuard analysis cycle. Returns new statuses.
+    culprits (root id -> culprit ids) carries the culprits of active alarms between cycles.
+    """
+    if culprits is None:
+        culprits = {}
     repo = MeterRepository(pool)
     now = datetime.now(timezone.utc)
     new_statuses: dict[int, MeterHarmonicStatus] = {}
@@ -139,6 +160,7 @@ async def _run_cycle(
         )
 
         if not is_alarmed:
+            culprits.pop(root.id, None)
             continue
 
         descendant_ids = await repo.get_descendant_meter_ids(root.id)
@@ -147,18 +169,27 @@ async def _run_cycle(
 
         window_data = await repo.get_harmonic_window(descendant_ids, correlation_window_sec)
 
-        for meter_id, readings in window_data.items():
-            current_ih, delta_ih, delta_p = _analyze_window(readings)
+        analysis = {
+            meter_id: _analyze_window(readings) for meter_id, readings in window_data.items()
+        }
+        found = culprits.get(root.id, set()) & set(descendant_ids)
+        found |= {
+            meter_id for meter_id, (current_ih, delta_ih, delta_p) in analysis.items()
+            if current_ih is not None and delta_ih > 0 and delta_p > CULPRIT_DELTA_P_KW
+        }
+        parents = {node.id: node.parent_meter_id for node in await repo.get_meter_tree()}
+        culprits[root.id] = _without_boards_above(found, parents)
+
+        for meter_id, (current_ih, _, _) in analysis.items():
             if current_ih is None:
                 continue
-            is_culprit = delta_ih > 0 and delta_p > CULPRIT_DELTA_P_KW
 
             new_statuses[meter_id] = MeterHarmonicStatus(
                 meter_id=meter_id,
                 thd_voltage_avg=0.0,
                 harmonic_current_a=round(current_ih, 2),
                 is_root_alarmed=False,
-                is_culprit=is_culprit,
+                is_culprit=meter_id in culprits[root.id],
                 last_updated=now,
             )
 
@@ -170,6 +201,7 @@ async def energy_guard_loop(pool: Pool) -> None:
     logger.info("energy_guard_starting", interval_seconds=LOOP_INTERVAL_SECONDS)
     settings_repo = SettingsRepository(pool)
     state = EnergyGuardState.get()
+    culprits: dict[int, set[int]] = {}
 
     while True:
         try:
@@ -177,7 +209,9 @@ async def energy_guard_loop(pool: Pool) -> None:
             thd_threshold = eg_settings['thd_alarm_threshold_pct']
             correlation_window_sec = eg_settings['energy_guard_correlation_window_sec']
 
-            new_statuses = await _run_cycle(pool, thd_threshold, correlation_window_sec)
+            new_statuses = await _run_cycle(
+                pool, thd_threshold, correlation_window_sec, culprits
+            )
             state.update_all(new_statuses)
 
             alarmed_roots = sum(1 for s in new_statuses.values() if s.is_root_alarmed)
