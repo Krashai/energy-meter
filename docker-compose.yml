@@ -7,9 +7,6 @@ services:
       POSTGRES_USER: ${DATABASE_USER:-energy}
       POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?ustaw DATABASE_PASSWORD w .env (opis w README)}
       POSTGRES_DB: ${DATABASE_NAME:-energy_monitor}
-      # Optimization for RPI / Limited Resources
-      POSTGRES_SHARED_BUFFERS: 128MB
-      POSTGRES_WORK_MEM: 8MB
     ports:
       - "127.0.0.1:5432:5432"  # only this machine
     volumes:
