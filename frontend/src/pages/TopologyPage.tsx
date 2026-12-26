@@ -34,6 +34,7 @@ interface PowerHistoryPoint {
 interface TopologyPageProps {
     token: string;
     currentRate: number;
+    configVersion: number; // changes when meters or EnergyGuard settings are saved
     onUnauthorized: () => void;
 }
 
@@ -94,20 +95,24 @@ function getAncestorIds(meterId: string, edges: Edge[]): Set<string> {
     return result;
 }
 
-const TopologyPage: React.FC<TopologyPageProps> = ({ token, currentRate, onUnauthorized }) => {
+const TopologyPage: React.FC<TopologyPageProps> = ({ token, currentRate, configVersion, onUnauthorized }) => {
     const [meters, setMeters] = useState<TopologyMeter[]>([]);
     const [unassignedCount, setUnassignedCount] = useState(0);
     const [loadError, setLoadError] = useState<string | null>(null);
     const [nodes, setNodes, onNodesChange] = useNodesState<MeterNodeData>([]);
     const [edges, setEdges, onEdgesChange] = useEdgesState([]);
     const [selectedMeterId, setSelectedMeterId] = useState<string | null>(null);
-    const [panelMeter, setPanelMeter] = useState<TopologyMeter | null>(null);
     const [powerHistory, setPowerHistory] = useState<PowerHistoryPoint[]>([]);
     const [historyLoading, setHistoryLoading] = useState(false);
     const [relativeToParent, setRelativeToParent] = useState(false);
     const [thdThreshold, setThdThreshold] = useState<number>(8.0);
 
     const { liveData, connectionLost } = useTopologyLive(token, onUnauthorized);
+
+    const panelMeter = useMemo(
+        () => meters.find((m) => String(m.id) === selectedMeterId) ?? null,
+        [meters, selectedMeterId]
+    );
 
     // For each meter, precompute its root ancestor id (the meter with no parent at the top of its chain)
     const rootAncestorMap = useMemo<Map<number, number>>(() => {
@@ -134,10 +139,11 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, currentRate, onUnaut
             })
             .then((d) => { if (d?.thd_alarm_threshold_pct) setThdThreshold(d.thd_alarm_threshold_pct); })
             .catch(() => {});
-    }, [token, onUnauthorized]);
+    }, [token, configVersion, onUnauthorized]);
 
-    // Load tree structure once on mount
+    // Load tree structure
     useEffect(() => {
+        let cancelled = false;
         const headers = { Authorization: `Bearer ${token}` };
 
         Promise.all([
@@ -151,16 +157,24 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, currentRate, onUnaut
             if (!treeRes.ok) throw new Error('Nie udało się załadować topologii');
             const treeData: TopologyMeter[] = await treeRes.json();
             const unassigned = await unassignedRes.json();
+            if (cancelled) return;
 
+            setLoadError(null);
             setMeters(treeData);
+            setSelectedMeterId((selected) => (treeData.some((m) => String(m.id) === selected) ? selected : null));
             setUnassignedCount(unassigned.unassigned_count ?? 0);
 
             const { nodes: rawNodes, edges: rawEdges } = buildGraph(treeData);
             const laidOut = layoutTree(rawNodes, rawEdges);
-            setNodes(laidOut);
+            // Keep what the diagram already knows about a meter, such as its measured size
+            setNodes((prev) => {
+                const known = new Map(prev.map((n) => [n.id, n]));
+                return laidOut.map((n) => ({ ...known.get(n.id), ...n }));
+            });
             setEdges(rawEdges);
-        }).catch((e) => setLoadError(e.message));
-    }, [token, onUnauthorized]);
+        }).catch((e) => { if (!cancelled) setLoadError(e.message); });
+        return () => { cancelled = true; };
+    }, [token, configVersion, onUnauthorized]);
 
     // Merge live data into node data, computing display_pct based on current mode
     useEffect(() => {
@@ -305,18 +319,11 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, currentRate, onUnaut
     }, [panelMeterId, token, currentRate, onUnauthorized]);
 
     const onNodeClick: NodeMouseHandler = useCallback((_evt, node) => {
-        const newSelected = node.id === selectedMeterId ? null : node.id;
-        setSelectedMeterId(newSelected);
-        if (newSelected) {
-            setPanelMeter(meters.find((x) => String(x.id) === newSelected) ?? null);
-        } else {
-            setPanelMeter(null);
-        }
-    }, [selectedMeterId, meters]);
+        setSelectedMeterId((selected) => (node.id === selected ? null : node.id));
+    }, []);
 
     const onPaneClick = useCallback(() => {
         setSelectedMeterId(null);
-        setPanelMeter(null);
     }, []);
 
     const liveForPanel: LiveEvent | undefined = panelMeter ? liveData.get(panelMeter.id) : undefined;
@@ -347,11 +354,7 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, currentRate, onUnaut
                     <div
                         className="absolute z-10 left-3 bg-rose-50 border border-rose-200 rounded-xl px-3 py-1.5 text-[11px] font-black uppercase tracking-widest text-rose-600 cursor-pointer hover:bg-rose-100 transition-colors"
                         style={{ top: unassignedCount > 0 ? 52 : 12 }}
-                        onClick={() => {
-                            const root = alarmedRoots[0];
-                            setSelectedMeterId(String(root.id));
-                            setPanelMeter(root);
-                        }}
+                        onClick={() => setSelectedMeterId(String(alarmedRoots[0].id))}
                     >
                         ⚡ EnergyGuard: zakłócenia — {alarmedRoots.map((m) => m.name).join(', ')}
                     </div>
@@ -416,7 +419,7 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, currentRate, onUnaut
                             {panelMeter.location && <p className="text-[10px] font-black uppercase tracking-widest text-slate-300 mt-1">{panelMeter.location}</p>}
                         </div>
                         <button
-                            onClick={() => { setSelectedMeterId(null); setPanelMeter(null); }}
+                            onClick={() => setSelectedMeterId(null)}
                             className="w-7 h-7 rounded-full bg-slate-50 hover:bg-slate-100 flex items-center justify-center transition-all text-slate-400 text-xs"
                         >✕</button>
                     </div>
