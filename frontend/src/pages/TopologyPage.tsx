@@ -224,10 +224,13 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, onUnauthorized }) =>
     // Highlight branch on selection
     const highlightedIds = useMemo<Set<string>>(() => {
         if (!selectedMeterId) return EMPTY_SET;
-        const subtree = getSubtreeIds(selectedMeterId, edges);
-        const ancestors = getAncestorIds(selectedMeterId, edges);
+        // From the meters, not from the edge state: highlighting restyles that state,
+        // which would start this calculation again, endlessly.
+        const { edges: links } = buildGraph(meters);
+        const subtree = getSubtreeIds(selectedMeterId, links);
+        const ancestors = getAncestorIds(selectedMeterId, links);
         return new Set([...subtree, ...ancestors]);
-    }, [selectedMeterId, edges]);
+    }, [selectedMeterId, meters]);
 
     useEffect(() => {
         setNodes((prev) =>
