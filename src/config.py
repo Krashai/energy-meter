@@ -8,6 +8,7 @@ import logging
 import warnings
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import quote
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -31,7 +32,7 @@ class DatabaseSettings(BaseSettings):
     @property
     def dsn(self) -> str:
         """Generate PostgreSQL DSN connection string."""
-        return f"postgresql://{self.user}:{self.password}@{self.host}:{self.port}/{self.name}"
+        return f"postgresql://{quote(self.user, safe='')}:{quote(self.password, safe='')}@{self.host}:{self.port}/{self.name}"
 
 
 class ModbusSettings(BaseSettings):
