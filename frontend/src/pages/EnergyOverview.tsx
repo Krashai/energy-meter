@@ -31,7 +31,7 @@ function colSpan(count: number) {
 }
 
 const EnergyOverview: React.FC<EnergyOverviewProps> = ({ token, meters, thdThreshold, onUnauthorized }) => {
-    const liveData = useTopologyLive(token, onUnauthorized);
+    const { liveData, connectionLost } = useTopologyLive(token, onUnauthorized);
 
     const rootMeters = useMemo(() => meters.filter(m => !m.parent_meter_id), [meters]);
 
@@ -86,7 +86,7 @@ const EnergyOverview: React.FC<EnergyOverviewProps> = ({ token, meters, thdThres
                     )}
                     <div className="flex items-center gap-1.5 px-3 py-1 rounded-full border border-slate-100 bg-slate-50">
                         <span className={`w-1.5 h-1.5 rounded-full ${liveData.size > 0 ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'}`} />
-                        <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">{liveData.size > 0 ? 'Live' : 'Oczekiwanie'}</span>
+                        <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">{connectionLost ? 'Brak połączenia' : liveData.size > 0 ? 'Live' : 'Oczekiwanie'}</span>
                     </div>
                 </div>
             </div>
@@ -102,7 +102,7 @@ const EnergyOverview: React.FC<EnergyOverviewProps> = ({ token, meters, thdThres
                             <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-2">Sumaryczny Pobór</p>
                             <div className="flex items-end gap-2 leading-none">
                                 <span className="text-6xl font-black font-mono tracking-tighter tabular-nums text-slate-900">
-                                    {totalPower.toFixed(1)}
+                                    {liveData.size > 0 ? totalPower.toFixed(1) : '–'}
                                 </span>
                                 <span className="text-[10px] font-bold uppercase text-slate-300 mb-2">kW</span>
                             </div>

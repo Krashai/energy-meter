@@ -107,7 +107,7 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, currentRate, onUnaut
     const [relativeToParent, setRelativeToParent] = useState(false);
     const [thdThreshold, setThdThreshold] = useState<number>(8.0);
 
-    const liveData = useTopologyLive(token, onUnauthorized);
+    const { liveData, connectionLost } = useTopologyLive(token, onUnauthorized);
 
     // For each meter, precompute its root ancestor id (the meter with no parent at the top of its chain)
     const rootAncestorMap = useMemo<Map<number, number>>(() => {
@@ -367,7 +367,13 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, currentRate, onUnaut
                     </div>
                 )}
 
-                {!loadError && !hasTopology && meters.length > 0 && (
+                {!loadError && connectionLost && (
+                    <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 bg-rose-50 border border-rose-100 rounded-2xl px-5 py-3 text-[11px] font-black uppercase tracking-widest text-rose-600">
+                        Brak danych na żywo. Ponawiam połączenie…
+                    </div>
+                )}
+
+                {!loadError && !connectionLost && !hasTopology && meters.length > 0 && (
                     <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 bg-blue-50 border border-blue-100 rounded-2xl px-5 py-3 text-[11px] font-black uppercase tracking-widest text-blue-600">
                         Żaden licznik nie ma przypisanego rodzica. Skonfiguruj hierarchię w ustawieniach.
                     </div>
