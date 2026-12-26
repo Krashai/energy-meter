@@ -5,13 +5,13 @@ services:
     container_name: energy_timescaledb
     environment:
       POSTGRES_USER: ${DATABASE_USER:-energy}
-      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-energy_secret}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?ustaw DATABASE_PASSWORD w .env (opis w README)}
       POSTGRES_DB: ${DATABASE_NAME:-energy_monitor}
       # Optimization for RPI / Limited Resources
       POSTGRES_SHARED_BUFFERS: 128MB
       POSTGRES_WORK_MEM: 8MB
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"  # only this machine
     volumes:
       - timescale_data:/var/lib/postgresql/data
       - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
@@ -40,7 +40,7 @@ services:
       DATABASE_HOST: timescaledb
       DATABASE_PORT: 5432
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"  # others reach the API through the frontend
     volumes:
       - ./src:/app/src
     restart: unless-stopped
@@ -69,12 +69,12 @@ services:
     image: grafana/grafana:latest
     container_name: energy_grafana
     ports:
-      - "3000:3000"
+      - "${GRAFANA_BIND:-127.0.0.1}:3000:3000"
     env_file:
       - .env
     environment:
       GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?ustaw GRAFANA_PASSWORD w .env (opis w README)}
       GRAFANA_DATASOURCE_PASSWORD: ${GRAFANA_DB_PASSWORD:?ustaw GRAFANA_DB_PASSWORD w .env (opis w README)}
       GF_INSTALL_PLUGINS: grafana-clock-panel
       GF_PANELS_DISABLE_SANITIZE_HTML: "true"

@@ -83,7 +83,7 @@ docker compose up -d --build
 | Grafana | http://localhost:3000 |
 
 Domyślne dane logowania do EnergyGuard: `admin` / `admin123`  
-Domyślne dane logowania do Grafany: `admin` / `admin`
+Dane logowania do Grafany: `admin` i hasło z `GRAFANA_PASSWORD`. Grafana jest domyślnie dostępna tylko lokalnie (patrz `GRAFANA_BIND`).
 
 ---
 
@@ -98,8 +98,16 @@ DATABASE_HOST=localhost        # Adres hosta bazy danych (w Dockerze: timescaled
 DATABASE_PORT=5432             # Port PostgreSQL
 DATABASE_NAME=energy_monitor   # Nazwa bazy danych
 DATABASE_USER=energy           # Użytkownik bazy danych
-DATABASE_PASSWORD=             # Hasło do bazy — ustaw silne hasło!
+DATABASE_PASSWORD=             # Hasło do bazy — wymagane, ustaw silne hasło!
 ```
+
+`DATABASE_PASSWORD` ustawia hasło tylko przy zakładaniu bazy. W działającej instalacji wpisz hasło, które baza ma teraz (jeśli nie było go w `.env`, jest to `energy_secret`). Żeby je zmienić, najpierw wykonaj poniższe polecenie, potem wpisz nowe hasło do `.env` i uruchom `docker compose up -d`:
+
+```bash
+docker exec -it energy_timescaledb psql -U energy -d energy_monitor -c "\password energy"
+```
+
+Baza i API są dostępne tylko na maszynie, na której działają. Interfejs (port 5173) jest dostępny w sieci.
 
 ### Logowanie
 
@@ -146,9 +154,12 @@ TELEGRAM_CHAT_ID=     # ID czatu do wysyłania alertów
 ### Grafana
 
 ```env
-GRAFANA_PASSWORD=admin  # Hasło administratora Grafany — zmień przed wdrożeniem!
+GRAFANA_PASSWORD=       # Hasło administratora Grafany (użytkownik admin) — wymagane
+GRAFANA_BIND=127.0.0.1  # Gdzie słucha Grafana; 0.0.0.0 udostępnia ją w sieci
 GRAFANA_DB_PASSWORD=    # Hasło konta, którym Grafana czyta bazę — wymyśl własne
 ```
+
+`GRAFANA_PASSWORD` działa tylko przy pierwszym uruchomieniu Grafany. Później hasło zmienia się w jej interfejsie albo poleceniem `docker exec energy_grafana grafana cli admin reset-admin-password nowe_haslo`.
 
 Grafana łączy się z bazą kontem `grafana_reader`. Aplikacja zakłada je sama przy starcie. Konto może tylko czytać dane i nie widzi tabeli użytkowników.
 
