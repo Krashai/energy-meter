@@ -298,7 +298,7 @@ function App() {
                     contracted_power_kw: parseFloat(newMeterLimit),
                     modbus_unit_id: parseInt(newMeterUnitId) || 1,
                     modbus_port: parseInt(newMeterPort) || 502,
-                    is_active: true,
+                    ...(editingMeterId ? {} : { is_active: true }), // editing must not switch a meter back on
                     parent_meter_id: newMeterParentId !== '' ? newMeterParentId : null,
                 })
             });
