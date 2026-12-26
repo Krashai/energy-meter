@@ -355,7 +355,7 @@ Backend działa w modelu w pełni asynchronicznym (asyncio):
 | `meters_config` | Konfiguracja urządzeń (IP, port, Modbus Unit ID) |
 | `meter_groups` | Logiczne grupy liczników |
 | `system_events` | Dziennik zdarzeń systemowych |
-| `app_settings` | Globalne ustawienia (cena energii, progi alarmowe) |
+| `app_settings` | Globalne ustawienia (cena energii, progi alarmowe, przyłącze zakładu) |
 | `schema_migrations` | Tracking zastosowanych migracji schematu |
 
 ---

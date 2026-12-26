@@ -459,6 +459,8 @@ async def update_settings(
     # Checked here because FastAPI cannot serialise inf in its own validation error
     if settings.energy_price_kwh is not None and math.isinf(settings.energy_price_kwh):
         raise HTTPException(status_code=422, detail="energy_price_kwh must be a finite number")
+    if settings.site_contracted_power_kw is not None and math.isinf(settings.site_contracted_power_kw):
+        raise HTTPException(status_code=422, detail="site_contracted_power_kw must be a finite number")
     if settings.energy_price_kwh is not None:
         await repo.update_price(settings.energy_price_kwh)
     if settings.thd_alarm_threshold_pct is not None or settings.energy_guard_correlation_window_sec is not None:
@@ -466,6 +468,9 @@ async def update_settings(
             thd_threshold=settings.thd_alarm_threshold_pct,
             correlation_window_sec=settings.energy_guard_correlation_window_sec,
         )
+    site = settings.model_dump(exclude_unset=True, include={"site_contracted_power_kw", "site_meter_ids"})
+    if site:
+        await repo.update_site_connection(site)
     return Response(status_code=204)
 
 

@@ -53,6 +53,8 @@ function App() {
     const [thdThreshold, setThdThreshold] = useState<string>('8.0');
     const [corrWindowSec, setCorrWindowSec] = useState<string>('120');
     const [egSaveMsg, setEgSaveMsg] = useState<string | null>(null);
+    const [sitePower, setSitePower] = useState<string>('');
+    const [siteMeters, setSiteMeters] = useState<Set<number>>(new Set());
 
     // Settings Modal
     const [showSettings, setShowSettings] = useState(false);
@@ -170,6 +172,8 @@ function App() {
                     setNewRate(data.energy_price_kwh.toString());
                     setThdThreshold((data.thd_alarm_threshold_pct ?? 8.0).toString());
                     setCorrWindowSec((data.energy_guard_correlation_window_sec ?? 120).toString());
+                    setSitePower(data.site_contracted_power_kw?.toString() ?? '');
+                    setSiteMeters(new Set(data.site_meter_ids ?? []));
                 }
             })
             .catch(err => console.error("Błąd podczas pobierania ustawień", err));
@@ -236,6 +240,30 @@ function App() {
         } catch (err: any) {
             alert(err.message);
         }
+    };
+
+    const saveSiteConnection = async () => {
+        try {
+            const power = sitePower.trim() === '' ? null : Number(sitePower);
+            if (power !== null && !(power > 0)) throw new Error("Nieprawidłowa moc umowna przyłącza");
+
+            const response = await apiFetch(`${API_BASE}/settings`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ site_contracted_power_kw: power, site_meter_ids: [...siteMeters] })
+            });
+
+            if (!response.ok) throw new Error("Nie udało się zapisać przyłącza");
+            alert("Przyłącze zapisane!");
+        } catch (err: any) {
+            alert(err.message);
+        }
+    };
+
+    const toggleSiteMeter = (id: number) => {
+        const next = new Set(siteMeters);
+        if (!next.delete(id)) next.add(id);
+        setSiteMeters(next);
     };
 
     const saveEnergyGuardSettings = async () => {
@@ -546,6 +574,27 @@ function App() {
                                         <input type="number" step="0.01" className={inputCls} value={newRate} onChange={e => setNewRate(e.target.value)} />
                                     </div>
                                     <button className={btnPrimary} onClick={saveGeneralSettings}>Zapisz Stawkę</button>
+
+                                    <div className="border-t border-slate-100 pt-6 space-y-4">
+                                        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Przyłącze zakładu</p>
+                                        <div>
+                                            <label className={labelCls} htmlFor="site-power">Moc umowna przyłącza (kW)</label>
+                                            <input id="site-power" type="number" min="0" className={inputCls} placeholder="z umowy z dystrybutorem" value={sitePower} onChange={e => setSitePower(e.target.value)} />
+                                        </div>
+                                        <div>
+                                            <label className={labelCls}>Liczniki, które razem mierzą cały zakład</label>
+                                            <div className="bg-slate-50 rounded-xl border border-slate-200 p-3 max-h-40 overflow-y-auto space-y-2">
+                                                {meters.map(m => (
+                                                    <label key={m.id} className="flex items-center gap-3 cursor-pointer">
+                                                        <input type="checkbox" checked={siteMeters.has(m.id)} onChange={() => toggleSiteMeter(m.id)} className="rounded" />
+                                                        <span className="text-[11px] font-black text-slate-700 uppercase tracking-widest">{m.name}{m.location ? ` (${m.location})` : ''}</span>
+                                                    </label>
+                                                ))}
+                                            </div>
+                                            <p className="text-xs text-slate-500 mt-2">Bez wyboru liczą się wszystkie liczniki, które nie mają licznika nadrzędnego.</p>
+                                        </div>
+                                        <button className={btnPrimary} onClick={saveSiteConnection}>Zapisz przyłącze</button>
+                                    </div>
                                 </div>
                             )}
 

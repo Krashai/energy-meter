@@ -32,6 +32,8 @@ export function createDemoApi(clock: () => number = Date.now) {
         currency: 'PLN',
         thd_alarm_threshold_pct: 8.0,
         energy_guard_correlation_window_sec: 120,
+        site_contracted_power_kw: 700 as number | null,
+        site_meter_ids: [] as number[],
     };
 
     const listMeters = () => {

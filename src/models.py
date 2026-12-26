@@ -312,6 +312,10 @@ class AppSettings(BaseModel):
     currency: str = Field(default="PLN")
     thd_alarm_threshold_pct: float = Field(default=8.0, description="EnergyGuard THD_U alarm threshold")
     energy_guard_correlation_window_sec: int = Field(default=120, description="EnergyGuard correlation window")
+    site_contracted_power_kw: float | None = Field(
+        default=None, description="Contracted power of the whole site; None = not entered")
+    site_meter_ids: list[int] = Field(
+        default_factory=list, description="Meters that together measure the site; empty = active root meters")
 
 
 class AppSettingsUpdate(BaseModel):
@@ -319,6 +323,10 @@ class AppSettingsUpdate(BaseModel):
     energy_price_kwh: float | None = Field(None, gt=0, description="New price per kWh")
     thd_alarm_threshold_pct: float | None = Field(None, gt=0, le=100, description="THD_U alarm threshold")
     energy_guard_correlation_window_sec: int | None = Field(None, ge=10, le=3600, description="Correlation window seconds")
+    site_contracted_power_kw: float | None = Field(
+        None, gt=0, description="Contracted power of the whole site; an explicit null forgets it")
+    site_meter_ids: list[int] | None = Field(
+        None, max_length=500, description="Meters that together measure the site; empty = active root meters")
 
 
 class MeterGroupCreate(BaseModel):
