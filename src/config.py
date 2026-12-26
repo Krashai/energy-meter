@@ -5,7 +5,7 @@ Uses pydantic-settings for type-safe configuration with environment variable sup
 """
 
 import logging
-import warnings
+import secrets
 from functools import lru_cache
 from typing import Literal
 from urllib.parse import quote
@@ -13,7 +13,8 @@ from urllib.parse import quote
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-_DEFAULT_JWT_SECRET = "09d25e094faa6ca2556c818166b7a9563b93f7099f6f0f4caa6cf63b88e8d3e7"
+# Was the default until 1.1.0, so it is publicly known and never accepted
+_PUBLIC_JWT_SECRET = "09d25e094faa6ca2556c818166b7a9563b93f7099f6f0f4caa6cf63b88e8d3e7"
 
 
 class DatabaseSettings(BaseSettings):
@@ -148,8 +149,8 @@ class AuthSettings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="AUTH_")
     
     secret_key: str = Field(
-        default=_DEFAULT_JWT_SECRET,
-        description="Secret key for JWT signing — set AUTH_SECRET_KEY in .env for production"
+        default="",
+        description="Secret key for JWT signing. Without it a random one is used until the next restart"
     )
     algorithm: str = Field(default="HS256", description="JWT algorithm")
     access_token_expire_minutes: int = Field(default=60 * 24 * 7, description="Token TTL (default 1 week)")
@@ -192,14 +193,12 @@ class Settings(BaseSettings):
 def get_settings() -> Settings:
     """Get cached settings instance."""
     s = Settings()
-    if s.auth.secret_key == _DEFAULT_JWT_SECRET:
-        warnings.warn(
-            "AUTH_SECRET_KEY is not set — using the publicly-known default JWT secret. "
-            "Set AUTH_SECRET_KEY in your .env file before exposing this service to a network.",
-            stacklevel=2,
-        )
+    if s.auth.secret_key in ("", _PUBLIC_JWT_SECRET):
+        # Monitoring must keep running, so do not refuse to start
+        s.auth.secret_key = secrets.token_urlsafe(48)
         logging.getLogger(__name__).warning(
-            "jwt_default_secret_in_use — set AUTH_SECRET_KEY in .env for production"
+            "AUTH_SECRET_KEY is not set: using a random key, users must log in again after "
+            "every restart. Set AUTH_SECRET_KEY in .env."
         )
     return s
 

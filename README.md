@@ -101,6 +101,14 @@ DATABASE_USER=energy           # Użytkownik bazy danych
 DATABASE_PASSWORD=             # Hasło do bazy — ustaw silne hasło!
 ```
 
+### Logowanie
+
+```env
+AUTH_SECRET_KEY=   # Klucz podpisujący sesje. Wygeneruj własny: openssl rand -hex 32
+```
+
+Bez tego klucza aplikacja działa, ale losuje go przy każdym starcie, więc po restarcie wszyscy muszą zalogować się ponownie.
+
 ### Parametry pętli zbierania danych
 
 ```env
