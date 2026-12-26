@@ -30,7 +30,7 @@ from src.models import (
     MeterTestRequest, Token, User, SystemEvent, TopologyNode, TopologyLiveEvent
 )
 from src.modbus.client import ModbusClient
-from src.auth import verify_password, create_access_token
+from src.auth import create_access_token, password_fingerprint, verify_password
 from src.web.deps import get_user_repo, get_current_user, get_admin_user
 
 logger = get_logger(__name__)
@@ -125,7 +125,11 @@ async def login_for_access_token(
     await user_repo.update_last_login(user.id)
 
     access_token = create_access_token(
-        data={"sub": user.username, "role": user.role}
+        data={
+            "sub": user.username,
+            "role": user.role,
+            "pwd": password_fingerprint(user.hashed_password),
+        }
     )
     
     return Token(access_token=access_token, token_type="bearer")

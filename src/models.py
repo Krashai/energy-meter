@@ -442,6 +442,7 @@ class TokenData(BaseModel):
     """Payload data embedded in the JWT token."""
     username: str | None = None
     role: UserRole | None = None
+    password_fingerprint: str | None = None
 
 
 # --- Topology Models ---

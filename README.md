@@ -269,7 +269,7 @@ System używa lokalnego uwierzytelniania JWT, zoptymalizowanego pod pracę offli
 docker exec -it energy_monitor_app python scripts/change_password.py admin nowe_haslo
 ```
 
-Po zmianie hasła wyloguj się i zaloguj ponownie w przeglądarce.
+Zmiana hasła unieważnia wszystkie dotychczasowe sesje tego użytkownika, więc trzeba zalogować się ponownie.
 
 ---
 
