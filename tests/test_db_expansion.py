@@ -72,6 +72,11 @@ async def test_save_full_power_reading_to_db(test_db_pool: Pool) -> None:
             "Integration Test Meter",
             200.0,
         )
+        # The explicit id bypasses the sequence; move it so later inserts don't collide
+        await conn.execute(
+            "SELECT setval(pg_get_serial_sequence('meters_config', 'id'), "
+            "GREATEST(1, (SELECT last_value FROM meters_config_id_seq)))"
+        )
 
     # Execute save
     await repo.save_power_reading(reading)

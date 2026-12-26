@@ -8,6 +8,7 @@ import uuid
 from typing import AsyncGenerator, Callable
 
 import asyncpg
+import pytest
 import pytest_asyncio
 from asyncpg import Pool
 from fastapi import FastAPI
@@ -132,3 +133,14 @@ async def api_client(test_db_pool: Pool) -> AsyncGenerator[AsyncClient, None]:
     
     # Clear the dependency override after the test
     fastapi_app.dependency_overrides.clear()
+
+
+@pytest_asyncio.fixture
+async def admin_client(api_client: AsyncClient) -> AsyncClient:
+    """`api_client` logged in as the default administrator from db/init.sql."""
+    response = await api_client.post(
+        "/auth/login", data={"username": "admin", "password": "admin123"}
+    )
+    assert response.status_code == 200, response.text
+    api_client.headers["Authorization"] = f"Bearer {response.json()['access_token']}"
+    return api_client

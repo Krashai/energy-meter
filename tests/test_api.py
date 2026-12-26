@@ -14,17 +14,29 @@ from src.models import MeterConfig
 pytestmark = pytest.mark.asyncio
 
 
-async def test_get_meters_empty(api_client: AsyncClient):
+async def test_get_meters_empty(admin_client: AsyncClient):
     """
     Test GET /meters when the database is empty.
     It should return an empty list and a 200 OK status.
     """
-    response = await api_client.get("/meters")
+    response = await admin_client.get("/meters")
     assert response.status_code == 200
     assert response.json() == []
 
 
-async def test_create_and_get_meter(api_client: AsyncClient):
+@pytest.mark.parametrize("method, path", [
+    ("GET", "/meters"), ("POST", "/meters"), ("PUT", "/meters/1"), ("DELETE", "/meters/1"),
+    ("POST", "/meters/test"), ("GET", "/groups"), ("POST", "/groups"), ("GET", "/settings"),
+    ("PUT", "/settings"), ("GET", "/events"), ("POST", "/reports/generate"),
+    ("POST", "/reports/export"), ("GET", "/topology/tree"), ("GET", "/topology/live"),
+])
+async def test_endpoints_require_login(api_client: AsyncClient, method: str, path: str):
+    """Every data endpoint must reject a request without a token."""
+    response = await api_client.request(method, path)
+    assert response.status_code == 401
+
+
+async def test_create_and_get_meter(admin_client: AsyncClient):
     """
     Test creating a new meter via POST /meters and then retrieving it.
     """
@@ -40,7 +52,7 @@ async def test_create_and_get_meter(api_client: AsyncClient):
     }
     
     # 1. Create the meter
-    response = await api_client.post("/meters", json=new_meter_data)
+    response = await admin_client.post("/meters", json=new_meter_data)
     
     # Check the response
     assert response.status_code == 201, response.text
@@ -56,7 +68,7 @@ async def test_create_and_get_meter(api_client: AsyncClient):
     meter_id = created_meter["id"]
     
     # 2. Get all meters and verify the new one is there
-    response = await api_client.get("/meters")
+    response = await admin_client.get("/meters")
     assert response.status_code == 200
     meters_list = response.json()
     
@@ -64,8 +76,11 @@ async def test_create_and_get_meter(api_client: AsyncClient):
     assert meters_list[0]["id"] == meter_id
     assert meters_list[0]["name"] == new_meter_data["name"]
 
+    # Leave the shared session database empty for the next tests
+    assert (await admin_client.delete(f"/meters/{meter_id}")).status_code == 204
 
-async def test_create_meter_validation_error(api_client: AsyncClient):
+
+async def test_create_meter_validation_error(admin_client: AsyncClient):
     """
     Test that POST /meters returns a 422 Unprocessable Entity error
     if the request payload is invalid.
@@ -76,11 +91,11 @@ async def test_create_meter_validation_error(api_client: AsyncClient):
         "contracted_power_kw": 100.0,
     }
     
-    response = await api_client.post("/meters", json=invalid_meter_data)
+    response = await admin_client.post("/meters", json=invalid_meter_data)
     assert response.status_code == 422
 
 
-async def test_delete_meter(api_client: AsyncClient):
+async def test_delete_meter(admin_client: AsyncClient):
     """
     Test deleting a meter. It should first create a meter, then delete it,
     and finally verify that it's gone.
@@ -91,16 +106,16 @@ async def test_delete_meter(api_client: AsyncClient):
         "name": "Meter to be Deleted",
         "contracted_power_kw": 50.0,
     }
-    post_response = await api_client.post("/meters", json=meter_to_delete)
+    post_response = await admin_client.post("/meters", json=meter_to_delete)
     assert post_response.status_code == 201
     meter_id = post_response.json()["id"]
     
     # 2. Delete the meter
-    delete_response = await api_client.delete(f"/meters/{meter_id}")
+    delete_response = await admin_client.delete(f"/meters/{meter_id}")
     assert delete_response.status_code == 204
     
     # 3. Verify it's gone
-    get_response = await api_client.get("/meters")
+    get_response = await admin_client.get("/meters")
     assert get_response.status_code == 200
     # The list should now be empty (assuming tests run in order on an empty DB)
     # A more robust check is to ensure the ID is not in the list
@@ -108,13 +123,13 @@ async def test_delete_meter(api_client: AsyncClient):
     assert meter_id not in existing_ids
 
 
-async def test_delete_meter_not_found(api_client: AsyncClient):
+async def test_delete_meter_not_found(admin_client: AsyncClient):
     """
     Test that DELETE /meters/{meter_id} returns a 404 Not Found error
     if the meter ID does not exist.
     """
     non_existent_id = 99999
-    response = await api_client.delete(f"/meters/{non_existent_id}")
+    response = await admin_client.delete(f"/meters/{non_existent_id}")
     assert response.status_code == 404
 
 
