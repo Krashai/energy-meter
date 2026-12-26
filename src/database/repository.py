@@ -27,6 +27,11 @@ from src.models import (
 logger = get_logger(__name__)
 
 
+# A meter silent for longer is not live: its last reading must not pass for the current one.
+# The bound also keeps the database from searching 30 days of readings for a silent meter.
+LIVE_READING_MAX_AGE = timedelta(minutes=2)
+
+
 class MeterRepository:
     """Repository for meter configuration operations."""
 
@@ -245,19 +250,21 @@ class MeterRepository:
             return [r['id'] for r in rows]
 
     async def get_latest_harmonic_reading(self, meter_id: int) -> dict | None:
-        """Return the most recent power reading with THD and current data for a meter."""
+        """Return the current THD and current data for a meter, or None when it is silent."""
         query = """
             SELECT active_power_kw,
                    current_avg, current_l1, current_l2, current_l3,
                    thd_voltage_l1, thd_voltage_l2, thd_voltage_l3,
                    thd_current_l1, thd_current_l2, thd_current_l3
             FROM power_readings
-            WHERE meter_id = $1
+            WHERE meter_id = $1 AND time > $2
             ORDER BY time DESC
             LIMIT 1
         """
         async with self.pool.acquire() as conn:
-            row = await conn.fetchrow(query, meter_id)
+            row = await conn.fetchrow(
+                query, meter_id, datetime.now(timezone.utc) - LIVE_READING_MAX_AGE
+            )
             return dict(row) if row else None
 
     async def get_harmonic_window(
@@ -303,6 +310,7 @@ class MeterRepository:
     async def get_topology_snapshot(self) -> list[TopologyLiveEvent]:
         """
         Return one live event per active meter with current power + current-hour energy.
+        A silent meter has is_stale=True, no power and only the energy it did report.
         Single query across all meters to keep DB load constant regardless of meter count.
         current_hour_pct = current_hour_kwh / contracted_power_kw * 100
         (contracted_power_kw used as proxy for 1-hour energy budget)
@@ -315,6 +323,7 @@ class MeterRepository:
                 mc.id AS meter_id,
                 mc.contracted_power_kw,
                 COALESCE(latest.active_power_kw, 0.0) AS power_kw,
+                latest.active_power_kw IS NULL AS is_stale,
                 latest.thd_voltage_l1,
                 latest.thd_voltage_l2,
                 latest.thd_voltage_l3,
@@ -327,7 +336,7 @@ class MeterRepository:
                        thd_voltage_l1, thd_voltage_l2, thd_voltage_l3,
                        thd_current_l1, thd_current_l2, thd_current_l3
                 FROM power_readings
-                WHERE meter_id = mc.id
+                WHERE meter_id = mc.id AND time > $1
                 ORDER BY time DESC
                 LIMIT 1
             ) latest ON TRUE
@@ -342,7 +351,7 @@ class MeterRepository:
         """
 
         async with self.pool.acquire() as conn:
-            meter_rows = await conn.fetch(query)
+            meter_rows = await conn.fetch(query, now - LIVE_READING_MAX_AGE)
             if not meter_rows:
                 return []
 
@@ -368,13 +377,10 @@ class MeterRepository:
             if readings:
                 dt_lead = (readings[0]["time"] - hour_start).total_seconds() / 3600
                 kwh += float(readings[0]["active_power_kw"]) * dt_lead
-                if len(readings) == 1:
-                    dt = (now - readings[0]["time"]).total_seconds() / 3600
-                    kwh += float(readings[0]["active_power_kw"]) * dt
-                else:
-                    for i in range(1, len(readings)):
-                        dt = (readings[i]["time"] - readings[i - 1]["time"]).total_seconds() / 3600
-                        kwh += (float(readings[i]["active_power_kw"]) + float(readings[i - 1]["active_power_kw"])) / 2 * dt
+                for i in range(1, len(readings)):
+                    dt = (readings[i]["time"] - readings[i - 1]["time"]).total_seconds() / 3600
+                    kwh += (float(readings[i]["active_power_kw"]) + float(readings[i - 1]["active_power_kw"])) / 2 * dt
+                if not row["is_stale"]:
                     dt_tail = (now - readings[-1]["time"]).total_seconds() / 3600
                     kwh += float(readings[-1]["active_power_kw"]) * dt_tail
 
@@ -383,6 +389,7 @@ class MeterRepository:
             events.append(TopologyLiveEvent(
                 meter_id=mid,
                 power_kw=float(row["power_kw"]),
+                is_stale=row["is_stale"],
                 current_hour_kwh=round(kwh, 3),
                 current_hour_pct=round(pct, 1),
                 thd_voltage_l1=row["thd_voltage_l1"],

@@ -163,14 +163,26 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, onUnauthorized }) =>
 
     // Merge live data into node data, computing display_pct based on current mode
     useEffect(() => {
-        if (liveData.size === 0) return;
-
         const parentMap = new Map(meters.map((m) => [m.id, m.parent_meter_id ?? null]));
 
         startTransition(() => setNodes((prev) =>
             prev.map((n) => {
                 const event: LiveEvent | undefined = liveData.get(Number(n.id));
-                if (!event) return n;
+                if (!event) {
+                    return {
+                        ...n,
+                        data: {
+                            ...n.data,
+                            power_kw: undefined,
+                            current_hour_kwh: undefined,
+                            current_hour_pct: undefined,
+                            display_pct: undefined,
+                            harmonic_alarmed: false,
+                            is_culprit: false,
+                            harmonic_current_a: null,
+                        },
+                    };
+                }
 
                 const parentId = parentMap.get(Number(n.id)) ?? null;
                 let displayPct: number | undefined;

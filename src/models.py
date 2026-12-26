@@ -461,6 +461,7 @@ class TopologyLiveEvent(BaseModel):
     """Live data payload for a single meter in the topology SSE stream."""
     meter_id: int
     power_kw: float
+    is_stale: bool = False  # no reading in the last 2 minutes; power_kw is then 0
     current_hour_kwh: float
     # Percentage of contracted power consumed in current hour (kwh / contracted_kw * 100)
     current_hour_pct: float
