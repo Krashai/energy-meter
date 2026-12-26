@@ -85,7 +85,7 @@ def meter_ip(name: str) -> str:
 
 
 print("Addresses from the README")
-for path in ("/energy/", "/energy/logs"):
+for path in ("/", "/energy", "/energy/", "/energy/logs"):
     status, page, final = http("GET", WEB + path)
     check(f"GET {path} shows the application", status == 200 and b'id="root"' in page, final)
 check("API documentation", docker("exec", APP, "python", "-c",
