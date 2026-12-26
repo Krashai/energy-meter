@@ -6,8 +6,9 @@ with deduplication and rate limiting.
 """
 
 import asyncio
+from collections.abc import Coroutine
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Any
 
 from asyncpg import Pool
 
@@ -19,6 +20,16 @@ from src.notifications.email import send_email_alert
 from src.notifications.telegram import send_telegram_alert
 
 logger = get_logger(__name__)
+
+# Deliveries in progress. The event loop keeps only weak references to tasks.
+_deliveries: set[asyncio.Task] = set()
+
+
+def _deliver_in_background(coro: Coroutine[Any, Any, None]) -> None:
+    """Send without making the measurement loops wait for a slow or dead server."""
+    task = asyncio.create_task(coro)
+    _deliveries.add(task)
+    task.add_done_callback(_deliveries.discard)
 
 
 class NotificationDispatcher:
@@ -62,7 +73,10 @@ class NotificationDispatcher:
         # Save alert to database first
         alert_id = await self.alert_repo.save_alert(alert)
         alert.id = alert_id
-        
+        _deliver_in_background(self._deliver(alert))
+
+    async def _deliver(self, alert: AlertEvent) -> None:
+        """Send a saved alert through all channels and record the outcome."""
         # Send notifications in parallel
         email_task = self._send_email(alert)
         telegram_task = self._send_telegram(alert)
@@ -83,14 +97,14 @@ class NotificationDispatcher:
         
         # Update notification status in database
         await self.alert_repo.update_notification_status(
-            alert_id=alert_id,
+            alert_id=alert.id,
             notified_email=email_sent,
             notified_telegram=telegram_sent,
         )
         
         logger.info(
             "alert_dispatched",
-            alert_id=alert_id,
+            alert_id=alert.id,
             meter_name=alert.meter_name,
             alert_type=alert.alert_type.value,
             email_sent=email_sent,
@@ -165,7 +179,4 @@ _Power Guard i Archiwizacja uruchomione._
         )
         if settings.telegram.is_configured:
             from src.notifications.telegram import send_telegram_message
-            try:
-                await send_telegram_message(message)
-            except Exception as e:
-                logger.error("comm_lost_telegram_error", meter_id=meter_id, error=str(e))
+            _deliver_in_background(send_telegram_message(message))  # logs its own errors

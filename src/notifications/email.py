@@ -157,6 +157,7 @@ Wiadomość wygenerowana automatycznie przez Energy Monitor.
             password=settings.email.password,
             use_tls=implicit_tls,
             start_tls=settings.email.use_tls and not implicit_tls,
+            timeout=15,
         )
         
         logger.info(
