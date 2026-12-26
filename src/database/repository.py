@@ -509,7 +509,8 @@ class MeasurementRepository:
         if len(readings) < 2:
             return readings[-1].active_power_kw * (now - window_start).total_seconds() / 3600
 
-        total_energy = 0.0
+        # Before the first reading assume its power, as in get_topology_snapshot
+        total_energy = readings[0].active_power_kw * (readings[0].timestamp - window_start).total_seconds() / 3600
         for i in range(1, len(readings)):
             dt = (readings[i].timestamp - readings[i-1].timestamp).total_seconds() / 3600
             total_energy += (readings[i].active_power_kw + readings[i-1].active_power_kw) / 2 * dt
