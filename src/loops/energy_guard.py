@@ -8,6 +8,7 @@ Implements the 3-step harmonic source detection protocol:
 """
 
 import asyncio
+import math
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Optional
@@ -58,30 +59,26 @@ class EnergyGuardState:
         return self._statuses.get(meter_id)
 
 
+def _mean(row: dict, *keys: str) -> Optional[float]:
+    """Average of the phases that have a value. A meter reports NaN for one it cannot measure."""
+    values = [float(row[k]) for k in keys if row.get(k) is not None and not math.isnan(row[k])]
+    return sum(values) / len(values) if values else None
+
+
 def _calc_ih(row: dict) -> Optional[float]:
     """Compute harmonic current I_h = I_RMS * THD_I_avg / 100. Returns None when data is absent."""
-    current = row.get('current_avg')
+    current = _mean(row, 'current_avg')
     if current is None:
-        l1, l2, l3 = row.get('current_l1'), row.get('current_l2'), row.get('current_l3')
-        if l1 is None and l2 is None and l3 is None:
-            return None
-        current = (float(l1 or 0.0) + float(l2 or 0.0) + float(l3 or 0.0)) / 3.0
-
-    thd1, thd2, thd3 = row.get('thd_current_l1'), row.get('thd_current_l2'), row.get('thd_current_l3')
-    if thd1 is None and thd2 is None and thd3 is None:
+        current = _mean(row, 'current_l1', 'current_l2', 'current_l3')
+    thd = _mean(row, 'thd_current_l1', 'thd_current_l2', 'thd_current_l3')
+    if current is None or thd is None:
         return None
-    thd_avg = (float(thd1 or 0.0) + float(thd2 or 0.0) + float(thd3 or 0.0)) / 3.0
-
-    return float(current) * thd_avg / 100.0
+    return current * thd / 100.0
 
 
 def _calc_thd_voltage_avg(row: dict) -> Optional[float]:
     """Compute average THD_U across three phases."""
-    values = [row.get('thd_voltage_l1'), row.get('thd_voltage_l2'), row.get('thd_voltage_l3')]
-    valid = [float(v) for v in values if v is not None]
-    if not valid:
-        return None
-    return sum(valid) / len(valid)
+    return _mean(row, 'thd_voltage_l1', 'thd_voltage_l2', 'thd_voltage_l3')
 
 
 def _analyze_window(readings: list[dict]) -> tuple[Optional[float], float, float]:
