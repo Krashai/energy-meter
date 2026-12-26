@@ -224,16 +224,26 @@ docker exec energy_timescaledb pg_dump -U energy energy_monitor > backups/manual
 ### Pobranie backupu przez SSH na lokalny komputer
 
 ```bash
-ssh użytkownik@adres-ip "docker exec -T energy_timescaledb pg_dump -U energy energy_monitor" > backup_lokalny.sql
+ssh użytkownik@adres-ip "docker exec energy_timescaledb pg_dump -U energy energy_monitor" > backup_lokalny.sql
 ```
 
 ### Przywracanie danych z backupu
 
-```bash
-cat backups/nazwa_pliku.sql | docker exec -i energy_timescaledb psql -U energy -d energy_monitor
-```
+Backup wczytuje się do pustej bazy. Wczytanie go do istniejącej nie przywraca danych (tabele już istnieją), a część wpisów dubluje.
 
-> **Uwaga:** Przywracanie nadpisuje aktualny stan bazy. Wykonaj backup aktualnych danych przed przywróceniem.
+> **Uwaga:** Drugie polecenie nieodwracalnie usuwa aktualną bazę. Najpierw wykonaj jej backup i sprawdź, że plik nie jest pusty.
+
+```bash
+docker compose stop energy_monitor
+docker exec energy_timescaledb psql -v ON_ERROR_STOP=1 -U energy -d postgres \
+  -c "DROP DATABASE energy_monitor WITH (FORCE)" -c "CREATE DATABASE energy_monitor"
+docker exec energy_timescaledb psql -v ON_ERROR_STOP=1 -U energy -d energy_monitor \
+  -c "CREATE EXTENSION IF NOT EXISTS timescaledb" -c "SELECT timescaledb_pre_restore()"
+cat backups/nazwa_pliku.sql | docker exec -i energy_timescaledb psql -q -v ON_ERROR_STOP=1 -U energy -d energy_monitor
+docker exec energy_timescaledb psql -v ON_ERROR_STOP=1 -U energy -d energy_monitor \
+  -c "SELECT timescaledb_post_restore()"
+docker compose start energy_monitor
+```
 
 ---
 
@@ -319,7 +329,7 @@ Backend działa w modelu w pełni asynchronicznym (asyncio):
 | Tabela | Opis |
 |--------|------|
 | `power_readings` | Hypertable — dane energetyczne co 20s (V, I, P, Q, S, PF, THD) |
-| `energy_readings` | Hypertable — liczniki energii co 15 min (kWh, kvarh) |
+| `measurements` | Hypertable — liczniki energii co 15 min (kWh, kvarh) |
 | `meters_config` | Konfiguracja urządzeń (IP, port, Modbus Unit ID) |
 | `meter_groups` | Logiczne grupy liczników |
 | `system_events` | Dziennik zdarzeń systemowych |
