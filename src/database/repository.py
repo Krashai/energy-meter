@@ -682,27 +682,44 @@ class ReportRepository:
 
         # Advanced query: Calculate per-meter energy deltas and fetch real peaks (prioritize persistent archive)
         query = """
-            WITH per_reading_deltas AS (
-                -- One extra hour gives the first reading of the period its predecessor
+            -- A reading taken at T holds the energy used since the previous one, so it
+            -- belongs to the interval that starts at T - 15 min, not to the one at T.
+            WITH readings AS (
+                SELECT time, meter_id, max_power_15min_kw, active_energy_import_kwh
+                FROM measurements
+                WHERE meter_id = ANY($1::int[])
+                  AND time >= $2::timestamptz + interval '15 minutes'
+                  AND time < $3::timestamptz + interval '15 minutes'
+                UNION ALL
+                -- The last reading before the period, however old: energy used during
+                -- an outage is counted where readings resume.
+                SELECT prev.*
+                FROM (SELECT DISTINCT unnest($1::int[]) AS id) m
+                CROSS JOIN LATERAL (
+                    SELECT time, meter_id, max_power_15min_kw, active_energy_import_kwh
+                    FROM measurements
+                    WHERE meter_id = m.id AND time < $2::timestamptz + interval '15 minutes'
+                    ORDER BY time DESC
+                    LIMIT 1
+                ) prev
+            ),
+            per_reading_deltas AS (
                 SELECT
-                    time,
+                    time - interval '15 minutes' AS interval_start,
                     meter_id,
                     max_power_15min_kw,
                     active_energy_import_kwh
                         - LAG(active_energy_import_kwh) OVER (PARTITION BY meter_id ORDER BY time) AS delta_kwh
-                FROM measurements
-                WHERE meter_id = ANY($1::int[])
-                  AND time >= ($2::timestamptz - interval '1 hour')
-                  AND time <= $3::timestamptz
+                FROM readings
             ),
             per_meter_deltas AS (
                 SELECT
-                    time_bucket($4::interval, time) AS bucket,
+                    time_bucket($4::interval, interval_start) AS bucket,
                     meter_id,
                     MAX(max_power_15min_kw) AS archived_peak_kw,
                     SUM(GREATEST(delta_kwh, 0)) AS delta_kwh  -- negative = counter reset
                 FROM per_reading_deltas
-                WHERE time >= $2::timestamptz
+                WHERE interval_start >= $2::timestamptz
                 GROUP BY 1, 2
             ),
             per_meter_peaks AS (
@@ -713,7 +730,7 @@ class ReportRepository:
                 FROM power_readings
                 WHERE meter_id = ANY($1::int[])
                   AND time >= $2::timestamptz
-                  AND time <= $3::timestamptz
+                  AND time < $3::timestamptz
                 GROUP BY 1, 2
             ),
             aggregated_data AS (

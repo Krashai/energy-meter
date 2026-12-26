@@ -39,5 +39,5 @@ async def test_year_long_report_and_export(admin_client, test_db_pool):
     assert export.status_code == 200
     rows = list(csv.reader(io.StringIO(export.content.decode("utf-8-sig")), delimiter=";"))
     header = next(i for i, row in enumerate(rows) if row and row[0] == "Data i godzina")
-    assert len(rows) - header - 1 == DAYS * 96 + 1
+    assert len(rows) - header - 1 == DAYS * 96
     assert elapsed < 30, f"took {elapsed:.1f} s; nginx gives up after 60 s"
