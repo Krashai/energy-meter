@@ -88,6 +88,10 @@ print("Addresses from the README")
 for path in ("/", "/energy", "/energy/", "/energy/logs", "/energy/export", "/energy/topology"):
     status, page, final = http("GET", WEB + path)
     check(f"GET {path} shows the application", status == 200 and b'id="root"' in page, final)
+page = http("GET", WEB + "/energy/")[1].decode()
+script = WEB + page.split('<script type="module" crossorigin src="')[1].split('"')[0]
+with urllib.request.urlopen(urllib.request.Request(script, headers={"Accept-Encoding": "gzip"})) as r:
+    check("JavaScript is sent compressed", r.headers["Content-Encoding"] == "gzip")
 check("API documentation", docker("exec", APP, "python", "-c",
       "import urllib.request as u; print(u.urlopen('http://127.0.0.1:8000/docs').status)")[1] == "200")
 
