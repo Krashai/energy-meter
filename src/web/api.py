@@ -13,9 +13,9 @@ import json
 import math
 
 import asyncpg
-from fastapi import FastAPI, Depends, HTTPException, Query, Response, status
+from fastapi import FastAPI, Depends, HTTPException, Query, Request, Response, status
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from asyncpg import Pool
 from typing import List, Annotated
@@ -50,6 +50,13 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+
+@app.exception_handler(asyncpg.DataError)
+async def database_rejected_value(request: Request, exc: asyncpg.DataError) -> JSONResponse:
+    """A value out of range for its column (e.g. an id above INT) is the client's mistake."""
+    logger.warning("database_rejected_value", path=request.url.path, error=str(exc))
+    return JSONResponse(status_code=422, content={"detail": "Value out of range."})
+
 
 # Mount static files
 app.mount("/static", StaticFiles(directory="frontend"), name="static")
