@@ -122,6 +122,7 @@ step_migrations() {
             if [ "$already_applied" -eq 0 ]; then
                 info "Applying: ${filename}"
                 docker exec -i "$CONTAINER_DB" psql -U "$DB_USER" -d "$DB_NAME" -q \
+                    -v ON_ERROR_STOP=1 --single-transaction \
                     < "$migration_file" \
                     || die "Migration failed: ${filename} — check SQL syntax and try again."
 

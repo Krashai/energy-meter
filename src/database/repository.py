@@ -94,19 +94,23 @@ class MeterRepository:
                       modbus_unit_id, modbus_port, is_active, parent_meter_id
         """
         async with self.pool.acquire() as conn:
-            row = await conn.fetchrow(
-                query,
-                meter_data.ip_address,
-                meter_data.name,
-                meter_data.location,
-                meter_data.contracted_power_kw,
-                meter_data.modbus_unit_id,
-                meter_data.modbus_port,
-                meter_data.is_active,
-                meter_data.parent_meter_id,
-            )
-            logger.info("meter_added", meter_id=row["id"], name=row["name"], ip=row["ip_address"])
-            return MeterConfig.model_validate(dict(row))
+            # Validate inside the transaction: NUMERIC(10,2) may round the limit to 0.00,
+            # and a stored row that fails validation breaks every later read of the list.
+            async with conn.transaction():
+                row = await conn.fetchrow(
+                    query,
+                    meter_data.ip_address,
+                    meter_data.name,
+                    meter_data.location,
+                    meter_data.contracted_power_kw,
+                    meter_data.modbus_unit_id,
+                    meter_data.modbus_port,
+                    meter_data.is_active,
+                    meter_data.parent_meter_id,
+                )
+                meter = MeterConfig.model_validate(dict(row))
+            logger.info("meter_added", meter_id=meter.id, name=meter.name, ip=meter.ip_address)
+            return meter
 
     # Columns allowed to be updated via update_meter. Any key outside this
     # set is silently dropped — defense-in-depth against accidental exposure
@@ -505,7 +509,8 @@ class MeasurementRepository:
         if len(readings) < 2:
             return readings[-1].active_power_kw * (now - window_start).total_seconds() / 3600
 
-        total_energy = 0.0
+        # Before the first reading assume its power, as in get_topology_snapshot
+        total_energy = readings[0].active_power_kw * (readings[0].timestamp - window_start).total_seconds() / 3600
         for i in range(1, len(readings)):
             dt = (readings[i].timestamp - readings[i-1].timestamp).total_seconds() / 3600
             total_energy += (readings[i].active_power_kw + readings[i-1].active_power_kw) / 2 * dt
@@ -677,25 +682,28 @@ class ReportRepository:
 
         # Advanced query: Calculate per-meter energy deltas and fetch real peaks (prioritize persistent archive)
         query = """
-            WITH per_meter_energy AS (
+            WITH per_reading_deltas AS (
+                -- One extra hour gives the first reading of the period its predecessor
                 SELECT
-                    time_bucket($4::interval, time) AS bucket,
+                    time,
                     meter_id,
-                    MAX(active_energy_import_kwh) AS energy_val,
-                    MAX(max_power_15min_kw) AS archived_peak_kw
+                    max_power_15min_kw,
+                    active_energy_import_kwh
+                        - LAG(active_energy_import_kwh) OVER (PARTITION BY meter_id ORDER BY time) AS delta_kwh
                 FROM measurements
                 WHERE meter_id = ANY($1::int[])
                   AND time >= ($2::timestamptz - interval '1 hour')
                   AND time <= $3::timestamptz
-                GROUP BY 1, 2
             ),
             per_meter_deltas AS (
                 SELECT
-                    bucket,
+                    time_bucket($4::interval, time) AS bucket,
                     meter_id,
-                    archived_peak_kw,
-                    energy_val - LAG(energy_val) OVER (PARTITION BY meter_id ORDER BY bucket) AS delta_kwh
-                FROM per_meter_energy
+                    MAX(max_power_15min_kw) AS archived_peak_kw,
+                    SUM(GREATEST(delta_kwh, 0)) AS delta_kwh  -- negative = counter reset
+                FROM per_reading_deltas
+                WHERE time >= $2::timestamptz
+                GROUP BY 1, 2
             ),
             per_meter_peaks AS (
                 SELECT
@@ -716,7 +724,6 @@ class ReportRepository:
                     SUM(COALESCE(e.archived_peak_kw, p.live_peak_kw)) AS total_max_power_kw
                 FROM per_meter_deltas e
                 LEFT JOIN per_meter_peaks p ON e.bucket = p.bucket AND e.meter_id = p.meter_id
-                WHERE e.bucket >= $2::timestamptz
                 GROUP BY 1
             )
             SELECT *,
@@ -742,7 +749,6 @@ class ReportRepository:
             total_e = 0.0
             for r in rows:
                 e = r["total_energy_kwh"] if r["total_energy_kwh"] is not None else 0.0
-                if e < 0: e = 0.0 # Handle counter resets
                 total_e += e
 
                 avg_p = r["calculated_avg_power_kw"] or 0.0

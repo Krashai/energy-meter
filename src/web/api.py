@@ -12,9 +12,10 @@ import io
 import json
 import math
 
-from fastapi import FastAPI, Depends, HTTPException, Query, Response, status
+import asyncpg
+from fastapi import FastAPI, Depends, HTTPException, Query, Request, Response, status
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from asyncpg import Pool
 from typing import List, Annotated
@@ -49,6 +50,13 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+
+@app.exception_handler(asyncpg.DataError)
+async def database_rejected_value(request: Request, exc: asyncpg.DataError) -> JSONResponse:
+    """A value out of range for its column (e.g. an id above INT) is the client's mistake."""
+    logger.warning("database_rejected_value", path=request.url.path, error=str(exc))
+    return JSONResponse(status_code=422, content={"detail": "Value out of range."})
+
 
 # Mount static files
 app.mount("/static", StaticFiles(directory="frontend"), name="static")
@@ -199,6 +207,12 @@ async def update_meter(
         updated_meter = await repo.update_meter(meter_id, meter_data)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except (asyncpg.DataError, asyncpg.IntegrityConstraintViolationError) as e:
+        logger.error("meter_update_failed", meter_id=meter_id, error=str(e))
+        raise HTTPException(
+            status_code=400,
+            detail="Failed to update meter. Check the values; the IP address may already be in use.",
+        )
     if not updated_meter:
         raise HTTPException(
             status_code=404,
@@ -416,6 +430,9 @@ async def update_settings(
     _: User = Depends(get_admin_user),
 ):
     """Update global application settings."""
+    # Checked here because FastAPI cannot serialise inf in its own validation error
+    if settings.energy_price_kwh is not None and math.isinf(settings.energy_price_kwh):
+        raise HTTPException(status_code=422, detail="energy_price_kwh must be a finite number")
     if settings.energy_price_kwh is not None:
         await repo.update_price(settings.energy_price_kwh)
     if settings.thd_alarm_threshold_pct is not None or settings.energy_guard_correlation_window_sec is not None:

@@ -27,7 +27,7 @@ LOOP_INTERVAL_SECONDS = 30
 class MeterHarmonicStatus:
     meter_id: int
     thd_voltage_avg: float
-    harmonic_current_a: float
+    harmonic_current_a: Optional[float]
     is_root_alarmed: bool
     is_culprit: bool
     last_updated: datetime
@@ -130,11 +130,12 @@ async def _run_cycle(
             continue
 
         is_alarmed = thd_u_avg > thd_threshold
+        root_ih = _calc_ih(latest)
 
         new_statuses[root.id] = MeterHarmonicStatus(
             meter_id=root.id,
             thd_voltage_avg=round(thd_u_avg, 2),
-            harmonic_current_a=round(_calc_ih(latest), 2),
+            harmonic_current_a=round(root_ih, 2) if root_ih is not None else None,
             is_root_alarmed=is_alarmed,
             is_culprit=False,
             last_updated=now,

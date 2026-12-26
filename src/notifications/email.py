@@ -147,14 +147,16 @@ Wiadomość wygenerowana automatycznie przez Energy Monitor.
 """
         message.add_alternative(html_body, subtype="html")
         
-        # Send email
+        # Send email. Port 465 is TLS from the first byte; others upgrade with STARTTLS.
+        implicit_tls = settings.email.use_tls and settings.email.port == 465
         await aiosmtplib.send(
             message,
             hostname=settings.email.host,
             port=settings.email.port,
             username=settings.email.user,
             password=settings.email.password,
-            use_tls=settings.email.use_tls,
+            use_tls=implicit_tls,
+            start_tls=settings.email.use_tls and not implicit_tls,
         )
         
         logger.info(

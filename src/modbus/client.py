@@ -78,6 +78,7 @@ class ModbusClient:
                     host=self.host,
                     port=self.port,
                     timeout=settings.modbus.timeout_seconds,
+                    retries=0,  # retried in _read_registers_with_retry
                 )
                 connected = await self._client.connect()
 
