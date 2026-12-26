@@ -352,8 +352,8 @@ async def export_report_csv(
     # 1. METADATA HEADER
     writer.writerow(["RAPORT ZUŻYCIA ENERGII ELEKTRYCZNEJ"])
     writer.writerow(["Źródło:", report["device_name"]])
-    writer.writerow(["Okres od:", request.date_from.strftime("%Y-%m-%d %H:%M")])
-    writer.writerow(["Okres do:", request.date_to.strftime("%Y-%m-%d %H:%M")])
+    writer.writerow(["Okres od (UTC):", request.date_from.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M")])
+    writer.writerow(["Okres do (UTC):", request.date_to.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M")])
     writer.writerow(["Stawka (PLN/kWh):", f"{request.rate_pln_per_kwh:.4f}".replace('.', ',')])
     writer.writerow(["Wygenerowano przez:", current_user.full_name or current_user.username])
     writer.writerow(["Data wygenerowania:", datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")])
@@ -369,7 +369,7 @@ async def export_report_csv(
     # 3. DETAILED DATA TABLE
     writer.writerow(["DANE SZCZEGÓŁOWE"])
     writer.writerow([
-        "Data i godzina", 
+        "Data i godzina (UTC)", 
         "Zużycie w interwale (kWh)", 
         "Koszt w interwale (PLN)", 
         "Średnia moc (kW)", 
