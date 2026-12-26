@@ -6,7 +6,7 @@ datasources:
     type: postgres
     access: proxy
     url: timescaledb:5432
-    user: energy
+    user: grafana_reader
     isDefault: true
     secureJsonData:
       password: ${GRAFANA_DATASOURCE_PASSWORD}

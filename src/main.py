@@ -19,6 +19,7 @@ import uvicorn
 from src.config import settings
 from src.logging_config import configure_logging, get_logger
 from src.database.connection import get_pool, close_pool, wait_for_database
+from src.database.grafana_role import ensure_grafana_role
 from src.database.repository import MeterRepository, EventRepository
 from src.models import SystemEvent, SystemEventType, EventSeverity
 from src.loops.power_guard import power_guard_loop
@@ -69,6 +70,7 @@ class EnergyMonitor:
             
             # Get database pool
             self._pool = await get_pool()
+            await ensure_grafana_role(self._pool)
             
             # Check for meters to provide a helpful startup message
             meter_repo = MeterRepository(self._pool)

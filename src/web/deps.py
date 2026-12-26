@@ -14,7 +14,7 @@ from src.config import settings
 from src.database.connection import get_pool
 from src.database.repository import UserRepository
 from src.models import User, UserInDB, UserRole
-from src.auth import decode_access_token
+from src.auth import decode_access_token, password_fingerprint
 
 # Token URL must match the login endpoint
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
@@ -45,7 +45,7 @@ async def get_current_user(
         raise credentials_exception
         
     user = await user_repo.get_user_by_username(token_data.username)
-    if user is None:
+    if user is None or token_data.password_fingerprint != password_fingerprint(user.hashed_password):
         raise credentials_exception
         
     if not user.is_active:

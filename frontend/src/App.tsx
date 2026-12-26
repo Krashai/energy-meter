@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Routes, Route, Link, useNavigate, useLocation } from 'react-router-dom';
 import { Zap, LayoutDashboard, BarChart2, ScrollText, GitFork, Settings, LogOut, X, Wifi, Pencil, Trash2, Plus, Radio } from 'lucide-react';
 
@@ -56,6 +56,8 @@ function App() {
 
     // Settings Modal
     const [showSettings, setShowSettings] = useState(false);
+    const settingsOpen = useRef(false);
+    settingsOpen.current = showSettings;
     const [settingsTab, setSettingsTab] = useState<'general' | 'meters' | 'groups' | 'energy_guard'>('general');
     
     // Settings - Groups
@@ -162,6 +164,7 @@ function App() {
             .then(data => {
                 if (data) {
                     setCurrentRate(data.energy_price_kwh);
+                    if (settingsOpen.current) return; // do not overwrite what is being typed
                     setNewRate(data.energy_price_kwh.toString());
                     setThdThreshold((data.thd_alarm_threshold_pct ?? 8.0).toString());
                     setCorrWindowSec((data.energy_guard_correlation_window_sec ?? 120).toString());
@@ -295,7 +298,7 @@ function App() {
                     contracted_power_kw: parseFloat(newMeterLimit),
                     modbus_unit_id: parseInt(newMeterUnitId) || 1,
                     modbus_port: parseInt(newMeterPort) || 502,
-                    is_active: true,
+                    ...(editingMeterId ? {} : { is_active: true }), // editing must not switch a meter back on
                     parent_meter_id: newMeterParentId !== '' ? newMeterParentId : null,
                 })
             });
@@ -484,7 +487,7 @@ function App() {
             {/* Content */}
             <main className="flex-1 overflow-hidden flex flex-col">
                 <Routes>
-                    <Route path="/topology" element={<TopologyPage token={token!} onUnauthorized={handleLogout} />} />
+                    <Route path="/topology" element={<TopologyPage token={token!} currentRate={currentRate} onUnauthorized={handleLogout} />} />
                     <Route path="/*" element={
                         <div className="flex-1 overflow-y-auto h-full">
                             <div className="max-w-[1800px] mx-auto px-8 py-8">

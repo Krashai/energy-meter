@@ -85,9 +85,13 @@ def meter_ip(name: str) -> str:
 
 
 print("Addresses from the README")
-for path in ("/", "/energy", "/energy/", "/energy/logs"):
+for path in ("/", "/energy", "/energy/", "/energy/logs", "/energy/export", "/energy/topology"):
     status, page, final = http("GET", WEB + path)
     check(f"GET {path} shows the application", status == 200 and b'id="root"' in page, final)
+page = http("GET", WEB + "/energy/")[1].decode()
+script = WEB + page.split('<script type="module" crossorigin src="')[1].split('"')[0]
+with urllib.request.urlopen(urllib.request.Request(script, headers={"Accept-Encoding": "gzip"})) as r:
+    check("JavaScript is sent compressed", r.headers["Content-Encoding"] == "gzip")
 check("API documentation", docker("exec", APP, "python", "-c",
       "import urllib.request as u; print(u.urlopen('http://127.0.0.1:8000/docs').status)")[1] == "200")
 
@@ -241,6 +245,25 @@ check("data source reaches the database", wait_for(
     lambda: grafana("/api/datasources/uid/energy_v12_fixed/health").get("status") == "OK"))
 check("dashboard provisioned", wait_for(
     lambda: "dashboard" in grafana("/api/dashboards/uid/meter-tech-analysis")))
+
+
+
+def grafana_sql(query: str) -> bool:
+    """Run SQL the way any Grafana user can, whatever the dashboards contain."""
+    body = json.dumps({"queries": [{"refId": "A", "datasource": {"uid": "energy_v12_fixed"},
+                                    "rawSql": query, "format": "table"}]}).encode()
+    request = urllib.request.Request(GRAFANA + "/api/ds/query", body,
+                                     {"Content-Type": "application/json"})
+    try:
+        result = json.loads(opener.open(request, timeout=10).read())["results"]["A"]
+        return "error" not in result
+    except urllib.error.HTTPError:
+        return False
+
+
+check("Grafana reads the measurements", grafana_sql("SELECT COUNT(*) FROM power_readings"))
+check("Grafana cannot write or read user accounts", not any(map(grafana_sql, (
+    "CREATE TABLE hacked (id INT)", "DELETE FROM meters_config", "SELECT * FROM users"))))
 
 print("Password change, backup and restore (README procedures)")
 change = ("exec", APP, "python", "scripts/change_password.py", "admin")

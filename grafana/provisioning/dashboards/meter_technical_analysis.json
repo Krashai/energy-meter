@@ -758,7 +758,7 @@
             "uid": "energy_v12_fixed"
           },
           "format": "time_series",
-          "rawSql": "SELECT time_bucket('15 minutes', time) AS \"time\", MAX(active_energy_import_kwh) - MIN(active_energy_import_kwh) AS \"Energia (kWh)\" FROM measurements WHERE meter_id = ${meter} AND $__timeFilter(time) GROUP BY 1 ORDER BY 1",
+          "rawSql": "SELECT start AS \"time\", GREATEST(kwh, 0) AS \"Energia (kWh)\" FROM (SELECT time - INTERVAL '15 minutes' AS start, active_energy_import_kwh - LAG(active_energy_import_kwh) OVER (ORDER BY time) AS kwh FROM measurements WHERE meter_id = ${meter} AND time >= $__timeFrom()::timestamptz - INTERVAL '1 hour' AND time <= $__timeTo()::timestamptz) d WHERE kwh IS NOT NULL AND $__timeFilter(start) ORDER BY 1",
           "refId": "A"
         },
         {

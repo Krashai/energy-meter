@@ -33,6 +33,7 @@ interface PowerHistoryPoint {
 
 interface TopologyPageProps {
     token: string;
+    currentRate: number;
     onUnauthorized: () => void;
 }
 
@@ -93,7 +94,7 @@ function getAncestorIds(meterId: string, edges: Edge[]): Set<string> {
     return result;
 }
 
-const TopologyPage: React.FC<TopologyPageProps> = ({ token, onUnauthorized }) => {
+const TopologyPage: React.FC<TopologyPageProps> = ({ token, currentRate, onUnauthorized }) => {
     const [meters, setMeters] = useState<TopologyMeter[]>([]);
     const [unassignedCount, setUnassignedCount] = useState(0);
     const [loadError, setLoadError] = useState<string | null>(null);
@@ -163,14 +164,26 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, onUnauthorized }) =>
 
     // Merge live data into node data, computing display_pct based on current mode
     useEffect(() => {
-        if (liveData.size === 0) return;
-
         const parentMap = new Map(meters.map((m) => [m.id, m.parent_meter_id ?? null]));
 
         startTransition(() => setNodes((prev) =>
             prev.map((n) => {
                 const event: LiveEvent | undefined = liveData.get(Number(n.id));
-                if (!event) return n;
+                if (!event) {
+                    return {
+                        ...n,
+                        data: {
+                            ...n.data,
+                            power_kw: undefined,
+                            current_hour_kwh: undefined,
+                            current_hour_pct: undefined,
+                            display_pct: undefined,
+                            harmonic_alarmed: false,
+                            is_culprit: false,
+                            harmonic_current_a: null,
+                        },
+                    };
+                }
 
                 const parentId = parentMap.get(Number(n.id)) ?? null;
                 let displayPct: number | undefined;
@@ -212,10 +225,13 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, onUnauthorized }) =>
     // Highlight branch on selection
     const highlightedIds = useMemo<Set<string>>(() => {
         if (!selectedMeterId) return EMPTY_SET;
-        const subtree = getSubtreeIds(selectedMeterId, edges);
-        const ancestors = getAncestorIds(selectedMeterId, edges);
+        // From the meters, not from the edge state: highlighting restyles that state,
+        // which would start this calculation again, endlessly.
+        const { edges: links } = buildGraph(meters);
+        const subtree = getSubtreeIds(selectedMeterId, links);
+        const ancestors = getAncestorIds(selectedMeterId, links);
         return new Set([...subtree, ...ancestors]);
-    }, [selectedMeterId, edges]);
+    }, [selectedMeterId, meters]);
 
     useEffect(() => {
         setNodes((prev) =>
@@ -259,7 +275,7 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, onUnauthorized }) =>
                         date_from: from.toISOString(),
                         date_to: now.toISOString(),
                         granularity: '15m',
-                        rate_pln_per_kwh: 0,
+                        rate_pln_per_kwh: currentRate,
                     }),
                 }
             );
@@ -275,7 +291,7 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, onUnauthorized }) =>
         } finally {
             setHistoryLoading(false);
         }
-    }, [token, onUnauthorized]);
+    }, [token, currentRate, onUnauthorized]);
 
     const onNodeClick: NodeMouseHandler = useCallback((_evt, node) => {
         const newSelected = node.id === selectedMeterId ? null : node.id;

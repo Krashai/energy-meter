@@ -18,6 +18,6 @@ async def test_total_does_not_depend_on_granularity(admin_client, test_db_pool, 
         result = await report(admin_client, [meter], date_from, date_from + timedelta(days=1), granularity)
     finally:
         await admin_client.delete(f"/meters/{meter}")
-    # readings 23:00 .. 23:00 inclusive = 97 intervals
-    assert result["total_energy_kwh"] == pytest.approx(97.0)
-    assert sum(p["active_energy_kwh"] for p in result["data"]) == pytest.approx(97.0)
+    # 96 quarters in a day; the reading taken at 23:00 sharp belongs to the day before
+    assert result["total_energy_kwh"] == pytest.approx(96.0)
+    assert sum(p["active_energy_kwh"] for p in result["data"]) == pytest.approx(96.0)

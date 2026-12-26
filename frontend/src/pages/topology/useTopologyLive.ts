@@ -4,6 +4,7 @@ import { API_BASE } from '../../config';
 export interface LiveEvent {
     meter_id: number;
     power_kw: number;
+    is_stale: boolean;
     current_hour_kwh: number;
     current_hour_pct: number;
     thd_voltage_l1: number | null;
@@ -41,7 +42,7 @@ export function useTopologyLive(token: string, onUnauthorized: () => void): Map<
             });
 
             if (res.status === 401) { onUnauthorized(); return; }
-            if (!res.ok || !res.body) return;
+            if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`); // retried below
 
             retryDelay.current = RECONNECT_BASE_MS;
 
@@ -64,7 +65,11 @@ export function useTopologyLive(token: string, onUnauthorized: () => void): Map<
                         startTransition(() => {
                             setLiveData((prev) => {
                                 const next = new Map(prev);
-                                events.forEach((e) => next.set(e.meter_id, e));
+                                // A silent meter has no live data: show "no data", not its last power
+                                events.forEach((e) => {
+                                    if (e.is_stale) next.delete(e.meter_id);
+                                    else next.set(e.meter_id, e);
+                                });
                                 return next;
                             });
                         });

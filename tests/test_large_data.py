@@ -38,6 +38,6 @@ async def test_year_long_report_and_export(admin_client, test_db_pool):
     assert report.json()["total_energy_kwh"] == pytest.approx(METERS * DAYS * 96)
     assert export.status_code == 200
     rows = list(csv.reader(io.StringIO(export.content.decode("utf-8-sig")), delimiter=";"))
-    header = next(i for i, row in enumerate(rows) if row and row[0] == "Data i godzina")
-    assert len(rows) - header - 1 == DAYS * 96 + 1
+    header = next(i for i, row in enumerate(rows) if row and row[0] == "Data i godzina (UTC)")
+    assert len(rows) - header - 1 == DAYS * 96
     assert elapsed < 30, f"took {elapsed:.1f} s; nginx gives up after 60 s"

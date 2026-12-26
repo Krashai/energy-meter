@@ -292,6 +292,11 @@ async def power_guard_loop(pool: Pool) -> None:
                 failed=failed
             )
 
+            # Without this a meter that fails on every cycle leaves no trace of the reason
+            for meter, result in zip(meters, results):
+                if isinstance(result, Exception):
+                    logger.error("power_guard_meter_exception", meter_name=meter.name, error=str(result))
+
         except Exception as e:
             logger.error("power_guard_loop_error", error=str(e), exc_info=True)
 

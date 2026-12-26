@@ -1,12 +1,15 @@
 import asyncio
 import asyncpg
+import os
 import sys
 
-DB_DSN = "postgresql://energy:energy_secret_2024@localhost:5432/energy_monitor"
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+
+from src.config import settings
 
 async def init_groups_db():
     print("🔌 Łączenie z bazą danych...")
-    conn = await asyncpg.connect(DB_DSN)
+    conn = await asyncpg.connect(settings.database.dsn)
 
     print("🛠️ Tworzenie tabel grup...")
     

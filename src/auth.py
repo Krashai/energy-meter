@@ -4,10 +4,12 @@ Authentication and security utilities for Energy Monitor.
 Handles password hashing, JWT token generation, and verification.
 """
 
+import hashlib
+import hmac
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-from jose import JWTError, jwt
+import jwt
 from passlib.context import CryptContext
 
 from src.config import settings
@@ -26,6 +28,12 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 def get_password_hash(password: str) -> str:
     """Generate a hash from a plain text password."""
     return pwd_context.hash(password)
+
+
+def password_fingerprint(hashed_password: str) -> str:
+    """Ties a token to the password it was issued for, so changing the password revokes it."""
+    key = settings.auth.secret_key.encode()
+    return hmac.new(key, hashed_password.encode(), hashlib.sha256).hexdigest()[:32]
 
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
@@ -84,6 +92,6 @@ def decode_access_token(token: str) -> Optional[TokenData]:
         except ValueError:
             return None
 
-        return TokenData(username=username, role=role)
-    except JWTError:
+        return TokenData(username=username, role=role, password_fingerprint=payload.get("pwd"))
+    except jwt.PyJWTError:
         return None
