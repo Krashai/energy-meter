@@ -94,19 +94,23 @@ class MeterRepository:
                       modbus_unit_id, modbus_port, is_active, parent_meter_id
         """
         async with self.pool.acquire() as conn:
-            row = await conn.fetchrow(
-                query,
-                meter_data.ip_address,
-                meter_data.name,
-                meter_data.location,
-                meter_data.contracted_power_kw,
-                meter_data.modbus_unit_id,
-                meter_data.modbus_port,
-                meter_data.is_active,
-                meter_data.parent_meter_id,
-            )
-            logger.info("meter_added", meter_id=row["id"], name=row["name"], ip=row["ip_address"])
-            return MeterConfig.model_validate(dict(row))
+            # Validate inside the transaction: NUMERIC(10,2) may round the limit to 0.00,
+            # and a stored row that fails validation breaks every later read of the list.
+            async with conn.transaction():
+                row = await conn.fetchrow(
+                    query,
+                    meter_data.ip_address,
+                    meter_data.name,
+                    meter_data.location,
+                    meter_data.contracted_power_kw,
+                    meter_data.modbus_unit_id,
+                    meter_data.modbus_port,
+                    meter_data.is_active,
+                    meter_data.parent_meter_id,
+                )
+                meter = MeterConfig.model_validate(dict(row))
+            logger.info("meter_added", meter_id=meter.id, name=meter.name, ip=meter.ip_address)
+            return meter
 
     # Columns allowed to be updated via update_meter. Any key outside this
     # set is silently dropped — defense-in-depth against accidental exposure
