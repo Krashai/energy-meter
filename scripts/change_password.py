@@ -1,6 +1,11 @@
 
 import asyncio
+import os
 import sys
+
+# Add project root to path
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
 from src.auth import get_password_hash
 from src.database.connection import get_pool
 from src.database.repository import UserRepository
