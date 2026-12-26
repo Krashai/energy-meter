@@ -276,6 +276,8 @@ class ReportRequest(BaseModel):
 
     @model_validator(mode="after")
     def validate_date_range(self) -> "ReportRequest":
+        if (self.date_from.utcoffset() is None) != (self.date_to.utcoffset() is None):
+            raise ValueError("date_from and date_to must both have a time zone or both lack one")
         if self.date_from >= self.date_to:
             raise ValueError("date_from must be before date_to")
         if (self.date_to - self.date_from) > timedelta(days=366):
