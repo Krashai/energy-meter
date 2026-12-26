@@ -259,19 +259,24 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, currentRate, onUnaut
         );
     }, [highlightedIds, selectedMeterId, setNodes, setEdges]);
 
-    const fetchPowerHistory = useCallback(async (meterId: number) => {
-        setHistoryLoading(true);
-        setPowerHistory([]);
-        try {
+    // Load the chart of the selected meter. Selecting another one cancels the request, so
+    // that a late answer cannot show the chart of the previous meter.
+    const panelMeterId = panelMeter?.id;
+    useEffect(() => {
+        if (panelMeterId === undefined) return;
+        const ctrl = new AbortController();
+
+        const load = async () => {
             const now = new Date();
             const from = new Date(now.getTime() - 60 * 60 * 1000);
             const res = await fetch(
                 `${API_BASE}/reports/generate`,
                 {
                     method: 'POST',
+                    signal: ctrl.signal,
                     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
                     body: JSON.stringify({
-                        meter_ids: [meterId],
+                        meter_ids: [panelMeterId],
                         date_from: from.toISOString(),
                         date_to: now.toISOString(),
                         granularity: '15m',
@@ -282,28 +287,32 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, currentRate, onUnaut
             if (res.status === 401) { onUnauthorized(); return; }
             if (!res.ok) return;
             const data = await res.json();
+            if (ctrl.signal.aborted) return;
             setPowerHistory(
                 (data.data ?? []).map((d: { time: string; avg_power_kw: number }) => ({
                     t: new Date(d.time).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }),
                     kw: d.avg_power_kw,
                 }))
             );
-        } finally {
-            setHistoryLoading(false);
-        }
-    }, [token, currentRate, onUnauthorized]);
+        };
+
+        setHistoryLoading(true);
+        setPowerHistory([]);
+        load()
+            .catch(() => {}) // the panel then says that there is no data
+            .finally(() => { if (!ctrl.signal.aborted) setHistoryLoading(false); });
+        return () => ctrl.abort();
+    }, [panelMeterId, token, currentRate, onUnauthorized]);
 
     const onNodeClick: NodeMouseHandler = useCallback((_evt, node) => {
         const newSelected = node.id === selectedMeterId ? null : node.id;
         setSelectedMeterId(newSelected);
         if (newSelected) {
-            const m = meters.find((x) => String(x.id) === newSelected) ?? null;
-            setPanelMeter(m);
-            if (m) fetchPowerHistory(m.id);
+            setPanelMeter(meters.find((x) => String(x.id) === newSelected) ?? null);
         } else {
             setPanelMeter(null);
         }
-    }, [selectedMeterId, meters, fetchPowerHistory]);
+    }, [selectedMeterId, meters]);
 
     const onPaneClick = useCallback(() => {
         setSelectedMeterId(null);
@@ -342,7 +351,6 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, currentRate, onUnaut
                             const root = alarmedRoots[0];
                             setSelectedMeterId(String(root.id));
                             setPanelMeter(root);
-                            fetchPowerHistory(root.id);
                         }}
                     >
                         ⚡ EnergyGuard: zakłócenia — {alarmedRoots.map((m) => m.name).join(', ')}
