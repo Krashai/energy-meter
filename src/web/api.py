@@ -423,6 +423,9 @@ async def update_settings(
     _: User = Depends(get_admin_user),
 ):
     """Update global application settings."""
+    # Checked here because FastAPI cannot serialise inf in its own validation error
+    if settings.energy_price_kwh is not None and math.isinf(settings.energy_price_kwh):
+        raise HTTPException(status_code=422, detail="energy_price_kwh must be a finite number")
     if settings.energy_price_kwh is not None:
         await repo.update_price(settings.energy_price_kwh)
     if settings.thd_alarm_threshold_pct is not None or settings.energy_guard_correlation_window_sec is not None:
