@@ -12,6 +12,7 @@ import io
 import json
 import math
 
+import asyncpg
 from fastapi import FastAPI, Depends, HTTPException, Query, Response, status
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
@@ -199,6 +200,12 @@ async def update_meter(
         updated_meter = await repo.update_meter(meter_id, meter_data)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except (asyncpg.DataError, asyncpg.IntegrityConstraintViolationError) as e:
+        logger.error("meter_update_failed", meter_id=meter_id, error=str(e))
+        raise HTTPException(
+            status_code=400,
+            detail="Failed to update meter. Check the values; the IP address may already be in use.",
+        )
     if not updated_meter:
         raise HTTPException(
             status_code=404,
