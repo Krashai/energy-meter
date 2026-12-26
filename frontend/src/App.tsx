@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Routes, Route, Link, useNavigate, useLocation } from 'react-router-dom';
 import { Zap, LayoutDashboard, BarChart2, ScrollText, GitFork, Settings, LogOut, X, Wifi, Pencil, Trash2, Plus, Radio } from 'lucide-react';
 
@@ -56,6 +56,8 @@ function App() {
 
     // Settings Modal
     const [showSettings, setShowSettings] = useState(false);
+    const settingsOpen = useRef(false);
+    settingsOpen.current = showSettings;
     const [settingsTab, setSettingsTab] = useState<'general' | 'meters' | 'groups' | 'energy_guard'>('general');
     
     // Settings - Groups
@@ -162,6 +164,7 @@ function App() {
             .then(data => {
                 if (data) {
                     setCurrentRate(data.energy_price_kwh);
+                    if (settingsOpen.current) return; // do not overwrite what is being typed
                     setNewRate(data.energy_price_kwh.toString());
                     setThdThreshold((data.thd_alarm_threshold_pct ?? 8.0).toString());
                     setCorrWindowSec((data.energy_guard_correlation_window_sec ?? 120).toString());
