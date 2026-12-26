@@ -338,6 +338,18 @@ Backend działa w modelu w pełni asynchronicznym (asyncio):
 
 ---
 
+## Weryfikacja zmian
+
+Wymaga Dockera, Pythona 3.11+ z modułem `venv` i Node.js 22:
+
+```bash
+tests/e2e/verify.sh
+```
+
+Skrypt buduje aplikację od zera i sprawdza ją na danych testowych i symulowanych licznikach PAC3200: testy backendu, testy frontendu i test całego stosu. Używa osobnych kontenerów (`energy_verify_*`), portów (15173, 15432, 13000) i bazy, nie czyta `.env`, a aplikacja nie ma dostępu do sieci zewnętrznej. Na końcu usuwa po sobie środowisko.
+
+---
+
 ## Licencja
 
 Rozpowszechniane na licencji MIT.
