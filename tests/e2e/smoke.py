@@ -246,6 +246,25 @@ check("data source reaches the database", wait_for(
 check("dashboard provisioned", wait_for(
     lambda: "dashboard" in grafana("/api/dashboards/uid/meter-tech-analysis")))
 
+
+
+def grafana_sql(query: str) -> bool:
+    """Run SQL the way any Grafana user can, whatever the dashboards contain."""
+    body = json.dumps({"queries": [{"refId": "A", "datasource": {"uid": "energy_v12_fixed"},
+                                    "rawSql": query, "format": "table"}]}).encode()
+    request = urllib.request.Request(GRAFANA + "/api/ds/query", body,
+                                     {"Content-Type": "application/json"})
+    try:
+        result = json.loads(opener.open(request, timeout=10).read())["results"]["A"]
+        return "error" not in result
+    except urllib.error.HTTPError:
+        return False
+
+
+check("Grafana reads the measurements", grafana_sql("SELECT COUNT(*) FROM power_readings"))
+check("Grafana cannot write or read user accounts", not any(map(grafana_sql, (
+    "CREATE TABLE hacked (id INT)", "DELETE FROM meters_config", "SELECT * FROM users"))))
+
 print("Password change, backup and restore (README procedures)")
 change = ("exec", APP, "python", "scripts/change_password.py", "admin")
 check("password changed", docker(*change, "nowe_haslo")[0] == 0

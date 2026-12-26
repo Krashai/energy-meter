@@ -147,7 +147,10 @@ TELEGRAM_CHAT_ID=     # ID czatu do wysyłania alertów
 
 ```env
 GRAFANA_PASSWORD=admin  # Hasło administratora Grafany — zmień przed wdrożeniem!
+GRAFANA_DB_PASSWORD=    # Hasło konta, którym Grafana czyta bazę — wymyśl własne
 ```
+
+Grafana łączy się z bazą kontem `grafana_reader`. Aplikacja zakłada je sama przy starcie. Konto może tylko czytać dane i nie widzi tabeli użytkowników.
 
 ---
 
