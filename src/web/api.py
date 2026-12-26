@@ -31,6 +31,7 @@ from src.models import (
 )
 from src.modbus.client import ModbusClient
 from src.auth import create_access_token, password_fingerprint, verify_password
+from src.web import login_limiter
 from src.web.deps import get_user_repo, get_current_user, get_admin_user
 
 logger = get_logger(__name__)
@@ -102,6 +103,7 @@ def get_event_repo(pool: Pool = Depends(get_pool)) -> EventRepository:
     tags=["Authentication"],
 )
 async def login_for_access_token(
+    request: Request,
     form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
     user_repo: Annotated[UserRepository, Depends(get_user_repo)],
 ):
@@ -109,9 +111,27 @@ async def login_for_access_token(
     Standard OAuth2 login flow.
     Exchanges username and password for a JWT access token.
     """
+    # nginx passes the real address; without it (direct access) use the connection's own
+    address = request.headers.get("x-real-ip") or (request.client.host if request.client else "")
+    # Cut like the column, so that long made-up names do not fill the memory
+    username = form_data.username[:50]
+    wait = login_limiter.seconds_to_wait(address, username)
+    if wait:
+        logger.warning("login_blocked", address=address, username=username, wait_seconds=wait)
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Zbyt wiele nieudanych prób logowania. Spróbuj ponownie za {math.ceil(wait / 60)} min.",
+            headers={"Retry-After": str(wait)},
+        )
+    # Counted before the slow check, so that parallel guesses cannot slip through
+    login_limiter.record_failure(address, username)
+
     user = await user_repo.get_user_by_username(form_data.username)
-    
-    if not user or not verify_password(form_data.password, user.hashed_password):
+
+    # bcrypt takes about 0.2 s of processor time: keep it out of the event loop
+    if not user or not await asyncio.to_thread(
+        verify_password, form_data.password, user.hashed_password
+    ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect username or password",
@@ -120,6 +140,8 @@ async def login_for_access_token(
     
     if not user.is_active:
         raise HTTPException(status_code=400, detail="Inactive user")
+
+    login_limiter.record_success(address, username)
 
     # Update last login time
     await user_repo.update_last_login(user.id)
