@@ -80,7 +80,7 @@ class EmailSettings(BaseSettings):
     port: int = Field(default=587, description="SMTP server port")
     user: str = Field(default="", description="SMTP username")
     password: str = Field(default="", description="SMTP password")
-    from_address: str = Field(default="", alias="from", description="From email address")
+    from_address: str = Field(default="", validation_alias="SMTP_FROM", description="From email address")
     use_tls: bool = Field(default=True, description="Use TLS encryption")
     
     @property
