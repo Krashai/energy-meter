@@ -325,7 +325,7 @@ function App() {
     };
 
     const deleteMeter = async (id: number) => {
-        if (!confirm("Czy na pewno chcesz usunąć ten licznik? Dane historyczne zostaną zachowane.")) return;
+        if (!confirm("Czy na pewno chcesz usunąć ten licznik? Jego dane historyczne (pomiary i odczyty mocy) zostaną trwale usunięte.")) return;
         try {
             const res = await apiFetch(`${API_BASE}/meters/${id}`, { method: 'DELETE' });
             if (!res.ok && res.status !== 204) throw new Error("Nie udało się usunąć licznika");
