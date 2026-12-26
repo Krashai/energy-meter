@@ -5,6 +5,7 @@ Uses aiosmtplib for async email sending.
 """
 
 from email.message import EmailMessage
+from html import escape
 from typing import Optional
 
 import aiosmtplib
@@ -45,7 +46,7 @@ async def send_email_alert(
         message = EmailMessage()
         message["From"] = settings.email.from_address or settings.email.user
         message["To"] = ", ".join(to_addresses)
-        message["Subject"] = f"[POWER GUARD {alert.alert_type.value}] {alert.meter_name}"
+        message["Subject"] = f"[POWER GUARD {alert.alert_type.value}] {" ".join(alert.meter_name.split())}"
         
         remaining = alert.time_remaining_seconds
         remaining_str = (
@@ -106,7 +107,7 @@ Wiadomość wygenerowana automatycznie przez Energy Monitor.
         
         <div class="meter-info">
             <span class="value-label">Licznik:</span>
-            <span class="value">{alert.meter_name}</span>
+            <span class="value">{escape(alert.meter_name)}</span>
         </div>
         
         <div class="meter-info">
