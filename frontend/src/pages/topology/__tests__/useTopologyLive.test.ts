@@ -24,3 +24,17 @@ it('drops the last power of a meter that went silent', async () => {
     await waitFor(() => expect(result.current.get(2)?.power_kw).toBe(51));
     expect(result.current.has(1)).toBe(false);
 });
+
+it('reconnects after an error response, e.g. while the backend restarts', async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn()
+        .mockResolvedValueOnce(new Response('starting', { status: 502 }))
+        .mockResolvedValue(stream([{ meter_id: 1, power_kw: 5, is_stale: false }]));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { result } = renderHook(() => useTopologyLive('t', onUnauthorized));
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(result.current.get(1)?.power_kw).toBe(5);
+});

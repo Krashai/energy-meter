@@ -42,7 +42,7 @@ export function useTopologyLive(token: string, onUnauthorized: () => void): Map<
             });
 
             if (res.status === 401) { onUnauthorized(); return; }
-            if (!res.ok || !res.body) return;
+            if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`); // retried below
 
             retryDelay.current = RECONNECT_BASE_MS;
 
