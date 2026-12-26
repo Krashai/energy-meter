@@ -699,7 +699,7 @@ class ReportRepository:
                     time_bucket($4::interval, time) AS bucket,
                     meter_id,
                     MAX(max_power_15min_kw) AS archived_peak_kw,
-                    SUM(delta_kwh) AS delta_kwh
+                    SUM(GREATEST(delta_kwh, 0)) AS delta_kwh  -- negative = counter reset
                 FROM per_reading_deltas
                 WHERE time >= $2::timestamptz
                 GROUP BY 1, 2
@@ -748,7 +748,6 @@ class ReportRepository:
             total_e = 0.0
             for r in rows:
                 e = r["total_energy_kwh"] if r["total_energy_kwh"] is not None else 0.0
-                if e < 0: e = 0.0 # Handle counter resets
                 total_e += e
 
                 avg_p = r["calculated_avg_power_kw"] or 0.0
