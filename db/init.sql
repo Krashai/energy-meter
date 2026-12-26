@@ -170,18 +170,30 @@ ORDER BY mc.name;
 -- Daily energy consumption and cost for Grafana
 -- =============================================================================
 CREATE OR REPLACE VIEW v_daily_energy_cost AS
-WITH daily_energy AS (
-    SELECT 
-        time_bucket('1 day', time) AS day,
+WITH deltas AS (
+    SELECT
+        -- A counter reading closes the 15 minutes before it: midnight belongs to the day before
+        time_bucket('1 day', time - INTERVAL '15 minutes') AS day,
         meter_id,
-        -- Calculate delta (difference between max and min readings per day)
-        MAX(active_energy_import_kwh) - MIN(active_energy_import_kwh) AS daily_kwh,
-        MAX(reactive_energy_ind_kvarh) - MIN(reactive_energy_ind_kvarh) AS daily_kvarh_ind,
-        MAX(reactive_energy_cap_kvarh) - MIN(reactive_energy_cap_kvarh) AS daily_kvarh_cap
+        active_energy_import_kwh - LAG(active_energy_import_kwh) OVER w AS kwh,
+        reactive_energy_ind_kvarh - LAG(reactive_energy_ind_kvarh) OVER w AS kvarh_ind,
+        reactive_energy_cap_kvarh - LAG(reactive_energy_cap_kvarh) OVER w AS kvarh_cap
     FROM measurements
-    GROUP BY 1, meter_id
+    WINDOW w AS (PARTITION BY meter_id ORDER BY time)
+),
+daily_energy AS (
+    SELECT
+        day,
+        meter_id,
+        -- A negative delta is a counter reset (replaced meter), not consumption
+        SUM(CASE WHEN kwh < 0 THEN 0 ELSE kwh END) AS daily_kwh,
+        SUM(CASE WHEN kvarh_ind < 0 THEN 0 ELSE kvarh_ind END) AS daily_kvarh_ind,
+        SUM(CASE WHEN kvarh_cap < 0 THEN 0 ELSE kvarh_cap END) AS daily_kvarh_cap
+    FROM deltas
+    WHERE kwh IS NOT NULL
+    GROUP BY day, meter_id
 )
-SELECT 
+SELECT
     de.day,
     mc.name,
     mc.location,
