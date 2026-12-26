@@ -85,10 +85,14 @@ function profileShare(profile: Profile, t: number, seed: number): number {
     const d = new Date(t);
     const hour = d.getHours() + d.getMinutes() / 60;
     const weekend = d.getDay() === 0 || d.getDay() === 6;
+    // After the weekend cold machines take more until they warm up
+    const monday = d.getDay() === 1;
+    const beforeMonday = monday && hour < 6;
+    const surge = monday && hour >= 6 && hour < 6.75 ? 1.35 : 1;
     switch (profile) {
         case 'constant': return 0.9;
-        case 'shifts': return !weekend && hour >= 6 && hour < 22 ? 0.9 : 0.15;
-        case 'cycles': return (weekend ? 0.45 : 0.65) + 0.25 * noise(seed + 50, t, 9 * MINUTE);
+        case 'shifts': return !weekend && hour >= 6 && hour < 22 ? 0.9 * surge : 0.15;
+        case 'cycles': return ((weekend || beforeMonday ? 0.45 : 0.65) + 0.25 * noise(seed + 50, t, 9 * MINUTE)) * surge;
         case 'office': return !weekend && hour >= 7 && hour < 17 ? 0.35 + 0.55 * Math.sin(((hour - 7) * Math.PI) / 10) : 0.15;
         case 'night': return hour >= 16 || hour < 7 ? 0.95 : 0.02;
     }

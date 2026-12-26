@@ -4,6 +4,7 @@ import {
     DemoMeter, GROUPS, HOUR, METERS, MINUTE, SILENT_FOR,
     energyBetween, isSilent, powerAt, thdCurrent, thdVoltage,
 } from './plant';
+import { startupReport } from './startup';
 
 const LIVE_INTERVAL_MS = 5000;
 const BUCKET_MS: Record<string, number> = { '15m': 15 * MINUTE, '1h': HOUR, '1d': 24 * HOUR, '1w': 168 * HOUR };
@@ -262,6 +263,8 @@ export function createDemoApi(clock: () => number = Date.now) {
             }
             case 'GET /topology/live':
                 return liveStream(init.signal);
+            case 'GET /reports/startup':
+                return json(startupReport(new URLSearchParams(path.split('?')[1]).get('month') ?? '', meters, clock()));
             case 'POST /reports/generate':
                 return report(body());
             case 'POST /reports/export':

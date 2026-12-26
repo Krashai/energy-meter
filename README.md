@@ -31,6 +31,7 @@ Przemysłowy system monitorowania energii elektrycznej oparty na protokole **Mod
 - **Archiwizacja liczników energii** — zbieranie kWh/kvarh co 15 minut dla dokładnych rozliczeń
 - **Dashboard** — podgląd live wszystkich urządzeń z kolorowym wskaźnikiem stanu (Online / Stale / Offline)
 - **Raporty i eksport CSV** — wykresy zużycia, kalkulacja kosztów, eksport z wyborem granulacji (15 min / 1h / 1 dzień)
+- **Rozruch po postoju** — czy włączanie maszyn po weekendzie robi szczyt mocy miesiąca, które liczniki się na niego składają i co uruchomić później
 - **Grupowanie liczników** — wirtualne grupy (np. "Hala A") do raportowania zbiorczego
 - **Dziennik zdarzeń** — automatyczne logowanie awarii komunikacji, restartów systemu i czasu trwania przerw
 - **Analiza harmonicznych** — monitoring THD, wykrywanie źródeł zakłóceń (EnergyGuard)
@@ -321,6 +322,10 @@ Znaczenie wskaźnika stanu:
 1. Zakładka **Reports & Export** w górnym menu
 2. Wybierz liczniki lub grupę → zakres dat → granulację (15 min / 1h / 1 dzień)
 3. Kliknij **Download Report** — plik CSV z separatorem `;` (kompatybilny z polskim Excel)
+
+### Rozruch po postoju
+
+Zakładka **Rozruch** porównuje najwyższą średnią moc 15-minutową z rozruchów (od godziny przed końcem postoju do 3 godzin po nim) z najwyższą w pozostałej części miesiąca. Moc zakładu to suma liczników bez licznika nadrzędnego. Gdy szczyt robi rozruch, aplikacja przesuwa zapisane przebiegi liczników o 15–60 minut i wskazuje, które (najwyżej 4) warto uruchomić później. Weekendy z produkcją są pomijane.
 
 ### Dziennik zdarzeń
 
