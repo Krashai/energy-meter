@@ -99,8 +99,8 @@ CREATE TABLE power_readings (
     PRIMARY KEY (time, meter_id)
 );
 
--- Convert to hypertable with shorter chunk interval (1 hour)
-SELECT create_hypertable('power_readings', 'time', chunk_time_interval => INTERVAL '1 hour');
+-- Convert to hypertable with shorter chunk interval (1 day)
+SELECT create_hypertable('power_readings', 'time', chunk_time_interval => INTERVAL '1 day');
 
 -- Index for recent readings lookup
 CREATE INDEX idx_power_readings_meter_recent ON power_readings(meter_id, time DESC);
