@@ -752,6 +752,8 @@ class ReportRepository:
 
         async with self.pool.acquire() as conn:
             names_rows = await conn.fetch("SELECT name, location FROM meters_config WHERE id = ANY($1::int[]) ORDER BY (location IS NULL OR location = ''), LOWER(location), LOWER(name)", meter_ids)
+            if not names_rows:
+                return None
 
             name_parts = []
             for r in names_rows:
