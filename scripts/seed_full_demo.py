@@ -24,6 +24,8 @@ METERS_TO_CREATE = [
     {"name": "EV-CHARGERS", "ip": "10.0.0.6", "loc": "Parking", "limit": 100.0, "type": "SPIKY"},
 ]
 
+HISTORY_DAYS = 7
+
 def get_power_for_profile(profile_type, hour):
     """Zwraca moc (kW) w zależności od typu profilu i godziny."""
     noise = random.uniform(0.9, 1.1) # +/- 10% szumu
@@ -71,7 +73,7 @@ async def seed_multiple():
     
     end_time = datetime.now(timezone.utc)
     end_time = end_time.replace(minute=end_time.minute // 15 * 15, second=0, microsecond=0)
-    start_time = end_time - timedelta(hours=24)
+    start_time = end_time - timedelta(days=HISTORY_DAYS)
     
     total_records = 0
 
@@ -88,15 +90,15 @@ async def seed_multiple():
             print(f"   [+] Utworzono: {m['name']} (ID: {meter_id})")
         else:
             print(f"   [.] Aktualizacja: {m['name']} (ID: {meter_id}) - czyszczenie starych danych...")
-            await conn.execute("DELETE FROM measurements WHERE meter_id = $1 AND time > NOW() - INTERVAL '2 days'", meter_id)
+            await conn.execute("DELETE FROM measurements WHERE meter_id = $1 AND time > NOW() - INTERVAL '8 days'", meter_id)
 
         # 2. Generuj dane
         records_measurements = []
         records_power = []
         current_energy = random.uniform(5000, 50000) # Losowy stan licznika początkowego
         
-        # 96 interwałów (24h * 4)
-        for i in range(97):
+        # 96 interwałów na dobę (24h * 4)
+        for i in range(HISTORY_DAYS * 96 + 1):
             t = start_time + timedelta(minutes=15 * i)
             hour = t.hour + (t.minute / 60)
             
