@@ -398,6 +398,7 @@ const TopologyPage: React.FC<TopologyPageProps> = ({ token, currentRate, configV
                     nodeTypes={nodeTypes}
                     onNodeClick={onNodeClick}
                     onPaneClick={onPaneClick}
+                    deleteKeyCode={null} // Backspace would take the selected meter off the diagram
                     fitView
                     fitViewOptions={{ padding: 0.2 }}
                     minZoom={0.2}
