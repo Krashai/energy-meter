@@ -681,25 +681,28 @@ class ReportRepository:
 
         # Advanced query: Calculate per-meter energy deltas and fetch real peaks (prioritize persistent archive)
         query = """
-            WITH per_meter_energy AS (
+            WITH per_reading_deltas AS (
+                -- One extra hour gives the first reading of the period its predecessor
                 SELECT
-                    time_bucket($4::interval, time) AS bucket,
+                    time,
                     meter_id,
-                    MAX(active_energy_import_kwh) AS energy_val,
-                    MAX(max_power_15min_kw) AS archived_peak_kw
+                    max_power_15min_kw,
+                    active_energy_import_kwh
+                        - LAG(active_energy_import_kwh) OVER (PARTITION BY meter_id ORDER BY time) AS delta_kwh
                 FROM measurements
                 WHERE meter_id = ANY($1::int[])
                   AND time >= ($2::timestamptz - interval '1 hour')
                   AND time <= $3::timestamptz
-                GROUP BY 1, 2
             ),
             per_meter_deltas AS (
                 SELECT
-                    bucket,
+                    time_bucket($4::interval, time) AS bucket,
                     meter_id,
-                    archived_peak_kw,
-                    energy_val - LAG(energy_val) OVER (PARTITION BY meter_id ORDER BY bucket) AS delta_kwh
-                FROM per_meter_energy
+                    MAX(max_power_15min_kw) AS archived_peak_kw,
+                    SUM(delta_kwh) AS delta_kwh
+                FROM per_reading_deltas
+                WHERE time >= $2::timestamptz
+                GROUP BY 1, 2
             ),
             per_meter_peaks AS (
                 SELECT
@@ -720,7 +723,6 @@ class ReportRepository:
                     SUM(COALESCE(e.archived_peak_kw, p.live_peak_kw)) AS total_max_power_kw
                 FROM per_meter_deltas e
                 LEFT JOIN per_meter_peaks p ON e.bucket = p.bucket AND e.meter_id = p.meter_id
-                WHERE e.bucket >= $2::timestamptz
                 GROUP BY 1
             )
             SELECT *,
