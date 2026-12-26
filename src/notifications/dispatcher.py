@@ -32,6 +32,11 @@ def _deliver_in_background(coro: Coroutine[Any, Any, None]) -> None:
     task.add_done_callback(_deliveries.discard)
 
 
+async def wait_for_deliveries() -> None:
+    """Let a short-lived script finish sending before its event loop closes."""
+    await asyncio.gather(*_deliveries, return_exceptions=True)
+
+
 class NotificationDispatcher:
     """
     Dispatches Power Guard alerts to configured notification channels.
