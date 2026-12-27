@@ -75,6 +75,17 @@ describe('demo backend', () => {
         expect(statement.in_progress).toBe(false);
     });
 
+    it('shows startups whose loads add up to the peak and an order that lowers it', async () => {
+        const report = await (await api()('/reports/startup?month=2026-06')).json();
+        expect(report.startups).toHaveLength(2); // Mondays 1 and 8 June
+        for (const s of report.startups) {
+            expect(s.meters.reduce((sum: number, m: any) => sum + m.at_peak_kw, 0)).toBeCloseTo(s.peak_kw, 5);
+        }
+        expect(report.verdict).toBe('start_in_turn');
+        expect(report.plan.peak_after_kw).toBeLessThan(report.plan.peak_before_kw);
+        expect((await (await api()('/reports/startup?month=2026-07')).json()).verdict).toBe('no_data');
+    });
+
     it('survives meters that are each other\'s parent', async () => {
         const handle = api();
         await handle('/meters/1', { method: 'PUT', body: JSON.stringify({ parent_meter_id: 3 }) });

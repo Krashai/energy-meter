@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Routes, Route, Link, useNavigate, useLocation } from 'react-router-dom';
-import { Zap, LayoutDashboard, BarChart2, ScrollText, GitFork, Gauge, Receipt, Moon, Settings, LogOut, X, Wifi, Pencil, Trash2, Plus, Radio } from 'lucide-react';
+import { Zap, LayoutDashboard, BarChart2, ScrollText, GitFork, Gauge, Receipt, Moon, Power, Settings, LogOut, X, Wifi, Pencil, Trash2, Plus, Radio } from 'lucide-react';
 
 import { API_BASE } from './config';
 
@@ -12,6 +12,7 @@ import LogsPage from './pages/LogsPage';
 import StandstillPage from './pages/StandstillPage';
 import TopologyPage from './pages/TopologyPage';
 import PowerGuardPage from './pages/PowerGuardPage';
+import StartupPage from './pages/StartupPage';
 
 // --- Types ---
 
@@ -450,6 +451,7 @@ function App() {
         { to: '/export', label: 'Raporty', icon: BarChart2 },
         { to: '/billing', label: 'Rozliczenia', icon: Receipt },
         { to: '/standstill', label: 'Postoje', icon: Moon },
+        { to: '/startup', label: 'Rozruch', icon: Power },
         { to: '/logs', label: 'Dziennik', icon: ScrollText },
         { to: '/topology', label: 'Topografia', icon: GitFork },
     ];
@@ -475,7 +477,7 @@ function App() {
                                 <Link
                                     key={to}
                                     to={to}
-                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-widest whitespace-nowrap transition-all ${
+                                    className={`flex items-center gap-1.5 px-2 min-[1800px]:px-2.5 py-1.5 rounded-lg text-xs font-black uppercase tracking-wide min-[1800px]:tracking-widest whitespace-nowrap transition-all ${
                                         active
                                             ? 'bg-slate-50 text-blue-600'
                                             : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50/50'
@@ -491,11 +493,11 @@ function App() {
                     <div className="ml-auto flex items-center gap-2">
                         {user && (
                             <>
-                                <div className="hidden md:block text-right">
+                                <div className="hidden min-[1500px]:block text-right whitespace-nowrap">
                                     <p className="text-[10px] font-black uppercase tracking-widest text-slate-900 leading-none">{user.full_name}</p>
                                     <p className="text-[9px] font-black uppercase tracking-widest text-slate-300 mt-0.5">{user.role === 'admin' ? 'Administrator' : 'Obserwator'}</p>
                                 </div>
-                                <div className="w-px h-5 bg-slate-100 mx-1" />
+                                <div className="hidden min-[1500px]:block w-px h-5 bg-slate-100 mx-1" />
                             </>
                         )}
                         <button
@@ -504,7 +506,7 @@ function App() {
                             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-all"
                         >
                             <LayoutDashboard size={12} />
-                            <span className="hidden 2xl:inline">Dashboard</span>
+                            <span className="hidden min-[1800px]:inline">Dashboard</span>
                         </button>
                         <button
                             onClick={() => setShowSettings(true)}
@@ -512,7 +514,7 @@ function App() {
                             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-all"
                         >
                             <Settings size={12} />
-                            <span className="hidden 2xl:inline">Ustawienia</span>
+                            <span className="hidden min-[1800px]:inline">Ustawienia</span>
                         </button>
                         <button
                             onClick={handleLogout}
@@ -520,7 +522,7 @@ function App() {
                             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest text-rose-400 hover:text-rose-600 hover:bg-rose-50 transition-all"
                         >
                             <LogOut size={12} />
-                            <span className="hidden 2xl:inline">Wyloguj</span>
+                            <span className="hidden min-[1800px]:inline">Wyloguj</span>
                         </button>
                     </div>
                 </div>
@@ -539,6 +541,7 @@ function App() {
                                     <Route path="/export" element={<ExportPage token={token!} meters={meters} groups={groups} currentRate={currentRate} onUnauthorized={handleLogout} />} />
                                     <Route path="/billing" element={<BillingPage token={token!} onUnauthorized={handleLogout} />} />
                                     <Route path="/standstill" element={<StandstillPage token={token!} isAdmin={user?.role === 'admin'} onUnauthorized={handleLogout} />} />
+                                    <Route path="/startup" element={<StartupPage token={token!} onUnauthorized={handleLogout} />} />
                                     <Route path="/logs" element={<LogsPage token={token!} onUnauthorized={handleLogout} />} />
                                 </Routes>
                             </div>
