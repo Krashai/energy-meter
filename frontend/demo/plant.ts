@@ -81,14 +81,20 @@ function noise(seed: number, t: number, periodMs: number): number {
     return at(n % 100_000) * (1 - s) + at((n + 1) % 100_000) * s;
 }
 
+/** Weeks are counted from a Monday. Every fifth weekend has a Saturday shift; every third one
+ *  the packing line and a compressor are left on. */
+const weekNumber = (t: number) => Math.floor((t - 4 * 24 * HOUR) / (7 * 24 * HOUR));
+const saturdayShift = (d: Date) => d.getDay() === 6 && d.getHours() >= 6 && d.getHours() < 14 && weekNumber(d.getTime()) % 5 === 3;
+const leftOn = (t: number) => weekNumber(t) % 3 === 1;
+
 function profileShare(profile: Profile, t: number, seed: number): number {
     const d = new Date(t);
     const hour = d.getHours() + d.getMinutes() / 60;
-    const weekend = d.getDay() === 0 || d.getDay() === 6;
+    const weekend = (d.getDay() === 0 || d.getDay() === 6) && !saturdayShift(d);
     switch (profile) {
         case 'constant': return 0.9;
-        case 'shifts': return !weekend && hour >= 6 && hour < 22 ? 0.9 : 0.15;
-        case 'cycles': return (weekend ? 0.45 : 0.65) + 0.25 * noise(seed + 50, t, 9 * MINUTE);
+        case 'shifts': return !weekend && hour >= 6 && hour < 22 ? 0.9 : weekend && !leftOn(t) ? 0.02 : 0.15;
+        case 'cycles': return (weekend ? (seed === 9 && leftOn(t) ? 0.2 : 0.08) : 0.65) + (weekend ? 0.05 : 0.25) * noise(seed + 50, t, 9 * MINUTE);
         case 'office': return !weekend && hour >= 7 && hour < 17 ? 0.35 + 0.55 * Math.sin(((hour - 7) * Math.PI) / 10) : 0.15;
         case 'night': return hour >= 16 || hour < 7 ? 0.95 : 0.02;
     }

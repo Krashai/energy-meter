@@ -32,7 +32,7 @@ from src.models import (
 )
 from src.modbus.client import ModbusClient
 from src.auth import create_access_token, password_fingerprint, verify_password
-from src.web import login_limiter
+from src.web import login_limiter, standstill
 from src.web.deps import get_user_repo, get_current_user, get_admin_user
 
 logger = get_logger(__name__)
@@ -62,6 +62,9 @@ async def database_rejected_value(request: Request, exc: asyncpg.DataError) -> J
 
 # Mount static files
 app.mount("/static", StaticFiles(directory="frontend"), name="static")
+
+
+app.include_router(standstill.router)
 
 
 @app.get("/", include_in_schema=False)

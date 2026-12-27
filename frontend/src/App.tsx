@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Routes, Route, Link, useNavigate, useLocation } from 'react-router-dom';
-import { Zap, LayoutDashboard, BarChart2, ScrollText, GitFork, Receipt, Settings, LogOut, X, Wifi, Pencil, Trash2, Plus, Radio } from 'lucide-react';
+import { Zap, LayoutDashboard, BarChart2, ScrollText, GitFork, Receipt, Moon, Settings, LogOut, X, Wifi, Pencil, Trash2, Plus, Radio } from 'lucide-react';
 
 import { API_BASE } from './config';
 
@@ -9,6 +9,7 @@ import Dashboard from './pages/Dashboard';
 import ExportPage from './pages/ExportPage';
 import BillingPage from './pages/BillingPage';
 import LogsPage from './pages/LogsPage';
+import StandstillPage from './pages/StandstillPage';
 import TopologyPage from './pages/TopologyPage';
 
 // --- Types ---
@@ -446,6 +447,7 @@ function App() {
         { to: '/', label: 'Panel Główny', icon: LayoutDashboard },
         { to: '/export', label: 'Raporty', icon: BarChart2 },
         { to: '/billing', label: 'Rozliczenia', icon: Receipt },
+        { to: '/standstill', label: 'Postoje', icon: Moon },
         { to: '/logs', label: 'Dziennik', icon: ScrollText },
         { to: '/topology', label: 'Topografia', icon: GitFork },
     ];
@@ -533,6 +535,7 @@ function App() {
                                     <Route path="/" element={<Dashboard key={dashboardKey} token={token!} meters={meters} groups={groups} currentRate={currentRate} thdThreshold={parseFloat(thdThreshold)} onUnauthorized={handleLogout} />} />
                                     <Route path="/export" element={<ExportPage token={token!} meters={meters} groups={groups} currentRate={currentRate} onUnauthorized={handleLogout} />} />
                                     <Route path="/billing" element={<BillingPage token={token!} onUnauthorized={handleLogout} />} />
+                                    <Route path="/standstill" element={<StandstillPage token={token!} isAdmin={user?.role === 'admin'} onUnauthorized={handleLogout} />} />
                                     <Route path="/logs" element={<LogsPage token={token!} onUnauthorized={handleLogout} />} />
                                 </Routes>
                             </div>
