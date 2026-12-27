@@ -33,6 +33,7 @@ Przemysłowy system monitorowania energii elektrycznej oparty na protokole **Mod
 - **Rozliczenia** — zestawienie miesiąca do porównania z fakturą: zużycie, koszt, szczyt mocy, energia bierna, postoje
 - **Raporty i eksport CSV** — wykresy zużycia, kalkulacja kosztów, eksport z wyborem granulacji (15 min / 1h / 1 dzień)
 - **Raport z postojów** — zużycie i koszt weekendów bez produkcji, liczniki pobierające więcej niż zwykle
+- **Rozruch po postoju** — czy włączanie maszyn po weekendzie robi szczyt mocy miesiąca, które liczniki się na niego składają i co uruchomić później
 - **Grupowanie liczników** — wirtualne grupy (np. "Hala A") do raportowania zbiorczego
 - **Dziennik zdarzeń** — automatyczne logowanie awarii komunikacji, restartów systemu i czasu trwania przerw
 - **Analiza harmonicznych** — monitoring THD, wykrywanie źródeł zakłóceń (EnergyGuard)
@@ -342,6 +343,10 @@ Zakładka **Postoje** pokazuje ostatni zakończony postój (domyślnie od piątk
 - liczniki, które pobierały więcej niż zwykle: o co najmniej 1 kW i 20% ponad medianę do 8 poprzednich postojów.
 
 Weekend z produkcją jest rozpoznawany po poborze mocy (co najmniej 4 godziny wyraźnie ponad poziom postoju) i nie wchodzi do porównań. Pomyłkę poprawia przycisk **Była produkcja** / **To był postój**, a godziny zmienia się pod **Godziny postoju**.
+
+### Rozruch po postoju
+
+Zakładka **Rozruch** porównuje najwyższą średnią moc 15-minutową z rozruchów (od godziny przed końcem postoju do 3 godzin po nim) z najwyższą w pozostałej części miesiąca. Moc zakładu liczona jest z tych samych liczników co w zestawieniu miesięcznym. Gdy szczyt robi rozruch, aplikacja przesuwa zapisane przebiegi liczników o 15–60 minut i wskazuje, które (najwyżej 4) warto uruchomić później. Po weekendzie z produkcją poniedziałek liczy się jako rozruch tylko wtedy, gdy zakład przed nim stanął.
 
 ### Dziennik zdarzeń
 

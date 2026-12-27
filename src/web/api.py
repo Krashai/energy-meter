@@ -34,6 +34,7 @@ from src.modbus.client import ModbusClient
 from src.auth import create_access_token, password_fingerprint, verify_password
 from src.web import login_limiter, standstill
 from src.web.deps import get_user_repo, get_current_user, get_admin_user
+from src.web.startup import router as startup_router
 
 logger = get_logger(__name__)
 
@@ -668,6 +669,9 @@ async def topology_live_stream(
             "Connection": "keep-alive",
         },
     )
+
+
+app.include_router(startup_router)
 
 
 @app.get("/{full_path:path}", include_in_schema=False)
