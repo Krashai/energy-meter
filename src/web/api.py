@@ -23,15 +23,16 @@ from typing import List, Annotated
 from src.logging_config import get_logger
 from src.database.connection import get_pool
 from src.database.repository import MeterRepository, ReportRepository, SettingsRepository, GroupRepository, UserRepository, EventRepository
+from src.database.billing import BillingRepository
 from src.loops.energy_guard import EnergyGuardState
 from src.models import (
     MeterConfig, MeterCreate, MeterUpdate, ReportRequest, ReportResponse,
     AppSettings, AppSettingsUpdate, MeterGroup, MeterGroupCreate,
-    MeterTestRequest, Token, User, SystemEvent, TopologyNode, TopologyLiveEvent
+    MeterTestRequest, MonthlyStatement, Token, User, SystemEvent, TopologyNode, TopologyLiveEvent
 )
 from src.modbus.client import ModbusClient
 from src.auth import create_access_token, password_fingerprint, verify_password
-from src.web import login_limiter, power_guard
+from src.web import login_limiter, power_guard, standstill
 from src.web.deps import get_user_repo, get_current_user, get_admin_user
 
 logger = get_logger(__name__)
@@ -61,6 +62,10 @@ async def database_rejected_value(request: Request, exc: asyncpg.DataError) -> J
 
 # Mount static files
 app.mount("/static", StaticFiles(directory="frontend"), name="static")
+
+
+app.include_router(standstill.router)
+app.include_router(power_guard.router)
 
 
 @app.get("/", include_in_schema=False)
@@ -432,6 +437,21 @@ async def export_report_csv(
 
 
 @app.get(
+    "/reports/monthly",
+    response_model=MonthlyStatement,
+    summary="Monthly statement of the site",
+    tags=["Reports"],
+)
+async def get_monthly_statement(
+    month: str = Query(pattern=r"^20\d\d-(0[1-9]|1[0-2])$", description="Calendar month, e.g. 2026-11"),
+    pool: Pool = Depends(get_pool),
+    _: User = Depends(get_current_user),
+):
+    """Energy, cost, peak power and reactive energy of one month, to compare with the invoice."""
+    return await BillingRepository(pool).get_monthly_statement(month)
+
+
+@app.get(
     "/settings",
     response_model=AppSettings,
     summary="Get global settings",
@@ -649,9 +669,6 @@ async def topology_live_stream(
             "Connection": "keep-alive",
         },
     )
-
-
-app.include_router(power_guard.router)
 
 
 @app.get("/{full_path:path}", include_in_schema=False)

@@ -1,13 +1,15 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Routes, Route, Link, useNavigate, useLocation } from 'react-router-dom';
-import { Zap, LayoutDashboard, BarChart2, ScrollText, GitFork, Gauge, Settings, LogOut, X, Wifi, Pencil, Trash2, Plus, Radio } from 'lucide-react';
+import { Zap, LayoutDashboard, BarChart2, ScrollText, GitFork, Gauge, Receipt, Moon, Settings, LogOut, X, Wifi, Pencil, Trash2, Plus, Radio } from 'lucide-react';
 
 import { API_BASE } from './config';
 
 // Pages
 import Dashboard from './pages/Dashboard';
 import ExportPage from './pages/ExportPage';
+import BillingPage from './pages/BillingPage';
 import LogsPage from './pages/LogsPage';
+import StandstillPage from './pages/StandstillPage';
 import TopologyPage from './pages/TopologyPage';
 import PowerGuardPage from './pages/PowerGuardPage';
 
@@ -446,6 +448,8 @@ function App() {
         { to: '/', label: 'Panel Główny', icon: LayoutDashboard },
         { to: '/power-guard', label: 'Strażnik', icon: Gauge },
         { to: '/export', label: 'Raporty', icon: BarChart2 },
+        { to: '/billing', label: 'Rozliczenia', icon: Receipt },
+        { to: '/standstill', label: 'Postoje', icon: Moon },
         { to: '/logs', label: 'Dziennik', icon: ScrollText },
         { to: '/topology', label: 'Topografia', icon: GitFork },
     ];
@@ -464,14 +468,14 @@ function App() {
 
                     <div className="w-px h-5 bg-slate-100 mx-2" />
 
-                    <nav className="flex items-center gap-1">
+                    <nav className="flex items-center gap-1 min-w-0 overflow-x-auto">
                         {navTabs.map(({ to, label, icon: Icon }) => {
                             const active = location.pathname === to;
                             return (
                                 <Link
                                     key={to}
                                     to={to}
-                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-widest transition-all ${
+                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-widest whitespace-nowrap transition-all ${
                                         active
                                             ? 'bg-slate-50 text-blue-600'
                                             : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50/50'
@@ -496,24 +500,27 @@ function App() {
                         )}
                         <button
                             onClick={handleShowDashboard}
+                            title="Dashboard" aria-label="Dashboard"
                             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-all"
                         >
                             <LayoutDashboard size={12} />
-                            Dashboard
+                            <span className="hidden 2xl:inline">Dashboard</span>
                         </button>
                         <button
                             onClick={() => setShowSettings(true)}
+                            title="Ustawienia" aria-label="Ustawienia"
                             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-all"
                         >
                             <Settings size={12} />
-                            Ustawienia
+                            <span className="hidden 2xl:inline">Ustawienia</span>
                         </button>
                         <button
                             onClick={handleLogout}
+                            title="Wyloguj" aria-label="Wyloguj"
                             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest text-rose-400 hover:text-rose-600 hover:bg-rose-50 transition-all"
                         >
                             <LogOut size={12} />
-                            Wyloguj
+                            <span className="hidden 2xl:inline">Wyloguj</span>
                         </button>
                     </div>
                 </div>
@@ -530,6 +537,8 @@ function App() {
                                     <Route path="/" element={<Dashboard key={dashboardKey} token={token!} meters={meters} groups={groups} currentRate={currentRate} thdThreshold={parseFloat(thdThreshold)} onUnauthorized={handleLogout} />} />
                                     <Route path="/power-guard" element={<PowerGuardPage token={token!} meters={meters} onUnauthorized={handleLogout} />} />
                                     <Route path="/export" element={<ExportPage token={token!} meters={meters} groups={groups} currentRate={currentRate} onUnauthorized={handleLogout} />} />
+                                    <Route path="/billing" element={<BillingPage token={token!} onUnauthorized={handleLogout} />} />
+                                    <Route path="/standstill" element={<StandstillPage token={token!} isAdmin={user?.role === 'admin'} onUnauthorized={handleLogout} />} />
                                     <Route path="/logs" element={<LogsPage token={token!} onUnauthorized={handleLogout} />} />
                                 </Routes>
                             </div>
