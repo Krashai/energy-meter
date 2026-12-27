@@ -320,6 +320,10 @@ Znaczenie wskaźnika stanu:
 1. **Settings** → **Groups** → wpisz nazwę → zaznacz liczniki → **Create Group**
 2. Grupy służą do raportowania zbiorczego (np. suma zużycia całej hali)
 
+### Menu
+
+W górnym menu są **Panel Główny**, **Raporty** i **Ustawienia**. Strażnik, Rozliczenia, Postoje, Rozruch, Dziennik i Topografia są pod przyciskiem **Więcej**.
+
 ### Strażnik mocy
 
 Zakładka **Strażnik** pokazuje, jaką średnią mocą zamknie się trwający kwadrans, i porównuje ją z mocą umowną. Prognoza to energia zużyta od początku kwadransa i ta, która dojdzie do jego końca przy obecnym poborze. Strażnik tylko ostrzega, niczego nie wyłącza.
@@ -350,7 +354,7 @@ Moc umowną i liczniki, które razem mierzą cały zakład, wpisz w **Ustawienia
 
 ### Raporty i eksport CSV
 
-1. Zakładka **Reports & Export** w górnym menu
+1. Zakładka **Raporty** w górnym menu
 2. Wybierz liczniki lub grupę → zakres dat → granulację (15 min / 1h / 1 dzień)
 3. Kliknij **Download Report** — plik CSV z separatorem `;` (kompatybilny z polskim Excel)
 

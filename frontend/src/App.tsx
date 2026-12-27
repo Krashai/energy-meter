@@ -3,6 +3,7 @@ import { Routes, Route, Link, useNavigate, useLocation } from 'react-router-dom'
 import { Zap, LayoutDashboard, BarChart2, ScrollText, GitFork, Gauge, Receipt, Moon, Power, Settings, LogOut, X, Wifi, Pencil, Trash2, Plus, Radio } from 'lucide-react';
 
 import { API_BASE } from './config';
+import MoreMenu, { type NavItem } from './MoreMenu';
 
 // Pages
 import Dashboard from './pages/Dashboard';
@@ -88,11 +89,6 @@ function App() {
 
     const navigate = useNavigate();
     const location = useLocation();
-
-    const handleShowDashboard = () => {
-        setDashboardKey(k => k + 1);
-        navigate('/');
-    };
 
     // Wrapper around fetch that auto-logs-out on 401 and throws on non-2xx.
     const apiFetch = async (url: string, options: RequestInit = {}): Promise<Response> => {
@@ -445,10 +441,12 @@ function App() {
         );
     }
 
-    const navTabs = [
+    const mainTabs: NavItem[] = [
         { to: '/', label: 'Panel Główny', icon: LayoutDashboard },
-        { to: '/power-guard', label: 'Strażnik', icon: Gauge },
         { to: '/export', label: 'Raporty', icon: BarChart2 },
+    ];
+    const moreTabs: NavItem[] = [
+        { to: '/power-guard', label: 'Strażnik', icon: Gauge },
         { to: '/billing', label: 'Rozliczenia', icon: Receipt },
         { to: '/standstill', label: 'Postoje', icon: Moon },
         { to: '/startup', label: 'Rozruch', icon: Power },
@@ -460,69 +458,64 @@ function App() {
         <div className="min-h-screen bg-white flex flex-col">
             {/* Navbar */}
             <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-slate-100">
-                <div className="max-w-[1800px] mx-auto px-8 flex items-center gap-2 h-14">
-                    <Link to="/" className="flex items-center gap-2 mr-4">
+                <div className="max-w-[1800px] mx-auto px-2 sm:px-8 flex items-center gap-1 sm:gap-2 h-14">
+                    <Link to="/" className="hidden min-[400px]:flex items-center gap-2 sm:mr-4" aria-label="EnergyGuard">
                         <div className="w-7 h-7 bg-slate-900 rounded-lg flex items-center justify-center">
                             <Zap size={13} className="text-white" strokeWidth={2.5} />
                         </div>
-                        <span className="text-sm font-black tracking-tighter uppercase text-slate-900 hidden sm:block">EnergyGuard</span>
+                        <span className="text-sm font-black tracking-tighter uppercase text-slate-900 hidden lg:block">EnergyGuard</span>
                     </Link>
 
-                    <div className="w-px h-5 bg-slate-100 mx-2" />
+                    <div className="hidden sm:block w-px h-5 bg-slate-100 mx-2" />
 
-                    <nav className="flex items-center gap-1 min-w-0 overflow-x-auto">
-                        {navTabs.map(({ to, label, icon: Icon }) => {
+                    <nav className="flex items-center sm:gap-1">
+                        {mainTabs.map(({ to, label, icon: Icon }) => {
                             const active = location.pathname === to;
                             return (
                                 <Link
                                     key={to}
                                     to={to}
-                                    className={`flex items-center gap-1.5 px-2 min-[1800px]:px-2.5 py-1.5 rounded-lg text-xs font-black uppercase tracking-wide min-[1800px]:tracking-widest whitespace-nowrap transition-all ${
+                                    aria-current={active ? 'page' : undefined}
+                                    onClick={to === '/' ? () => setDashboardKey(k => k + 1) : undefined} // back to the general view
+                                    className={`flex items-center gap-1.5 px-1 min-[360px]:px-2 sm:px-3 py-2.5 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-black uppercase tracking-wide whitespace-nowrap transition-all ${
                                         active
                                             ? 'bg-slate-50 text-blue-600'
                                             : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50/50'
                                     }`}
                                 >
-                                    <Icon size={14} />
+                                    <Icon size={14} className="hidden sm:block" />
                                     {label}
                                 </Link>
                             );
                         })}
+                        <MoreMenu items={moreTabs} />
                     </nav>
 
-                    <div className="ml-auto flex items-center gap-2">
+                    <div className="ml-auto flex items-center sm:gap-2">
                         {user && (
                             <>
-                                <div className="hidden min-[1500px]:block text-right whitespace-nowrap">
+                                <div className="hidden lg:block text-right whitespace-nowrap">
                                     <p className="text-[10px] font-black uppercase tracking-widest text-slate-900 leading-none">{user.full_name}</p>
                                     <p className="text-[9px] font-black uppercase tracking-widest text-slate-300 mt-0.5">{user.role === 'admin' ? 'Administrator' : 'Obserwator'}</p>
                                 </div>
-                                <div className="hidden min-[1500px]:block w-px h-5 bg-slate-100 mx-1" />
+                                <div className="hidden lg:block w-px h-5 bg-slate-100 mx-1" />
                             </>
                         )}
                         <button
-                            onClick={handleShowDashboard}
-                            title="Dashboard" aria-label="Dashboard"
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-all"
-                        >
-                            <LayoutDashboard size={12} />
-                            <span className="hidden min-[1800px]:inline">Dashboard</span>
-                        </button>
-                        <button
                             onClick={() => setShowSettings(true)}
                             title="Ustawienia" aria-label="Ustawienia"
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-all"
+                            className="flex items-center gap-1.5 px-2 sm:px-3 py-2.5 sm:py-1.5 rounded-lg text-xs font-black uppercase tracking-wide text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-all"
                         >
-                            <Settings size={12} />
-                            <span className="hidden min-[1800px]:inline">Ustawienia</span>
+                            <Settings size={14} />
+                            <span className="hidden md:inline">Ustawienia</span>
                         </button>
                         <button
                             onClick={handleLogout}
                             title="Wyloguj" aria-label="Wyloguj"
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest text-rose-400 hover:text-rose-600 hover:bg-rose-50 transition-all"
+                            className="flex items-center gap-1.5 px-2 sm:px-3 py-2.5 sm:py-1.5 rounded-lg text-xs font-black uppercase tracking-wide text-rose-400 hover:text-rose-600 hover:bg-rose-50 transition-all"
                         >
-                            <LogOut size={12} />
-                            <span className="hidden min-[1800px]:inline">Wyloguj</span>
+                            <LogOut size={14} />
+                            <span className="hidden xl:inline">Wyloguj</span>
                         </button>
                     </div>
                 </div>
