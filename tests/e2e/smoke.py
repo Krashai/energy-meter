@@ -85,7 +85,8 @@ def meter_ip(name: str) -> str:
 
 
 print("Addresses from the README")
-for path in ("/", "/energy", "/energy/", "/energy/logs", "/energy/export", "/energy/standstill", "/energy/topology"):
+for path in ("/", "/energy", "/energy/", "/energy/logs", "/energy/export", "/energy/standstill",
+             "/energy/topology", "/energy/power-guard"):
     status, page, final = http("GET", WEB + path)
     check(f"GET {path} shows the application", status == 200 and b'id="root"' in page, final)
 page = http("GET", WEB + "/energy/")[1].decode()
@@ -135,6 +136,8 @@ check("full electrical profile stored", sql(
 check("overload raises one CRITICAL alert", wait_for(lambda: sql(
     f"SELECT string_agg(alert_type, ',') FROM power_guard_alerts WHERE meter_id={ids['overload']}"
 ) == "CRITICAL"))
+live = api("GET", f"/power-guard/live?meter_id={ids['overload']}")[1]
+check("Power Guard screen shows the same alarm", live["level"] == "CRITICAL", live["forecast_kw"])
 time.sleep(25)
 gaps = sql("SELECT ROUND(MAX(EXTRACT(EPOCH FROM g))) FROM (SELECT time - LAG(time) OVER "
            f"(ORDER BY time) AS g FROM power_readings WHERE meter_id={ids['ok']}) s")

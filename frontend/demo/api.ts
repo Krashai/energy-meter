@@ -4,6 +4,7 @@ import {
     DemoMeter, GROUPS, HOUR, METERS, MINUTE, SILENT_FOR,
     energyBetween, isSilent, powerAt, thdCurrent, thdVoltage,
 } from './plant';
+import { powerGuardHistory, powerGuardLive, powerGuardTarget } from './powerGuard';
 import { createStandstill } from './standstill';
 import { startupReport } from './startup';
 
@@ -34,7 +35,7 @@ export function createDemoApi(clock: () => number = Date.now) {
         currency: 'PLN',
         thd_alarm_threshold_pct: 8.0,
         energy_guard_correlation_window_sec: 120,
-        site_contracted_power_kw: 700 as number | null,
+        site_contracted_power_kw: 550 as number | null,
         site_meter_ids: [] as number[],
     };
 
@@ -330,6 +331,15 @@ export function createDemoApi(clock: () => number = Date.now) {
                 return noContent();
             case 'GET /events':
                 return json(events());
+            case 'GET /power-guard/live':
+            case 'GET /power-guard/history': {
+                const params = new URLSearchParams(path.split('?')[1]);
+                const target = powerGuardTarget(params, meters, settings);
+                if (!target) return error(404, 'Meter not found.');
+                return json(route.endsWith('live')
+                    ? powerGuardLive(target, meters, clock())
+                    : powerGuardHistory(target, meters, clock(), params));
+            }
             case 'GET /topology/tree':
                 return json(meters.filter((m) => m.is_active));
             case 'GET /topology/unassigned': {

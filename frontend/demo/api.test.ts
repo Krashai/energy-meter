@@ -92,6 +92,22 @@ describe('demo backend', () => {
         expect(await firstLiveEvents(handle)).toHaveLength(12);
     });
 
+    it('guards the connection, and one meter when asked', async () => {
+        const read = async (path: string) => (await api()(path)).json();
+        const site = await read('/power-guard/live?');
+        const one = await read('/power-guard/live?meter_id=1');
+        expect(site.measured_by).toEqual(['TR-1', 'TR-2']);
+        expect(site.limit_kw).toBe(550);
+        expect(one.limit_kw).toBe(630);
+        expect(site.forecast_kw).toBeGreaterThan(one.forecast_kw);
+        expect(site.seconds_remaining).toBe(600);
+        expect((await read('/power-guard/live?meter_id=12')).silent_meters).toEqual(['Oświetlenie placu']);
+        expect((await api()('/power-guard/live?meter_id=99')).status).toBe(404);
+        const month = await read('/power-guard/history?date_from=2026-06-01T00:00:00Z&date_to=2026-07-01T00:00:00Z');
+        expect(month.quarters).toBe(9 * 96 + 41);
+        expect(month.over_limit.every((q: any) => q.avg_kw > 550)).toBe(true);
+    });
+
     it('shows a standstill with something left on, and leaves out the weekend with production', async () => {
         const handle = createDemoApi(() => Date.parse('2026-12-26T12:00:00Z'));
         const report = await (await handle('/reports/standstill')).json();
