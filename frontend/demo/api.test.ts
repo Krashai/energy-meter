@@ -64,6 +64,17 @@ describe('demo backend', () => {
         expect(await total('1w')).toBeCloseTo(quarters, 0);
     });
 
+    it('settles a month with the energy that the report shows for the main meters', async () => {
+        const statement = await (await api()('/reports/monthly?month=2026-05')).json();
+        const report = await (await api()('/reports/generate', post({
+            meter_ids: [1, 2], date_from: statement.period_start, date_to: statement.period_end, granularity: '1d', rate_pln_per_kwh: 1,
+        }))).json();
+        expect(statement.energy_kwh).toBeCloseTo(report.total_energy_kwh, 0);
+        expect(statement.meters.map((m: any) => m.name)).toEqual(['TR-1', 'TR-2']);
+        expect(statement.standstill.count).toBe(5);
+        expect(statement.in_progress).toBe(false);
+    });
+
     it('survives meters that are each other\'s parent', async () => {
         const handle = api();
         await handle('/meters/1', { method: 'PUT', body: JSON.stringify({ parent_meter_id: 3 }) });

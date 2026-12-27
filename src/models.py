@@ -306,6 +306,54 @@ class ReportResponse(BaseModel):
     data: list[ReportDataPoint]
 
 
+class PowerExcess(BaseModel):
+    """Power drawn above the contracted one in a month."""
+    quarters: int
+    max_kw: float
+    charged_kw: float = Field(description="Sum of the ten largest hourly excesses")
+
+
+class StandstillShare(BaseModel):
+    """What the plant used in a month while it stood still."""
+    count: int
+    production_count: int = Field(description="Weekends with production, not counted as standstill")
+    energy_kwh: float
+    cost_pln: float
+    share_pct: float | None
+
+
+class StatementMeter(BaseModel):
+    """Part of one meter in the monthly statement."""
+    meter_id: int
+    name: str
+    energy_kwh: float | None = Field(description="None = no readings in the month")
+
+
+class MonthlyStatement(BaseModel):
+    """What the site used in a calendar month, in the terms of the electricity invoice."""
+    month: str
+    period_start: datetime
+    period_end: datetime
+    in_progress: bool
+    has_data: bool
+    quarters: int = Field(description="Full quarters settled so far")
+    incomplete_quarters: int = Field(description="Quarters without a reading of every meter")
+    energy_kwh: float
+    rate_pln_per_kwh: float
+    cost_pln: float
+    contracted_power_kw: float | None
+    peak_kw: float | None = Field(description="Highest 15-minute average power")
+    peak_time: datetime | None = Field(description="Start of that quarter")
+    excess: PowerExcess | None
+    inductive_kvarh: float | None
+    capacitive_kvarh: float | None
+    tg_phi: float | None
+    tg_phi_limit: float
+    inductive_excess_kvarh: float | None
+    standstill: StandstillShare
+    meters: list[StatementMeter]
+
+
 class AppSettings(BaseModel):
     """Global application settings."""
     energy_price_kwh: float = Field(description="Price per kWh")

@@ -30,6 +30,7 @@ Przemysłowy system monitorowania energii elektrycznej oparty na protokole **Mod
 - **Monitoring w czasie rzeczywistym** — pełny profil elektryczny co 20 sekund: napięcia, prądy, moce (P/Q/S), PF, THD, częstotliwość, asymetria faz
 - **Archiwizacja liczników energii** — zbieranie kWh/kvarh co 15 minut dla dokładnych rozliczeń
 - **Dashboard** — podgląd live wszystkich urządzeń z kolorowym wskaźnikiem stanu (Online / Stale / Offline)
+- **Rozliczenia** — zestawienie miesiąca do porównania z fakturą: zużycie, koszt, szczyt mocy, energia bierna, postoje
 - **Raporty i eksport CSV** — wykresy zużycia, kalkulacja kosztów, eksport z wyborem granulacji (15 min / 1h / 1 dzień)
 - **Grupowanie liczników** — wirtualne grupy (np. "Hala A") do raportowania zbiorczego
 - **Dziennik zdarzeń** — automatyczne logowanie awarii komunikacji, restartów systemu i czasu trwania przerw
@@ -315,6 +316,17 @@ Znaczenie wskaźnika stanu:
 
 1. **Settings** → **Groups** → wpisz nazwę → zaznacz liczniki → **Create Group**
 2. Grupy służą do raportowania zbiorczego (np. suma zużycia całej hali)
+
+### Rozliczenia
+
+Zestawienie miesiąca do porównania z fakturą, dla całego przyłącza:
+
+- zużycie i koszt przy obecnej stawce, bez opłat stałych i kar,
+- szczyt miesiąca (średnia z 15 minut) względem mocy umownej, liczba przekroczeń i suma 10 największych, po jednym z każdej godziny,
+- energia bierna i tg φ; bez opłat do 0,4, pojemnościowa płatna w całości,
+- udział postojów, bez weekendów z produkcją.
+
+Moc umowną i liczniki, które razem mierzą cały zakład, wpisz w **Ustawienia → Ogólne**. Miesiąc liczy się według czasu polskiego.
 
 ### Raporty i eksport CSV
 
