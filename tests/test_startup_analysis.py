@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from src.startup_analysis import Meter, QUARTER, analyze_startups, quarters
+from src.startup_analysis import Meter, QUARTER, analyze_startups, quarters, site_meters
 
 START = datetime(2026, 11, 1, tzinfo=timezone.utc)
 END = datetime(2026, 12, 1, tzinfo=timezone.utc)
@@ -26,6 +26,12 @@ def curve(off, on, surge=(), since=timedelta(0), working=lambda q: True):
 
 def analyze(meters, power, restarts=MONDAYS):
     return analyze_startups(meters, power, restarts, START, END)
+
+
+def test_site_is_the_chosen_meters_and_everything_below_them():
+    meters = [Meter(1, "Grid"), Meter(2, "Main", None, 1), Meter(3, "Hall", None, 2),
+              Meter(4, "Oven", None, 3), Meter(5, "Tenant", None, 1)]
+    assert site_meters(meters, [2]) == [Meter(2, "Main"), meters[2], meters[3]]
 
 
 def test_two_surges_at_once_make_the_peak_and_should_go_in_turn():
@@ -120,3 +126,15 @@ def test_nothing_to_analyze(restarts, power, verdict):
 def test_meters_that_point_at_each_other_do_not_hang():
     result = analyze([Meter(1, "A", None, 2), Meter(2, "B", None, 1)], {1: curve(0, 5), 2: curve(0, 5)})
     assert result["verdict"] in ("no_data", "no_startups")
+
+
+@pytest.mark.parametrize("sunday_kw, counted", [(5, True), (50, False)])
+def test_after_production_only_a_plant_that_stopped_starts_up(sunday_kw, counted):
+    load = curve(5, 50, surge=(80,))
+    worked = MONDAYS[1]
+    for q in quarters(worked - timedelta(hours=40), worked):
+        load[q] = 50 if q < worked - timedelta(hours=30) else sunday_kw
+    result = analyze_startups([Meter(1, "Oven")], {1: load}, MONDAYS, START, END, {worked})
+    assert (worked in [s["restart"] for s in result["startups"]]) is counted
+    # The surge of a real startup must not pass for a peak outside the startups
+    assert result["verdict"] == ("level_stays_high" if counted else "not_the_peak")

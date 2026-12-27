@@ -6,9 +6,10 @@ Pure calculations on 15-minute average power, the value a network operator bills
 A quarter is named by its start; all times carry a time zone.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from statistics import median
+from typing import Collection
 
 QUARTER = timedelta(minutes=15)
 HOUR = timedelta(hours=1)
@@ -41,6 +42,16 @@ class Meter:
 
 
 Series = dict[datetime, float]
+
+
+def site_meters(meters: list[Meter], site_ids: list[int]) -> list[Meter]:
+    """The meters that measure the site, as the top of the tree, and all the meters below them."""
+    found = [replace(m, parent_id=None) for m in meters if m.id in site_ids]
+    known = {m.id for m in found}
+    while below := [m for m in meters if m.parent_id in known and m.id not in known]:
+        found += below
+        known |= {m.id for m in below}
+    return found
 
 
 class Plant:
@@ -148,6 +159,12 @@ def _analyze_startup(plant: Plant, restart: datetime) -> dict | None:
     }
 
 
+def _stood_still(startup: dict, rest_kw: float) -> bool:
+    """Whether the power before a startup was nearer to the plant at rest than at work."""
+    work = startup["after_kw"] if startup["after_kw"] is not None else startup["peak_kw"]
+    return startup["before_kw"] < (rest_kw + work) / 2
+
+
 def _simulate(plant: Plant, restart: datetime, delays: dict[int, int]) -> Series:
     """Plant power around a startup if the given meters started later by so many quarters."""
     result = {}
@@ -231,25 +248,37 @@ def analyze_startups(
     restarts: list[datetime],
     start: datetime,
     end: datetime,
+    after_production: Collection[datetime] = (),
 ) -> dict:
     """
     Analyze the startups of a period (a month).
 
-    `restarts` are the ends of standstills; only those within the period count. `power` should
+    `restarts` are the ends of standstills; only those within the period count. Those also in
+    `after_production` follow a weekend with production: they count when the plant did stand
+    still in the end (a Saturday shift only), not when it worked until then. `power` should
     reach LOAD_LEAD before the first and LOAD_LENGTH after the last of them.
     """
     plant = Plant(meters, power)
-    restarts = sorted(r for r in set(restarts) if start <= r < end)
+    startups = [
+        s for r in sorted(set(restarts)) if start <= r < end
+        if (s := _analyze_startup(plant, r)) is not None
+    ]
+    rests = [s["before_kw"] for s in startups if s["restart"] not in after_production]
+    rest = median(rests) if rests else 0.0
+    startups = [
+        s for s in startups
+        if s["restart"] not in after_production or _stood_still(s, rest)
+    ]
 
     in_startup = {
-        q for r in restarts for q in quarters(r - STARTUP_LEAD, r + STARTUP_LENGTH)
+        q for s in startups
+        for q in quarters(s["restart"] - STARTUP_LEAD, s["restart"] + STARTUP_LENGTH)
     }
     recorded = {q for series in power.values() for q in series if start <= q < end}
     known = {q: kw for q in recorded if (kw := plant.plant(q)) is not None}
     outside = {q: kw for q, kw in known.items() if q not in in_startup}
     other_time = max(outside, key=outside.__getitem__) if outside else None
 
-    startups = [s for r in restarts if (s := _analyze_startup(plant, r)) is not None]
     highest = max(startups, key=lambda s: s["peak_kw"]) if startups else None
 
     plan = None

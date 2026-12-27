@@ -85,7 +85,7 @@ def meter_ip(name: str) -> str:
 
 
 print("Addresses from the README")
-for path in ("/", "/energy", "/energy/", "/energy/logs", "/energy/export", "/energy/topology"):
+for path in ("/", "/energy", "/energy/", "/energy/logs", "/energy/export", "/energy/standstill", "/energy/topology"):
     status, page, final = http("GET", WEB + path)
     check(f"GET {path} shows the application", status == 200 and b'id="root"' in page, final)
 page = http("GET", WEB + "/energy/")[1].decode()
@@ -203,6 +203,8 @@ check("5 demo meters", len(demo) == 5)
 check("create group", api("POST", "/groups", {"name": "Hala A", "meter_ids": demo})[0] == 201)
 check("same group again rejected",
       api("POST", "/groups", {"name": "Hala A", "meter_ids": demo})[0] == 400)
+status, standstill = api("GET", "/reports/standstill")
+check("standstill report", status == 200 and len(standstill["history"]) == 13, status)
 totals = {}
 for granularity in ("15m", "1h", "1d"):
     status, report = api("POST", "/reports/generate", {

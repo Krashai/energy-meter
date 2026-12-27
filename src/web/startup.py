@@ -1,20 +1,20 @@
 """Startup analysis endpoint: is the peak of the month made by the start after a standstill."""
 
 import asyncio
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Annotated, Literal
 
 from asyncpg import Pool
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 
+from src.billing import month_bounds
 from src.database.connection import get_pool
 from src.database.quarter_power import get_quarter_power
-from src.database.repository import MeterRepository
+from src.database.repository import MeterRepository, SettingsRepository
 from src.database.standstill import StandstillRepository
 from src.models import User
-from src.standstill import PLANT_TZ
-from src.startup_analysis import LOAD_LEAD, LOAD_LENGTH, Meter, analyze_startups
+from src.startup_analysis import LOAD_LEAD, LOAD_LENGTH, Meter, analyze_startups, site_meters
 from src.web.deps import get_current_user
 
 router = APIRouter(tags=["Reports"])
@@ -79,14 +79,6 @@ class StartupReport(BaseModel):
     plan: StartupPlan | None
 
 
-def month_bounds(month: str) -> tuple[datetime, datetime]:
-    """Start and end of a "YYYY-MM" month in Polish time."""
-    year, number = (int(part) for part in month.split("-"))
-    start = datetime(year, number, 1, tzinfo=PLANT_TZ)
-    end = datetime(year + number // 12, number % 12 + 1, 1, tzinfo=PLANT_TZ)
-    return start.astimezone(timezone.utc), end.astimezone(timezone.utc)
-
-
 @router.get(
     "/reports/startup",
     response_model=StartupReport,
@@ -98,14 +90,20 @@ async def get_startup_report(
     current_user: Annotated[User, Depends(get_current_user)],
 ):
     start, end = month_bounds(month)
-    active = await MeterRepository(pool).get_active_meters()
-    meters = [Meter(m.id, m.name, m.location, m.parent_meter_id) for m in active]
+    # The same meters as in the monthly statement, so that both show the same peak
+    site_ids = (await SettingsRepository(pool).get_site_connection())["meter_ids"]
+    everything = [
+        Meter(m.id, m.name, m.location, m.parent_meter_id)
+        for m in await MeterRepository(pool).get_all_meters() if m.is_active or m.id in site_ids
+    ]
+    meters = site_meters(everything, site_ids)
     power = await get_quarter_power(
         pool, [m.id for m in meters], start - LOAD_LEAD, end + LOAD_LENGTH
     )
     standstills = await StandstillRepository(pool).get_standstills(start, end)
-    # After a weekend with production there is nothing to start up
-    restarts = [s.window.end for s in standstills if s.kind == "standstill"]
+    restarts = [s.window.end for s in standstills]
+    after_production = {s.window.end for s in standstills if s.kind == "production"}
     # Seconds of calculation for many meters: keep them out of the event loop
-    result = await asyncio.to_thread(analyze_startups, meters, power, restarts, start, end)
+    result = await asyncio.to_thread(
+        analyze_startups, meters, power, restarts, start, end, after_production)
     return {"month": month, **result}

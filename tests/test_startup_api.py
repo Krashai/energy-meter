@@ -77,14 +77,40 @@ async def test_startup_that_makes_the_peak(admin_client, plant):
     assert report["plan"]["peak_after_kw"] == pytest.approx(150)
 
 
-async def test_weekend_with_production_has_no_startup(admin_client, test_db_pool, plant):
+async def test_site_meters_from_the_settings_give_the_peak_of_the_monthly_statement(admin_client, plant):
+    response = await admin_client.put("/settings", json={"site_meter_ids": [plant[0]]})
+    assert response.status_code == 204
+    try:
+        report = await get(admin_client, "2026-10")
+        statement = (await admin_client.get("/reports/monthly", params={"month": "2026-10"})).json()
+    finally:
+        await admin_client.put("/settings", json={"site_meter_ids": []})
+    highest = max(s["peak_kw"] for s in report["startups"])
+    assert highest == pytest.approx(100)
+    assert statement["peak_kw"] == pytest.approx(highest, abs=0.1)
+    assert {m["meter_id"] for s in report["startups"] for m in s["meters"]} == {plant[0]}
+
+
+async def test_weekend_worked_through_has_no_startup(admin_client, test_db_pool, plant):
+    # From Friday 16 October 22:00 until Monday 6:00 both meters keep drawing 50 kW, not 5
+    since, until = datetime(2026, 10, 16, 20, tzinfo=timezone.utc), datetime(2026, 10, 19, 4, tzinfo=timezone.utc)
+    await test_db_pool.execute("""
+        UPDATE measurements SET active_energy_import_kwh = active_energy_import_kwh
+            + 45 * EXTRACT(EPOCH FROM LEAST(time, $3) - $2) / 3600
+        WHERE meter_id = ANY($1::int[]) AND time > $2""", plant, since, until)
+    report = await get(admin_client, "2026-10")
+    assert [s["restart"][:10] for s in report["startups"]] == ["2026-10-05", "2026-10-12", "2026-10-26"]
+
+
+async def test_saturday_shift_leaves_the_monday_startup(admin_client, test_db_pool, plant):
     standstills = StandstillRepository(test_db_pool)
-    await standstills.mark_week("2026-W42", "production")  # Friday 16 October
+    await standstills.mark_week("2026-W42", "production")  # Friday 16 October, at rest on Sunday
     try:
         report = await get(admin_client, "2026-10")
     finally:
         await standstills.mark_week("2026-W42", None)
-    assert [s["restart"][:10] for s in report["startups"]] == ["2026-10-05", "2026-10-12", "2026-10-26"]
+    assert len(report["startups"]) == 4
+    assert report["verdict"] == "start_in_turn"
 
 
 async def test_month_without_readings(admin_client, plant):
