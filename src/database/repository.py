@@ -4,6 +4,7 @@ Database repositories for Energy Monitor.
 Provides data access layer for meters, measurements, and alerts.
 """
 
+import json
 from datetime import datetime, timedelta, timezone
 
 from asyncpg import Pool
@@ -586,7 +587,54 @@ class SettingsRepository:
                 "currency": s.get("currency", "PLN"),
                 "thd_alarm_threshold_pct": float(s.get("thd_alarm_threshold_pct", 8.0)),
                 "energy_guard_correlation_window_sec": int(s.get("energy_guard_correlation_window_sec", 120)),
+                "site_contracted_power_kw": float(s["site_contracted_power_kw"]) if "site_contracted_power_kw" in s else None,
+                "site_meter_ids": json.loads(s.get("site_meter_ids", "[]")),
             }
+
+    async def get_site_connection(self) -> dict:
+        """
+        Return the meters that together measure the site and its contracted power.
+
+        Without a choice these are the active meters with no active meter above. A chosen meter
+        that no longer exists, or lies below another chosen one, is left out: its energy would
+        be counted twice. With one meter and no contracted power entered, the limit of that
+        meter applies; with several there is no telling, so the power is None.
+        """
+        settings = await self.get_settings()
+        async with self.pool.acquire() as conn:
+            rows = await conn.fetch(
+                "SELECT id, parent_meter_id, contracted_power_kw, is_active FROM meters_config ORDER BY id")
+        meters = {r["id"]: r for r in rows}
+        chosen = {i for i in settings["site_meter_ids"] if i in meters}
+        chosen = chosen or {i for i, r in meters.items() if r["is_active"]}
+
+        def below_chosen(meter_id: int) -> bool:
+            seen = {meter_id}
+            parent = meters[meter_id]["parent_meter_id"]
+            while parent is not None and parent not in seen:
+                if parent in chosen:
+                    return True
+                seen.add(parent)
+                parent = meters[parent]["parent_meter_id"]
+            return False
+
+        meter_ids = [i for i in meters if i in chosen and not below_chosen(i)]
+        power = settings["site_contracted_power_kw"]
+        if power is None and len(meter_ids) == 1:
+            power = float(meters[meter_ids[0]]["contracted_power_kw"])
+        return {"meter_ids": meter_ids, "contracted_power_kw": power}
+
+    async def update_site_connection(self, changes: dict) -> None:
+        """Save site_contracted_power_kw (None forgets it) and site_meter_ids, whichever is given."""
+        upsert = "INSERT INTO app_settings (key, value, updated_at) VALUES ($1, $2, NOW()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()"
+        async with self.pool.acquire() as conn:
+            async with conn.transaction():
+                if changes.get("site_contracted_power_kw") is not None:
+                    await conn.execute(upsert, 'site_contracted_power_kw', str(changes["site_contracted_power_kw"]))
+                elif "site_contracted_power_kw" in changes:
+                    await conn.execute("DELETE FROM app_settings WHERE key = 'site_contracted_power_kw'")
+                if changes.get("site_meter_ids") is not None:
+                    await conn.execute(upsert, 'site_meter_ids', json.dumps(sorted(set(changes["site_meter_ids"]))))
 
     async def get_energy_guard_settings(self) -> dict:
         """Return EnergyGuard thresholds with fallback defaults (no DB migration required)."""

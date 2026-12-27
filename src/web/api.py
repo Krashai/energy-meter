@@ -23,11 +23,12 @@ from typing import List, Annotated
 from src.logging_config import get_logger
 from src.database.connection import get_pool
 from src.database.repository import MeterRepository, ReportRepository, SettingsRepository, GroupRepository, UserRepository, EventRepository
+from src.database.billing import BillingRepository
 from src.loops.energy_guard import EnergyGuardState
 from src.models import (
     MeterConfig, MeterCreate, MeterUpdate, ReportRequest, ReportResponse,
     AppSettings, AppSettingsUpdate, MeterGroup, MeterGroupCreate,
-    MeterTestRequest, Token, User, SystemEvent, TopologyNode, TopologyLiveEvent
+    MeterTestRequest, MonthlyStatement, Token, User, SystemEvent, TopologyNode, TopologyLiveEvent
 )
 from src.modbus.client import ModbusClient
 from src.auth import create_access_token, password_fingerprint, verify_password
@@ -435,6 +436,21 @@ async def export_report_csv(
 
 
 @app.get(
+    "/reports/monthly",
+    response_model=MonthlyStatement,
+    summary="Monthly statement of the site",
+    tags=["Reports"],
+)
+async def get_monthly_statement(
+    month: str = Query(pattern=r"^20\d\d-(0[1-9]|1[0-2])$", description="Calendar month, e.g. 2026-11"),
+    pool: Pool = Depends(get_pool),
+    _: User = Depends(get_current_user),
+):
+    """Energy, cost, peak power and reactive energy of one month, to compare with the invoice."""
+    return await BillingRepository(pool).get_monthly_statement(month)
+
+
+@app.get(
     "/settings",
     response_model=AppSettings,
     summary="Get global settings",
@@ -462,6 +478,8 @@ async def update_settings(
     # Checked here because FastAPI cannot serialise inf in its own validation error
     if settings.energy_price_kwh is not None and math.isinf(settings.energy_price_kwh):
         raise HTTPException(status_code=422, detail="energy_price_kwh must be a finite number")
+    if settings.site_contracted_power_kw is not None and math.isinf(settings.site_contracted_power_kw):
+        raise HTTPException(status_code=422, detail="site_contracted_power_kw must be a finite number")
     if settings.energy_price_kwh is not None:
         await repo.update_price(settings.energy_price_kwh)
     if settings.thd_alarm_threshold_pct is not None or settings.energy_guard_correlation_window_sec is not None:
@@ -469,6 +487,9 @@ async def update_settings(
             thd_threshold=settings.thd_alarm_threshold_pct,
             correlation_window_sec=settings.energy_guard_correlation_window_sec,
         )
+    site = settings.model_dump(exclude_unset=True, include={"site_contracted_power_kw", "site_meter_ids"})
+    if site:
+        await repo.update_site_connection(site)
     return Response(status_code=204)
 
 

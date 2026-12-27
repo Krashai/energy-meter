@@ -33,6 +33,8 @@ export function createDemoApi(clock: () => number = Date.now) {
         currency: 'PLN',
         thd_alarm_threshold_pct: 8.0,
         energy_guard_correlation_window_sec: 120,
+        site_contracted_power_kw: 700 as number | null,
+        site_meter_ids: [] as number[],
     };
 
     const standstill = createStandstill();
@@ -162,6 +164,76 @@ export function createDemoApi(clock: () => number = Date.now) {
         });
     };
 
+    // Same rules as src/billing.py: quarters of the main meters together, one excess an hour
+    const monthly = (month: string) => {
+        const now = clock();
+        const [year, number] = month.split('-').map(Number);
+        const start = new Date(year, number - 1, 1).getTime();
+        const end = new Date(year, number, 1).getTime();
+        const main = meters.filter((m) => (settings.site_meter_ids.length
+            ? settings.site_meter_ids.includes(m.id) : m.is_active && m.parent_meter_id == null));
+        const quarter = 15 * MINUTE;
+        const quarters = Math.max(0, Math.floor((Math.min(end, now) - start) / quarter));
+        const atRest = (t: number) => {
+            const d = new Date(t);
+            return [0, 6].includes(d.getDay()) || (d.getDay() === 5 && d.getHours() >= 22) || (d.getDay() === 1 && d.getHours() < 6);
+        };
+        const perMeter = main.map(() => 0);
+        const power: number[] = [];
+        let standstill = 0;
+        let weekends = 0;
+        for (let q = 0; q < quarters; q++) {
+            const t = start + q * quarter;
+            const kw = main.map((m) => powerAt(m.id, t + quarter / 2, meters, now));
+            kw.forEach((x, i) => { perMeter[i] += x / 4; });
+            power.push(kw.reduce((a, b) => a + b, 0));
+            if (atRest(t)) {
+                standstill += power[q] / 4;
+                if (q === 0 || !atRest(t - quarter)) weekends++;
+            }
+        }
+        const energy = power.reduce((a, b) => a + b, 0) / 4;
+        const hasData = quarters > 0 && main.length > 0;
+        const peak = hasData ? power.indexOf(power.reduce((a, b) => Math.max(a, b))) : null;
+        const limit = settings.site_contracted_power_kw ?? (main.length === 1 ? main[0].contracted_power_kw : null);
+        const over = power.map((x) => Math.max(0, x - (limit ?? 0)));
+        const hourly = over.filter((_, i) => i % 4 === 0).map((_, h) => Math.max(...over.slice(4 * h, 4 * h + 4))).sort((a, b) => b - a);
+        const inductive = energy * 0.43;
+        return json({
+            month,
+            period_start: new Date(start).toISOString(),
+            period_end: new Date(end).toISOString(),
+            in_progress: now < end,
+            has_data: hasData,
+            quarters,
+            incomplete_quarters: 0,
+            energy_kwh: round(energy, 2),
+            rate_pln_per_kwh: settings.energy_price_kwh,
+            cost_pln: round(energy * settings.energy_price_kwh, 2),
+            contracted_power_kw: limit,
+            peak_kw: peak === null ? null : round(power[peak], 2),
+            peak_time: peak === null ? null : new Date(start + peak * quarter).toISOString(),
+            excess: limit === null || !hasData ? null : {
+                quarters: over.filter((x) => x > 0).length,
+                max_kw: round(hourly[0], 2),
+                charged_kw: round(hourly.slice(0, 10).reduce((a, b) => a + b, 0), 2),
+            },
+            inductive_kvarh: hasData ? round(inductive, 2) : null,
+            capacitive_kvarh: hasData ? round(energy * 0.004, 2) : null,
+            tg_phi: energy > 0 ? 0.43 : null,
+            tg_phi_limit: 0.4,
+            inductive_excess_kvarh: hasData ? round(inductive - 0.4 * energy, 2) : null,
+            standstill: {
+                count: weekends,
+                production_count: 0,
+                energy_kwh: round(standstill, 2),
+                cost_pln: round(standstill * settings.energy_price_kwh, 2),
+                share_pct: energy > 0 ? round((100 * standstill) / energy, 1) : null,
+            },
+            meters: main.map((m, i) => ({ meter_id: m.id, name: m.name, energy_kwh: round(perMeter[i], 2) })),
+        });
+    };
+
     const csv = async (request: ReportRequest) => {
         const generated = report(request);
         if (!generated.ok) return generated;
@@ -267,6 +339,10 @@ export function createDemoApi(clock: () => number = Date.now) {
                 return liveStream(init.signal);
             case 'POST /reports/generate':
                 return report(body());
+            case 'GET /reports/monthly': {
+                const month = new URLSearchParams(path.split('?')[1]).get('month') ?? '';
+                return monthly(/^\d{4}-\d{2}$/.test(month) ? month : new Date(clock()).toISOString().slice(0, 7));
+            }
             case 'POST /reports/export':
                 return csv(body());
             case 'GET /reports/standstill': {

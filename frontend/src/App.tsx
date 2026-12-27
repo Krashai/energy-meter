@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Routes, Route, Link, useNavigate, useLocation } from 'react-router-dom';
-import { Zap, LayoutDashboard, BarChart2, ScrollText, GitFork, Moon, Settings, LogOut, X, Wifi, Pencil, Trash2, Plus, Radio } from 'lucide-react';
+import { Zap, LayoutDashboard, BarChart2, ScrollText, GitFork, Receipt, Moon, Settings, LogOut, X, Wifi, Pencil, Trash2, Plus, Radio } from 'lucide-react';
 
 import { API_BASE } from './config';
 
 // Pages
 import Dashboard from './pages/Dashboard';
 import ExportPage from './pages/ExportPage';
+import BillingPage from './pages/BillingPage';
 import LogsPage from './pages/LogsPage';
 import StandstillPage from './pages/StandstillPage';
 import TopologyPage from './pages/TopologyPage';
@@ -54,6 +55,8 @@ function App() {
     const [thdThreshold, setThdThreshold] = useState<string>('8.0');
     const [corrWindowSec, setCorrWindowSec] = useState<string>('120');
     const [egSaveMsg, setEgSaveMsg] = useState<string | null>(null);
+    const [sitePower, setSitePower] = useState<string>('');
+    const [siteMeters, setSiteMeters] = useState<Set<number>>(new Set());
 
     // Settings Modal
     const [showSettings, setShowSettings] = useState(false);
@@ -171,6 +174,8 @@ function App() {
                     setNewRate(data.energy_price_kwh.toString());
                     setThdThreshold((data.thd_alarm_threshold_pct ?? 8.0).toString());
                     setCorrWindowSec((data.energy_guard_correlation_window_sec ?? 120).toString());
+                    setSitePower(data.site_contracted_power_kw?.toString() ?? '');
+                    setSiteMeters(new Set(data.site_meter_ids ?? []));
                 }
             })
             .catch(err => console.error("Błąd podczas pobierania ustawień", err));
@@ -237,6 +242,30 @@ function App() {
         } catch (err: any) {
             alert(err.message);
         }
+    };
+
+    const saveSiteConnection = async () => {
+        try {
+            const power = sitePower.trim() === '' ? null : Number(sitePower);
+            if (power !== null && !(power > 0)) throw new Error("Nieprawidłowa moc umowna przyłącza");
+
+            const response = await apiFetch(`${API_BASE}/settings`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ site_contracted_power_kw: power, site_meter_ids: [...siteMeters] })
+            });
+
+            if (!response.ok) throw new Error("Nie udało się zapisać przyłącza");
+            alert("Przyłącze zapisane!");
+        } catch (err: any) {
+            alert(err.message);
+        }
+    };
+
+    const toggleSiteMeter = (id: number) => {
+        const next = new Set(siteMeters);
+        if (!next.delete(id)) next.add(id);
+        setSiteMeters(next);
     };
 
     const saveEnergyGuardSettings = async () => {
@@ -417,6 +446,7 @@ function App() {
     const navTabs = [
         { to: '/', label: 'Panel Główny', icon: LayoutDashboard },
         { to: '/export', label: 'Raporty', icon: BarChart2 },
+        { to: '/billing', label: 'Rozliczenia', icon: Receipt },
         { to: '/standstill', label: 'Postoje', icon: Moon },
         { to: '/logs', label: 'Dziennik', icon: ScrollText },
         { to: '/topology', label: 'Topografia', icon: GitFork },
@@ -436,14 +466,14 @@ function App() {
 
                     <div className="w-px h-5 bg-slate-100 mx-2" />
 
-                    <nav className="flex items-center gap-1">
+                    <nav className="flex items-center gap-1 min-w-0 overflow-x-auto">
                         {navTabs.map(({ to, label, icon: Icon }) => {
                             const active = location.pathname === to;
                             return (
                                 <Link
                                     key={to}
                                     to={to}
-                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-widest transition-all ${
+                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-widest whitespace-nowrap transition-all ${
                                         active
                                             ? 'bg-slate-50 text-blue-600'
                                             : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50/50'
@@ -468,24 +498,27 @@ function App() {
                         )}
                         <button
                             onClick={handleShowDashboard}
+                            title="Dashboard" aria-label="Dashboard"
                             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-all"
                         >
                             <LayoutDashboard size={12} />
-                            Dashboard
+                            <span className="hidden 2xl:inline">Dashboard</span>
                         </button>
                         <button
                             onClick={() => setShowSettings(true)}
+                            title="Ustawienia" aria-label="Ustawienia"
                             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-all"
                         >
                             <Settings size={12} />
-                            Ustawienia
+                            <span className="hidden 2xl:inline">Ustawienia</span>
                         </button>
                         <button
                             onClick={handleLogout}
+                            title="Wyloguj" aria-label="Wyloguj"
                             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest text-rose-400 hover:text-rose-600 hover:bg-rose-50 transition-all"
                         >
                             <LogOut size={12} />
-                            Wyloguj
+                            <span className="hidden 2xl:inline">Wyloguj</span>
                         </button>
                     </div>
                 </div>
@@ -501,6 +534,7 @@ function App() {
                                 <Routes>
                                     <Route path="/" element={<Dashboard key={dashboardKey} token={token!} meters={meters} groups={groups} currentRate={currentRate} thdThreshold={parseFloat(thdThreshold)} onUnauthorized={handleLogout} />} />
                                     <Route path="/export" element={<ExportPage token={token!} meters={meters} groups={groups} currentRate={currentRate} onUnauthorized={handleLogout} />} />
+                                    <Route path="/billing" element={<BillingPage token={token!} onUnauthorized={handleLogout} />} />
                                     <Route path="/standstill" element={<StandstillPage token={token!} isAdmin={user?.role === 'admin'} onUnauthorized={handleLogout} />} />
                                     <Route path="/logs" element={<LogsPage token={token!} onUnauthorized={handleLogout} />} />
                                 </Routes>
@@ -549,6 +583,27 @@ function App() {
                                         <input type="number" step="0.01" className={inputCls} value={newRate} onChange={e => setNewRate(e.target.value)} />
                                     </div>
                                     <button className={btnPrimary} onClick={saveGeneralSettings}>Zapisz Stawkę</button>
+
+                                    <div className="border-t border-slate-100 pt-6 space-y-4">
+                                        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Przyłącze zakładu</p>
+                                        <div>
+                                            <label className={labelCls} htmlFor="site-power">Moc umowna przyłącza (kW)</label>
+                                            <input id="site-power" type="number" min="0" className={inputCls} placeholder="z umowy z dystrybutorem" value={sitePower} onChange={e => setSitePower(e.target.value)} />
+                                        </div>
+                                        <div>
+                                            <label className={labelCls}>Liczniki, które razem mierzą cały zakład</label>
+                                            <div className="bg-slate-50 rounded-xl border border-slate-200 p-3 max-h-40 overflow-y-auto space-y-2">
+                                                {meters.map(m => (
+                                                    <label key={m.id} className="flex items-center gap-3 cursor-pointer">
+                                                        <input type="checkbox" checked={siteMeters.has(m.id)} onChange={() => toggleSiteMeter(m.id)} className="rounded" />
+                                                        <span className="text-[11px] font-black text-slate-700 uppercase tracking-widest">{m.name}{m.location ? ` (${m.location})` : ''}</span>
+                                                    </label>
+                                                ))}
+                                            </div>
+                                            <p className="text-xs text-slate-500 mt-2">Bez wyboru liczą się wszystkie liczniki, które nie mają licznika nadrzędnego.</p>
+                                        </div>
+                                        <button className={btnPrimary} onClick={saveSiteConnection}>Zapisz przyłącze</button>
+                                    </div>
                                 </div>
                             )}
 
