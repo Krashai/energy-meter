@@ -211,20 +211,28 @@ Cały proces aktualizacji obsługuje jeden skrypt:
 ./update.sh
 ```
 
-Skrypt wykonuje sekwencyjnie:
+Uruchamiaj go w terminalu, zawsze w tym samym katalogu aplikacji. Skrypt po kolei:
 
-1. **Backup bazy danych** — pełny dump SQL zapisany w `backups/` (z automatyczną rotacją — przechowuje 5 ostatnich)
-2. **`git pull`** — pobiera najnowszy kod z repozytorium
-3. **Rebuild kontenerów** — `docker compose up -d --build`
-4. **Migracje schematu** — automatycznie aplikuje nowe pliki SQL z `db/migrations/` (każda migracja uruchamia się dokładnie raz)
+1. **Robi kopię bazy** w `backups/` (przechowuje 5 ostatnich) i sprawdza, że jest pełna. Zatrzymaną bazę najpierw uruchamia. Bez udanej kopii nie rusza dalej.
+2. **Pobiera nową wersję** (`git pull`) i od tego miejsca działa już jako nowa wersja skryptu.
+3. **Pyta o brakujące ustawienia** i zapisuje je w `.env`. Obecne hasło bazy znajduje sam, a hasła, których nikt nie wpisuje ręcznie, losuje. Sprawdza też, czy hasło z `.env` pasuje do bazy.
+4. **Przebudowuje i uruchamia aplikację** (`docker compose up -d --build`), a potem stosuje nowe pliki z `db/migrations/`.
+5. **Porównuje liczbę liczników i pomiarów** sprzed aktualizacji i po niej. Jeśli jest ich mniej, zgłasza błąd i podaje, która kopia zawiera komplet.
 
-> **Ważne:** Jeśli którykolwiek krok się nie powiedzie, skrypt zatrzymuje się natychmiast. Dane są zawsze zabezpieczone backupem wykonanym przed jakąkolwiek zmianą.
+Jeśli którykolwiek krok się nie powiedzie, skrypt zatrzymuje się i pisze, co zrobić. Uruchomiony bez terminala (np. z crona) o nic nie pyta, tylko wypisuje brakujące ustawienia i kończy pracę.
+
+Jeśli masz wersję sprzed tych zmian, pierwszy raz uruchom aktualizację tak, żeby od razu zadziałał nowy skrypt:
+
+```bash
+git pull && ./update.sh
+```
 
 ### Bezpieczeństwo danych przy aktualizacji
 
-- Dane w bazie są przechowywane w **Docker named volume** (`timescale_data`) — nie są niszczone przez rebuild kontenerów
-- Backup jest tworzony **przed** `git pull` — nawet gdyby aktualizacja się nie powiodła, dane są bezpieczne
-- Migracje są **idempotentne** — każda uruchamia się tylko raz, nigdy nie nadpisze już zastosowanych zmian
+- Baza leży w woluminie Dockera (`timescale_data`), którego przebudowa kontenerów nie rusza. Usuwa go `docker compose down -v`, więc nie używaj opcji `-v`.
+- Każda migracja uruchamia się raz i w całości: nieudana jest wycofywana.
+- Kopie leżą na tym samym nośniku co baza. Co jakiś czas skopiuj najnowszą na inny komputer.
+- Niezależnie od aktualizacji baza sama usuwa zużycie 15-minutowe starsze niż 5 lat i odczyty mocy starsze niż 30 dni.
 
 ### Dodawanie migracji schematu (dla deweloperów)
 
