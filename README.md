@@ -31,6 +31,7 @@ Przemysłowy system monitorowania energii elektrycznej oparty na protokole **Mod
 - **Archiwizacja liczników energii** — zbieranie kWh/kvarh co 15 minut dla dokładnych rozliczeń
 - **Dashboard** — podgląd live wszystkich urządzeń z kolorowym wskaźnikiem stanu (Online / Stale / Offline)
 - **Raporty i eksport CSV** — wykresy zużycia, kalkulacja kosztów, eksport z wyborem granulacji (15 min / 1h / 1 dzień)
+- **Raport z postojów** — zużycie i koszt weekendów bez produkcji, liczniki pobierające więcej niż zwykle
 - **Grupowanie liczników** — wirtualne grupy (np. "Hala A") do raportowania zbiorczego
 - **Dziennik zdarzeń** — automatyczne logowanie awarii komunikacji, restartów systemu i czasu trwania przerw
 - **Analiza harmonicznych** — monitoring THD, wykrywanie źródeł zakłóceń (EnergyGuard)
@@ -321,6 +322,14 @@ Znaczenie wskaźnika stanu:
 1. Zakładka **Reports & Export** w górnym menu
 2. Wybierz liczniki lub grupę → zakres dat → granulację (15 min / 1h / 1 dzień)
 3. Kliknij **Download Report** — plik CSV z separatorem `;` (kompatybilny z polskim Excel)
+
+### Raport z postojów
+
+Zakładka **Postoje** pokazuje ostatni zakończony postój (domyślnie od piątku 22:00 do poniedziałku 6:00 czasu polskiego):
+- zużycie, koszt i średnią moc zakładu, czyli sumę liczników bez licznika nadrzędnego;
+- liczniki, które pobierały więcej niż zwykle: o co najmniej 1 kW i 20% ponad medianę do 8 poprzednich postojów.
+
+Weekend z produkcją jest rozpoznawany po poborze mocy (co najmniej 4 godziny wyraźnie ponad poziom postoju) i nie wchodzi do porównań. Pomyłkę poprawia przycisk **Była produkcja** / **To był postój**, a godziny zmienia się pod **Godziny postoju**.
 
 ### Dziennik zdarzeń
 

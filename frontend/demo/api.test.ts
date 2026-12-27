@@ -69,4 +69,18 @@ describe('demo backend', () => {
         await handle('/meters/1', { method: 'PUT', body: JSON.stringify({ parent_meter_id: 3 }) });
         expect(await firstLiveEvents(handle)).toHaveLength(12);
     });
+
+    it('shows a standstill with something left on, and leaves out the weekend with production', async () => {
+        const handle = createDemoApi(() => Date.parse('2026-12-26T12:00:00Z'));
+        const report = await (await handle('/reports/standstill')).json();
+        expect(report.weekend.date).toBe('2026-12-18');
+        expect(report.meters.filter((m: any) => m.status === 'higher').map((m: any) => m.name)).toContain('Linia pakowania');
+        const worked = report.history.filter((w: any) => w.kind === 'production');
+        expect(worked.length).toBeGreaterThan(0);
+
+        await handle(`/reports/standstill/weekends/${worked[0].date}`, { method: 'PUT', body: JSON.stringify({ kind: 'standstill' }) });
+        const marked = await (await handle(`/reports/standstill?weekend=${worked[0].date}`)).json();
+        expect(marked.weekend).toMatchObject({ kind: 'standstill', marked: true });
+        expect((await handle('/reports/standstill?weekend=2027-01-01')).status).toBe(422);
+    });
 });
