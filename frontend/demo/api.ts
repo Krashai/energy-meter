@@ -4,6 +4,7 @@ import {
     DemoMeter, GROUPS, HOUR, METERS, MINUTE, SILENT_FOR,
     energyBetween, isSilent, powerAt, thdCurrent, thdVoltage,
 } from './plant';
+import { createStandstill } from './standstill';
 
 const LIVE_INTERVAL_MS = 5000;
 const BUCKET_MS: Record<string, number> = { '15m': 15 * MINUTE, '1h': HOUR, '1d': 24 * HOUR, '1w': 168 * HOUR };
@@ -33,6 +34,8 @@ export function createDemoApi(clock: () => number = Date.now) {
         thd_alarm_threshold_pct: 8.0,
         energy_guard_correlation_window_sec: 120,
     };
+
+    const standstill = createStandstill();
 
     const listMeters = () => {
         const now = clock();
@@ -208,7 +211,7 @@ export function createDemoApi(clock: () => number = Date.now) {
     /** Answers one request. The path is without the base path of the app. */
     return async function handle(path: string, init: RequestInit = {}): Promise<Response> {
         const method = (init.method ?? 'GET').toUpperCase();
-        const route = `${method} ${path.split('?')[0].replace(/\/\d+$/, '/:id')}`;
+        const route = `${method} ${path.split('?')[0].replace(/\/weekends\/[^/]+$/, '/weekends/:date').replace(/\/\d+$/, '/:id')}`;
         const id = Number(path.match(/\/(\d+)$/)?.[1]);
         const body = () => JSON.parse(String(init.body));
         const nextId = (items: { id: number }[]) => Math.max(0, ...items.map((x) => x.id)) + 1;
@@ -266,6 +269,16 @@ export function createDemoApi(clock: () => number = Date.now) {
                 return report(body());
             case 'POST /reports/export':
                 return csv(body());
+            case 'GET /reports/standstill': {
+                const found = standstill.report(meters, settings.energy_price_kwh, clock(), new URLSearchParams(path.split('?')[1]).get('weekend'));
+                return found ? json(found) : error(422, 'No completed standstill in that week.');
+            }
+            case 'PUT /reports/standstill/schedule':
+                standstill.setSchedule(body());
+                return noContent();
+            case 'PUT /reports/standstill/weekends/:date':
+                standstill.mark(path.split('/').pop()!, body().kind);
+                return noContent();
             default:
                 console.error(`Demo: no answer for ${route}, add it in demo/api.ts`);
                 return error(404, 'Tej funkcji nie ma w wersji demonstracyjnej.');
