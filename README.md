@@ -30,6 +30,7 @@ Przemysłowy system monitorowania energii elektrycznej oparty na protokole **Mod
 - **Monitoring w czasie rzeczywistym** — pełny profil elektryczny co 20 sekund: napięcia, prądy, moce (P/Q/S), PF, THD, częstotliwość, asymetria faz
 - **Archiwizacja liczników energii** — zbieranie kWh/kvarh co 15 minut dla dokładnych rozliczeń
 - **Dashboard** — podgląd live wszystkich urządzeń z kolorowym wskaźnikiem stanu (Online / Stale / Offline)
+- **Strażnik mocy** — prognoza bieżącego kwadransa na tle mocy umownej, ile kW trzeba zrzucić, odbiory z rosnącym poborem i przekroczenia w miesiącu
 - **Raporty i eksport CSV** — wykresy zużycia, kalkulacja kosztów, eksport z wyborem granulacji (15 min / 1h / 1 dzień)
 - **Grupowanie liczników** — wirtualne grupy (np. "Hala A") do raportowania zbiorczego
 - **Dziennik zdarzeń** — automatyczne logowanie awarii komunikacji, restartów systemu i czasu trwania przerw
@@ -315,6 +316,23 @@ Znaczenie wskaźnika stanu:
 
 1. **Settings** → **Groups** → wpisz nazwę → zaznacz liczniki → **Create Group**
 2. Grupy służą do raportowania zbiorczego (np. suma zużycia całej hali)
+
+### Strażnik mocy
+
+Zakładka **Strażnik** pokazuje, jaką średnią mocą zamknie się trwający kwadrans, i porównuje ją z mocą umowną. Prognoza to energia zużyta od początku kwadransa i ta, która dojdzie do jego końca przy obecnym poborze. Strażnik tylko ostrzega, niczego nie wyłącza.
+
+- **Pilnuj** wybiera całe przyłącze (**Ustawienia → Ogólne**) albo jeden licznik z jego własnym limitem.
+- Powiadomienia e-mail i Telegram działają osobno: każdy licznik jest w nich porównywany ze swoim limitem, a nie z mocą umowną przyłącza.
+- Odbiory z rosnącym poborem widać, gdy liczniki mają przypisany licznik nadrzędny.
+- Przekroczenia w miesiącu liczone są z liczników energii i porównywane z obecnie ustawionym limitem.
+
+Dokładność prognozy na odczytach z ostatnich 30 dni sprawdza skrypt, który tylko czyta z bazy:
+
+```bash
+docker exec energy_monitor_app python scripts/forecast_accuracy.py
+```
+
+Domyślnie sprawdza liczniki bez licznika nadrzędnego. Inne można wskazać, dopisując ich id na końcu polecenia.
 
 ### Raporty i eksport CSV
 

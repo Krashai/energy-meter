@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Routes, Route, Link, useNavigate, useLocation } from 'react-router-dom';
-import { Zap, LayoutDashboard, BarChart2, ScrollText, GitFork, Settings, LogOut, X, Wifi, Pencil, Trash2, Plus, Radio } from 'lucide-react';
+import { Zap, LayoutDashboard, BarChart2, ScrollText, GitFork, Gauge, Settings, LogOut, X, Wifi, Pencil, Trash2, Plus, Radio } from 'lucide-react';
 
 import { API_BASE } from './config';
 
@@ -9,6 +9,7 @@ import Dashboard from './pages/Dashboard';
 import ExportPage from './pages/ExportPage';
 import LogsPage from './pages/LogsPage';
 import TopologyPage from './pages/TopologyPage';
+import PowerGuardPage from './pages/PowerGuardPage';
 
 // --- Types ---
 
@@ -443,6 +444,7 @@ function App() {
 
     const navTabs = [
         { to: '/', label: 'Panel Główny', icon: LayoutDashboard },
+        { to: '/power-guard', label: 'Strażnik', icon: Gauge },
         { to: '/export', label: 'Raporty', icon: BarChart2 },
         { to: '/logs', label: 'Dziennik', icon: ScrollText },
         { to: '/topology', label: 'Topografia', icon: GitFork },
@@ -526,6 +528,7 @@ function App() {
                             <div className="max-w-[1800px] mx-auto px-8 py-8">
                                 <Routes>
                                     <Route path="/" element={<Dashboard key={dashboardKey} token={token!} meters={meters} groups={groups} currentRate={currentRate} thdThreshold={parseFloat(thdThreshold)} onUnauthorized={handleLogout} />} />
+                                    <Route path="/power-guard" element={<PowerGuardPage token={token!} meters={meters} onUnauthorized={handleLogout} />} />
                                     <Route path="/export" element={<ExportPage token={token!} meters={meters} groups={groups} currentRate={currentRate} onUnauthorized={handleLogout} />} />
                                     <Route path="/logs" element={<LogsPage token={token!} onUnauthorized={handleLogout} />} />
                                 </Routes>

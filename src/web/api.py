@@ -31,7 +31,7 @@ from src.models import (
 )
 from src.modbus.client import ModbusClient
 from src.auth import create_access_token, password_fingerprint, verify_password
-from src.web import login_limiter
+from src.web import login_limiter, power_guard
 from src.web.deps import get_user_repo, get_current_user, get_admin_user
 
 logger = get_logger(__name__)
@@ -649,6 +649,9 @@ async def topology_live_stream(
             "Connection": "keep-alive",
         },
     )
+
+
+app.include_router(power_guard.router)
 
 
 @app.get("/{full_path:path}", include_in_schema=False)
