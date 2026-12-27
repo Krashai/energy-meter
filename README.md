@@ -225,6 +225,7 @@ Skrypt wykonuje sekwencyjnie:
 - Dane w bazie są przechowywane w **Docker named volume** (`timescale_data`) — nie są niszczone przez rebuild kontenerów
 - Backup jest tworzony **przed** `git pull` — nawet gdyby aktualizacja się nie powiodła, dane są bezpieczne
 - Migracje są **idempotentne** — każda uruchamia się tylko raz, nigdy nie nadpisze już zastosowanych zmian
+- Niezależnie od aktualizacji baza sama usuwa zużycie 15-minutowe starsze niż 5 lat i odczyty mocy starsze niż 30 dni
 
 ### Dodawanie migracji schematu (dla deweloperów)
 
