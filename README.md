@@ -199,6 +199,24 @@ energy_monitor:
   network_mode: host  # Odkomentuj w razie problemów z siecią
 ```
 
+### Kilka aplikacji na jednym urządzeniu
+
+Zajęte porty zmienia się w `.env`. Interfejs zostaje na 5173.
+
+```env
+DATABASE_LOCAL_PORT=5433    # Baza, domyślnie 5432
+API_LOCAL_PORT=8002         # API, domyślnie 8000
+GRAFANA_PORT=3003           # Grafana, domyślnie 3000
+DATABASE_MEMORY=1GB         # Pamięć, z którą liczy się baza (czwarta część to jej bufor)
+DATABASE_MEMORY_LIMIT=1536m # Najwyższa pamięć kontenera bazy, domyślnie bez limitu
+```
+
+`DATABASE_MEMORY` działa tylko przy zakładaniu nowej bazy. Bez niego baza liczy się z pamięcią całego urządzenia. Logi każdego kontenera zajmują najwyżej 100 MB.
+
+### Przeniesienie na inne urządzenie
+
+Skrypt `przenies.sh` przenosi całą historię, sprawdza jej kompletność i umożliwia powrót. Kroki opisuje [docs/przeniesienie-na-raspberry-pi-5.md](docs/przeniesienie-na-raspberry-pi-5.md).
+
 ---
 
 ## Aktualizacja systemu
