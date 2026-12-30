@@ -236,3 +236,18 @@ async def test_accuracy_script_only_reads_and_finds_the_error(plant, test_db_poo
 async def test_accuracy_script_rejects_unknown_meters(test_db_pool):
     code, output = await run_script(test_db_pool, "scripts/forecast_accuracy.py", "999999")
     assert code == 1 and "Nie ma takich liczników" in output
+
+
+async def test_accuracy_script_says_what_is_missing(plant, test_db_pool):
+    day = (datetime.now(timezone.utc) - timedelta(days=2)).replace(
+        hour=10, minute=0, second=0, microsecond=0)
+    no_readings, gaps = await plant("a-no-readings"), await plant("b-gaps")
+    for meter in (no_readings, gaps):
+        await add_counters(test_db_pool, meter, day, [80, 80])
+    await add_readings(test_db_pool, gaps, day, day + timedelta(minutes=5), 80)
+    code, output = await run_script(
+        test_db_pool, "scripts/forecast_accuracy.py", str(no_readings), str(gaps))
+    assert code == 0, output
+    first, second = output.split("\nb-gaps ")
+    assert "kwadransów z licznika energii 2, odczytów mocy 0." in first
+    assert "kwadransów z licznika energii 2, odczytów mocy 16." in second
