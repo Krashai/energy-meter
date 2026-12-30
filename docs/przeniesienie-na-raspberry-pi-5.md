@@ -2,9 +2,15 @@
 
 Cała historia i ustawienia przechodzą z Raspberry Pi 3B+ na Raspberry Pi 5, na którym działają już ProductionMonitor i ProductionDashboard. Wszystkie polecenia, poza krokami oznaczonymi **[3B+]**, wykonuje się na Pi 5.
 
-Na Pi 3B+ skrypt tylko odczytuje bazę oraz zatrzymuje i uruchamia aplikację. Dane dopisuje tam wyłącznie `cofnij`. Nic tam nie instaluj i nie uruchamiaj `git pull` ani `update.sh` do końca okresu rezerwy: nie trzeba wiedzieć, jaka wersja tam działa, bo brakujące zmiany w bazie wykonają się już na Pi 5.
+Na Pi 3B+ skrypt tylko odczytuje bazę oraz zatrzymuje i uruchamia aplikację. Dane dopisuje tam wyłącznie `cofnij`. Nie ma znaczenia, czy działa tam wersja po `update.sh`, czy starsza: brakujące zmiany w bazie wykonają się na Pi 5. Od teraz do końca okresu rezerwy niczego tam nie aktualizuj, żeby mieć niezmieniony układ do powrotu.
 
 ## 1. Przygotowanie
+
+**Pi 3B+ musi być włączone i połączone z Pi 5 siecią.** Jeśli było odłączone:
+
+- Podłącz je z powrotem i sprawdź poniższym poleceniem, że zegar jest zsynchronizowany. Pi 3B+ nie ma własnego zegara, więc po dłuższym czasie bez sieci może zapisywać dane ze złą godziną.
+- Do próby i przełączenia wystarczy, że Pi 5 widzi Pi 3B+ przez SSH. Liczniki muszą być dostępne z Pi 5, a z Pi 3B+ dopiero przy powrocie.
+- Przerwa w danych nie przeszkadza w przenoszeniu. Zużycie z tego czasu policzy się z pierwszego odczytu na Pi 5, ale bez podziału na kwadranse i bez szczytu mocy.
 
 Sprawdź oba urządzenia (polecenia tylko czytają):
 
@@ -52,7 +58,7 @@ DATABASE_MEMORY_LIMIT=1536m
 ./update.sh
 ```
 
-Skrypt zapyta o brakujące hasła. Przy haśle bazy wystarczy Enter, stare nie jest potrzebne.
+Jeśli w skopiowanym `.env` czegoś brakuje, skrypt o to zapyta. Przy haśle bazy wystarczy wtedy Enter, stare nie jest potrzebne.
 
 | Usługa | Port na Pi 5 |
 |---|---|
@@ -82,7 +88,11 @@ Skrypt otwiera po dwa połączenia do każdego aktywnego licznika i niczego do n
 
 Pi 3B+ cały czas zbiera dane. Skrypt kopiuje bazę, porównuje liczbę wierszy i sumę kontrolną każdej tabeli, a dopiero gdy wszystko się zgadza, włącza kopię na Pi 5. Na końcu podaje czas. Jeśli jest dłuższy niż 15–30 minut, nie przełączaj i najpierw wyjaśnij przyczynę.
 
-Sprawdź w `http://ADRES-PI5:5173`: listę liczników, cenę energii, grupy, rozliczenie zamkniętego miesiąca (te same liczby co na Pi 3B+) i to, czy ProductionMonitor i ProductionDashboard działają normalnie. Próbę można powtarzać. Poprzednia baza Pi 5 zostaje pod nazwą `energy_monitor_before_…`.
+Sprawdź w `http://ADRES-PI5:5173`: listę liczników, cenę energii, grupy, rozliczenie zamkniętego miesiąca (te same liczby co na Pi 3B+) i to, czy ProductionMonitor i ProductionDashboard działają normalnie. Próbę można powtarzać.
+
+Okres przechowywania danych przechodzi ze starej bazy bez zmian. Jeśli Pi 3B+ trzyma szczegółowe odczyty mocy (`power_readings`) tylko 24 godziny, tak samo będzie na Pi 5. Zmienić może to dopiero nowa migracja, wykonywana przy próbie, przełączeniu i `./update.sh`. Gdy przez ostatnią dobę nie zbierało danych, tabela ma 0 wierszy i to nie jest błąd.
+
+Poprzednia baza Pi 5 zostaje pod nazwą `energy_monitor_before_…`.
 
 Własne dashboardy Grafany nie są w tej bazie. Jeśli takie masz, wyeksportuj je do JSON na Pi 3B+ i zaimportuj na Pi 5.
 
