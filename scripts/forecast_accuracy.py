@@ -93,7 +93,7 @@ def print_errors(title: str, results: list, limit: float) -> None:
 async def check_meter(conn: asyncpg.Connection, meter: asyncpg.Record, now: datetime) -> None:
     limit = float(meter["contracted_power_kw"])
     print(f"\n{meter['name']} (id {meter['id']}), moc umowna {number(limit)} kW")
-    results, skipped = [], 0
+    results, skipped, readings_count = [], 0, 0
     day = now - timedelta(days=DAYS)
     day = day.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
     while day < now:  # po jednej dobie, żeby nie wczytywać całego miesiąca naraz
@@ -103,6 +103,7 @@ async def check_meter(conn: asyncpg.Connection, meter: asyncpg.Record, now: date
             time = r["time"]
             start = time.replace(minute=time.minute // 15 * 15, second=0, microsecond=0)
             by_quarter.setdefault(start, []).append(r)
+            readings_count += 1
         for row in await conn.fetch(COUNTERS, meter["id"], day, end):
             readings = by_quarter.get(row["start"])
             forecast = forecasts(row["start"], readings) if readings else None
@@ -114,6 +115,8 @@ async def check_meter(conn: asyncpg.Connection, meter: asyncpg.Record, now: date
 
     if not results:
         print("  Brak kwadransów z kompletem odczytów, nie ma czego porównać.")
+        print(f"  W bazie z tego okresu: kwadransów z licznika energii {skipped}, "
+              f"odczytów mocy {readings_count}.")
         return
     print_errors("Wszystkie kwadranse", results, limit)
     print_errors(f"Tylko duży pobór, od {HIGH_LOAD:.0%} mocy umownej",
