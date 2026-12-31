@@ -58,6 +58,8 @@ DATABASE_MEMORY_LIMIT=1536m
 ./update.sh
 ```
 
+Instalacja i każde `./update.sh` potrzebują internetu. Próba, przełączenie i powrót już nie, więc w sieci produkcyjnej może go nie być.
+
 Jeśli w skopiowanym `.env` czegoś brakuje, skrypt o to zapyta. Przy haśle bazy wystarczy wtedy Enter, stare nie jest potrzebne.
 
 | Usługa | Port na Pi 5 |
@@ -97,6 +99,8 @@ Poprzednia baza Pi 5 zostaje pod nazwą `energy_monitor_before_…`.
 Własne dashboardy Grafany nie są w tej bazie. Jeśli takie masz, wyeksportuj je do JSON na Pi 3B+ i zaimportuj na Pi 5.
 
 ## 5. Przełączenie
+
+Tuż przed przełączeniem sprawdź w sieci produkcyjnej `date` oraz `timedatectl | grep synchronized`. Bez internetu zegar nie ma skąd wziąć czasu: potrzebny jest wtedy lokalny serwer NTP (`NTP=` w `/etc/systemd/timesyncd.conf`), a na Pi 5 także bateria zegara, żeby godzina przetrwała zanik zasilania.
 
 1. W `.env` na Pi 5 wpisz prawdziwe `SMTP_HOST` i `TELEGRAM_BOT_TOKEN`.
 2. Zaraz po pełnym kwadransie uruchom:

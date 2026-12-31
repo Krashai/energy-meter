@@ -265,7 +265,8 @@ step_pull() {
 # ─── Step 3: Rebuild ──────────────────────────────────────────────────────────
 step_rebuild() {
     info "Krok 3/5: budowanie i uruchamianie aplikacji (może potrwać kilka minut)..."
-    docker compose up -d --build || die "Budowanie się nie udało. Dane są bezpieczne, kopia: ${UPDATE_BACKUP:-brak (nowa instalacja)}"
+    # przenies.sh runs right after an update, and possibly where there is no internet to build with
+    docker compose up -d "${UPDATE_UP_OPTION:---build}" || die "Budowanie się nie udało. Dane są bezpieczne, kopia: ${UPDATE_BACKUP:-brak (nowa instalacja)}"
     success "Aplikacja zbudowana i uruchomiona."
 }
 
