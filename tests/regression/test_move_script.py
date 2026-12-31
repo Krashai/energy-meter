@@ -71,3 +71,17 @@ def test_the_machine_is_not_copied_onto_itself(machine):
     result = run(machine, "przelacz", "pi@old")
     assert result.returncode != 0
     assert "to samo urządzenie" in result.stderr
+
+
+def test_the_application_starts_without_building(machine):
+    """In the production network there may be no internet, and a build needs it."""
+    shutil.copy(ROOT / "update.sh", machine)
+    (machine / ".env").write_text("")
+    result = subprocess.run([str(machine / "update.sh"), "--after-pull"], capture_output=True, text=True,
+                            timeout=30, stdin=subprocess.DEVNULL,
+                            env={"PATH": f"{machine}:{os.environ['PATH']}", "STATE": str(machine),
+                                 "UPDATE_UP_OPTION": "--no-build", "DATABASE_PASSWORD": "x"})
+    calls = (machine / "new").read_text()
+    assert "compose up -d --no-build" in calls, result.stderr
+    assert "--build" not in calls
+    assert "UPDATE_UP_OPTION=--no-build bash ./update.sh --after-pull" in (machine / "przenies.sh").read_text()

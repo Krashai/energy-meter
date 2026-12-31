@@ -126,7 +126,7 @@ EOF
     sed -n '1,5s/^-- MOVE taken //p' "$FILE" > "$SINCE_FILE"
 
     info "Uruchamiam aplikację i uzupełniam strukturę bazy..."
-    env -u UPDATE_MEASUREMENTS bash ./update.sh --after-pull
+    env -u UPDATE_MEASUREMENTS UPDATE_UP_OPTION=--no-build bash ./update.sh --after-pull
 }
 
 confirm_replace() {
