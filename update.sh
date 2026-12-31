@@ -64,7 +64,8 @@ db_query() { docker exec "$CONTAINER_DB" psql -U "$DB_USER" -d "$DB_NAME" -tAq -
 
 wait_for_db() {
     local retries=30
-    until docker exec "$CONTAINER_DB" pg_isready -U "$DB_USER" -d "$DB_NAME" -q 2>/dev/null; do
+    # Over TCP: while an empty database is being created, only the socket answers
+    until docker exec "$CONTAINER_DB" pg_isready -h 127.0.0.1 -U "$DB_USER" -d "$DB_NAME" -q 2>/dev/null; do
         retries=$((retries - 1))
         [ "$retries" -gt 0 ] || return 1
         sleep 2

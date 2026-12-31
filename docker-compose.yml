@@ -23,11 +23,12 @@ services:
       - timescale_data:/var/lib/postgresql/data
       - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USER:-energy} -d ${DATABASE_NAME:-energy_monitor}"]
+      # Over TCP: while an empty database is being created, only the socket answers
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${DATABASE_USER:-energy} -d ${DATABASE_NAME:-energy_monitor}"]
       interval: 15s
       timeout: 10s
       retries: 5
-      start_period: 20s
+      start_period: 120s  # creating the database takes long on an SD card
     restart: unless-stopped
     logging: *logging
     networks:
